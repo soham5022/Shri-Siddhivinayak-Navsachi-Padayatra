@@ -59,6 +59,14 @@ describe('QR Generation, Privacy & Database Security Invariants', () => {
     expect(rlsSql).toContain('CREATE POLICY participants_admin_all ON public.participants');
     expect(rlsSql).toContain('CREATE POLICY digital_passes_admin_all ON public.digital_passes');
     expect(rlsSql).not.toContain('ON public.participants\n  FOR SELECT\n  USING (true)');
+
+    const hardeningSql = fs.readFileSync(
+      path.join(ROOT, 'supabase/migrations/004_security_and_index_hardening.sql'),
+      'utf-8'
+    );
+    expect(hardeningSql).toContain('CREATE SCHEMA IF NOT EXISTS app_private');
+    expect(hardeningSql).toContain('REVOKE ALL ON FUNCTION public.check_rate_limit');
+    expect(hardeningSql).toContain('SECURITY INVOKER');
   });
 
   it('enforces database uniqueness for duplicate check-ins, distributions, and edition isolation', () => {

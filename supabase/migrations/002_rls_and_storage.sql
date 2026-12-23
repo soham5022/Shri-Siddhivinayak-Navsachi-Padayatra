@@ -14,7 +14,7 @@ AS $$
   SELECT ur.role
   FROM public.user_roles ur
   JOIN public.profiles p ON p.id = ur.user_id
-  WHERE ur.user_id = auth.uid()
+  WHERE ur.user_id = (select auth.uid())
     AND p.is_active = true
   LIMIT 1;
 $$;
@@ -77,6 +77,7 @@ ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================================
 -- Public Read & Admin Write Policies for Configuration / Editorial Tables
+-- (Separate SELECT from INSERT/UPDATE/DELETE to avoid overlapping permissive policies)
 -- ============================================================================
 
 -- 1. events
@@ -87,18 +88,18 @@ CREATE POLICY events_select_policy ON public.events
 
 DROP POLICY IF EXISTS events_admin_insert ON public.events;
 CREATE POLICY events_admin_insert ON public.events
-  FOR INSERT
+  FOR INSERT TO authenticated
   WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS events_admin_update ON public.events;
 CREATE POLICY events_admin_update ON public.events
-  FOR UPDATE
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS events_admin_delete ON public.events;
 CREATE POLICY events_admin_delete ON public.events
-  FOR DELETE
+  FOR DELETE TO authenticated
   USING (public.is_admin());
 
 -- 2. event_settings
@@ -107,11 +108,21 @@ CREATE POLICY event_settings_select_policy ON public.event_settings
   FOR SELECT
   USING (public.is_event_public(event_id) OR public.is_staff());
 
-DROP POLICY IF EXISTS event_settings_admin_write ON public.event_settings;
-CREATE POLICY event_settings_admin_write ON public.event_settings
-  FOR ALL
+DROP POLICY IF EXISTS event_settings_admin_insert ON public.event_settings;
+CREATE POLICY event_settings_admin_insert ON public.event_settings
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS event_settings_admin_update ON public.event_settings;
+CREATE POLICY event_settings_admin_update ON public.event_settings
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS event_settings_admin_delete ON public.event_settings;
+CREATE POLICY event_settings_admin_delete ON public.event_settings
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 3. registration_fields
 DROP POLICY IF EXISTS registration_fields_select_policy ON public.registration_fields;
@@ -119,11 +130,21 @@ CREATE POLICY registration_fields_select_policy ON public.registration_fields
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_enabled = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS registration_fields_admin_write ON public.registration_fields;
-CREATE POLICY registration_fields_admin_write ON public.registration_fields
-  FOR ALL
+DROP POLICY IF EXISTS registration_fields_admin_insert ON public.registration_fields;
+CREATE POLICY registration_fields_admin_insert ON public.registration_fields
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS registration_fields_admin_update ON public.registration_fields;
+CREATE POLICY registration_fields_admin_update ON public.registration_fields
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS registration_fields_admin_delete ON public.registration_fields;
+CREATE POLICY registration_fields_admin_delete ON public.registration_fields
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 4. announcements
 DROP POLICY IF EXISTS announcements_select_policy ON public.announcements;
@@ -134,11 +155,21 @@ CREATE POLICY announcements_select_policy ON public.announcements
     OR public.is_admin()
   );
 
-DROP POLICY IF EXISTS announcements_admin_write ON public.announcements;
-CREATE POLICY announcements_admin_write ON public.announcements
-  FOR ALL
+DROP POLICY IF EXISTS announcements_admin_insert ON public.announcements;
+CREATE POLICY announcements_admin_insert ON public.announcements
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS announcements_admin_update ON public.announcements;
+CREATE POLICY announcements_admin_update ON public.announcements
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS announcements_admin_delete ON public.announcements;
+CREATE POLICY announcements_admin_delete ON public.announcements
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 5. gallery
 DROP POLICY IF EXISTS gallery_select_policy ON public.gallery;
@@ -146,11 +177,21 @@ CREATE POLICY gallery_select_policy ON public.gallery
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_published = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS gallery_admin_write ON public.gallery;
-CREATE POLICY gallery_admin_write ON public.gallery
-  FOR ALL
+DROP POLICY IF EXISTS gallery_admin_insert ON public.gallery;
+CREATE POLICY gallery_admin_insert ON public.gallery
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS gallery_admin_update ON public.gallery;
+CREATE POLICY gallery_admin_update ON public.gallery
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS gallery_admin_delete ON public.gallery;
+CREATE POLICY gallery_admin_delete ON public.gallery
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 6. organizers
 DROP POLICY IF EXISTS organizers_select_policy ON public.organizers;
@@ -158,11 +199,21 @@ CREATE POLICY organizers_select_policy ON public.organizers
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_published = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS organizers_admin_write ON public.organizers;
-CREATE POLICY organizers_admin_write ON public.organizers
-  FOR ALL
+DROP POLICY IF EXISTS organizers_admin_insert ON public.organizers;
+CREATE POLICY organizers_admin_insert ON public.organizers
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS organizers_admin_update ON public.organizers;
+CREATE POLICY organizers_admin_update ON public.organizers
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS organizers_admin_delete ON public.organizers;
+CREATE POLICY organizers_admin_delete ON public.organizers
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 7. event_schedule
 DROP POLICY IF EXISTS event_schedule_select_policy ON public.event_schedule;
@@ -170,11 +221,21 @@ CREATE POLICY event_schedule_select_policy ON public.event_schedule
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_published = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS event_schedule_admin_write ON public.event_schedule;
-CREATE POLICY event_schedule_admin_write ON public.event_schedule
-  FOR ALL
+DROP POLICY IF EXISTS event_schedule_admin_insert ON public.event_schedule;
+CREATE POLICY event_schedule_admin_insert ON public.event_schedule
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS event_schedule_admin_update ON public.event_schedule;
+CREATE POLICY event_schedule_admin_update ON public.event_schedule
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS event_schedule_admin_delete ON public.event_schedule;
+CREATE POLICY event_schedule_admin_delete ON public.event_schedule
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 8. route_stops
 DROP POLICY IF EXISTS route_stops_select_policy ON public.route_stops;
@@ -182,11 +243,21 @@ CREATE POLICY route_stops_select_policy ON public.route_stops
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_published = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS route_stops_admin_write ON public.route_stops;
-CREATE POLICY route_stops_admin_write ON public.route_stops
-  FOR ALL
+DROP POLICY IF EXISTS route_stops_admin_insert ON public.route_stops;
+CREATE POLICY route_stops_admin_insert ON public.route_stops
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS route_stops_admin_update ON public.route_stops;
+CREATE POLICY route_stops_admin_update ON public.route_stops
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS route_stops_admin_delete ON public.route_stops;
+CREATE POLICY route_stops_admin_delete ON public.route_stops
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 9. guidelines
 DROP POLICY IF EXISTS guidelines_select_policy ON public.guidelines;
@@ -194,11 +265,21 @@ CREATE POLICY guidelines_select_policy ON public.guidelines
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_published = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS guidelines_admin_write ON public.guidelines;
-CREATE POLICY guidelines_admin_write ON public.guidelines
-  FOR ALL
+DROP POLICY IF EXISTS guidelines_admin_insert ON public.guidelines;
+CREATE POLICY guidelines_admin_insert ON public.guidelines
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS guidelines_admin_update ON public.guidelines;
+CREATE POLICY guidelines_admin_update ON public.guidelines
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS guidelines_admin_delete ON public.guidelines;
+CREATE POLICY guidelines_admin_delete ON public.guidelines
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 10. faqs
 DROP POLICY IF EXISTS faqs_select_policy ON public.faqs;
@@ -206,11 +287,21 @@ CREATE POLICY faqs_select_policy ON public.faqs
   FOR SELECT
   USING ((public.is_event_public(event_id) AND is_published = true) OR public.is_admin());
 
-DROP POLICY IF EXISTS faqs_admin_write ON public.faqs;
-CREATE POLICY faqs_admin_write ON public.faqs
-  FOR ALL
+DROP POLICY IF EXISTS faqs_admin_insert ON public.faqs;
+CREATE POLICY faqs_admin_insert ON public.faqs
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS faqs_admin_update ON public.faqs;
+CREATE POLICY faqs_admin_update ON public.faqs
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS faqs_admin_delete ON public.faqs;
+CREATE POLICY faqs_admin_delete ON public.faqs
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- ============================================================================
 -- Restricted PII & Operational Tables
@@ -219,104 +310,129 @@ CREATE POLICY faqs_admin_write ON public.faqs
 -- 11. participants (No public read/insert, no volunteer bulk select)
 DROP POLICY IF EXISTS participants_admin_all ON public.participants;
 CREATE POLICY participants_admin_all ON public.participants
-  FOR ALL
+  FOR ALL TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
 -- 12. participant_responses (Admin only; registration goes through Edge Function)
 DROP POLICY IF EXISTS participant_responses_admin_all ON public.participant_responses;
 CREATE POLICY participant_responses_admin_all ON public.participant_responses
-  FOR ALL
+  FOR ALL TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
 -- 13. digital_passes (Admin read/update; volunteer scans via volunteer-scan Edge Function)
 DROP POLICY IF EXISTS digital_passes_admin_all ON public.digital_passes;
 CREATE POLICY digital_passes_admin_all ON public.digital_passes
-  FOR ALL
+  FOR ALL TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
 -- 14. attendance (Admins see all; volunteers see only their own recorded check-ins)
 DROP POLICY IF EXISTS attendance_select_policy ON public.attendance;
 CREATE POLICY attendance_select_policy ON public.attendance
-  FOR SELECT
-  USING (public.is_admin() OR (public.is_staff() AND checked_in_by = auth.uid()));
+  FOR SELECT TO authenticated
+  USING (public.is_admin() OR (public.is_staff() AND checked_in_by = (select auth.uid())));
 
 DROP POLICY IF EXISTS attendance_insert_policy ON public.attendance;
 CREATE POLICY attendance_insert_policy ON public.attendance
-  FOR INSERT
-  WITH CHECK (public.is_admin() OR (public.is_staff() AND checked_in_by = auth.uid()));
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin() OR (public.is_staff() AND checked_in_by = (select auth.uid())));
 
 DROP POLICY IF EXISTS attendance_admin_update_delete ON public.attendance;
 CREATE POLICY attendance_admin_update_delete ON public.attendance
-  FOR UPDATE
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS attendance_admin_delete ON public.attendance;
 CREATE POLICY attendance_admin_delete ON public.attendance
-  FOR DELETE
+  FOR DELETE TO authenticated
   USING (public.is_admin());
 
 -- 15. distributions (Admins see all; volunteers see only their own distributions)
 DROP POLICY IF EXISTS distributions_select_policy ON public.distributions;
 CREATE POLICY distributions_select_policy ON public.distributions
-  FOR SELECT
-  USING (public.is_admin() OR (public.is_staff() AND distributed_by = auth.uid()));
+  FOR SELECT TO authenticated
+  USING (public.is_admin() OR (public.is_staff() AND distributed_by = (select auth.uid())));
 
 DROP POLICY IF EXISTS distributions_insert_policy ON public.distributions;
 CREATE POLICY distributions_insert_policy ON public.distributions
-  FOR INSERT
-  WITH CHECK (public.is_admin() OR (public.is_staff() AND distributed_by = auth.uid()));
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin() OR (public.is_staff() AND distributed_by = (select auth.uid())));
 
 DROP POLICY IF EXISTS distributions_admin_update ON public.distributions;
 CREATE POLICY distributions_admin_update ON public.distributions
-  FOR UPDATE
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS distributions_admin_delete ON public.distributions;
 CREATE POLICY distributions_admin_delete ON public.distributions
-  FOR DELETE
+  FOR DELETE TO authenticated
   USING (public.is_admin());
 
 -- 16. profiles
 DROP POLICY IF EXISTS profiles_select_policy ON public.profiles;
 CREATE POLICY profiles_select_policy ON public.profiles
-  FOR SELECT
-  USING (id = auth.uid() OR public.is_admin());
+  FOR SELECT TO authenticated
+  USING (id = (select auth.uid()) OR public.is_admin());
 
-DROP POLICY IF EXISTS profiles_admin_write ON public.profiles;
-CREATE POLICY profiles_admin_write ON public.profiles
-  FOR ALL
+DROP POLICY IF EXISTS profiles_admin_insert ON public.profiles;
+CREATE POLICY profiles_admin_insert ON public.profiles
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS profiles_admin_update ON public.profiles;
+CREATE POLICY profiles_admin_update ON public.profiles
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS profiles_admin_delete ON public.profiles;
+CREATE POLICY profiles_admin_delete ON public.profiles
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 17. user_roles
 DROP POLICY IF EXISTS user_roles_select_policy ON public.user_roles;
 CREATE POLICY user_roles_select_policy ON public.user_roles
-  FOR SELECT
-  USING (user_id = auth.uid() OR public.is_admin());
+  FOR SELECT TO authenticated
+  USING (user_id = (select auth.uid()) OR public.is_admin());
 
-DROP POLICY IF EXISTS user_roles_admin_write ON public.user_roles;
-CREATE POLICY user_roles_admin_write ON public.user_roles
-  FOR ALL
+DROP POLICY IF EXISTS user_roles_admin_insert ON public.user_roles;
+CREATE POLICY user_roles_admin_insert ON public.user_roles
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS user_roles_admin_update ON public.user_roles;
+CREATE POLICY user_roles_admin_update ON public.user_roles
+  FOR UPDATE TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS user_roles_admin_delete ON public.user_roles;
+CREATE POLICY user_roles_admin_delete ON public.user_roles
+  FOR DELETE TO authenticated
+  USING (public.is_admin());
 
 -- 18. audit_logs (Append-only for staff; readable only by admins)
 DROP POLICY IF EXISTS audit_logs_select_policy ON public.audit_logs;
 CREATE POLICY audit_logs_select_policy ON public.audit_logs
-  FOR SELECT
+  FOR SELECT TO authenticated
   USING (public.is_admin());
 
 DROP POLICY IF EXISTS audit_logs_insert_policy ON public.audit_logs;
 CREATE POLICY audit_logs_insert_policy ON public.audit_logs
-  FOR INSERT
-  WITH CHECK (public.is_staff() AND (actor_id IS NULL OR actor_id = auth.uid()));
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_staff() AND (actor_id IS NULL OR actor_id = (select auth.uid())));
 
--- 19. rate_limits has RLS enabled with ZERO policies (service_role Edge Functions only).
+-- 19. rate_limits (Deny all client access explicitly; only service_role Edge Functions bypass RLS)
+DROP POLICY IF EXISTS rate_limits_deny_all ON public.rate_limits;
+CREATE POLICY rate_limits_deny_all ON public.rate_limits
+  FOR ALL
+  USING (false)
+  WITH CHECK (false);
 
 -- ============================================================================
 -- Supabase Storage Bucket & Policies
@@ -343,15 +459,15 @@ CREATE POLICY padayatra_media_public_read ON storage.objects
 
 DROP POLICY IF EXISTS padayatra_media_admin_insert ON storage.objects;
 CREATE POLICY padayatra_media_admin_insert ON storage.objects
-  FOR INSERT
+  FOR INSERT TO authenticated
   WITH CHECK (bucket_id = 'padayatra-media' AND public.is_admin());
 
 DROP POLICY IF EXISTS padayatra_media_admin_update ON storage.objects;
 CREATE POLICY padayatra_media_admin_update ON storage.objects
-  FOR UPDATE
+  FOR UPDATE TO authenticated
   USING (bucket_id = 'padayatra-media' AND public.is_admin());
 
 DROP POLICY IF EXISTS padayatra_media_admin_delete ON storage.objects;
 CREATE POLICY padayatra_media_admin_delete ON storage.objects
-  FOR DELETE
+  FOR DELETE TO authenticated
   USING (bucket_id = 'padayatra-media' AND public.is_admin());

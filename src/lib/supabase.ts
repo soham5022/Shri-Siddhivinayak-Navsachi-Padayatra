@@ -47,8 +47,6 @@ export async function invokeEdgeFunction<T>(
 
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
-  } else {
-    headers.Authorization = `Bearer ${supabaseAnonKey}`;
   }
 
   try {

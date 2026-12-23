@@ -18,6 +18,8 @@ Apply the SQL migrations in exact order inside the **Supabase SQL Editor** or vi
    Enables strict Row Level Security across all tables, defines `is_admin()`, `is_staff()`, and `is_event_public()`, locks PII tables away from anonymous/volunteer bulk queries, makes `audit_logs` append-only, and provisions the `padayatra-media` Storage bucket with admin-only write policies.
 3. [`supabase/migrations/003_functions_and_seed.sql`](../supabase/migrations/003_functions_and_seed.sql)  
    Installs `check_rate_limit(...)` and `clone_event_edition(...)`, and seeds the honest initial **2027 edition** (`padayatra-2027`) with `date_confirmed = false`, `event_date = NULL`, `registration_status = 'coming_soon'`, reference route endpoints, and default configurable registration fields (with zero fabricated dates, contacts, committee members, schedules, gallery photos, or participants).
+4. [`supabase/migrations/004_security_and_index_hardening.sql`](../supabase/migrations/004_security_and_index_hardening.sql)  
+   Moves RLS helper functions into a non-exposed `app_private` schema, switches `clone_event_edition` to `SECURITY INVOKER`, revokes `anon`/`authenticated` execute access on `check_rate_limit`, and adds covering indexes on composite `(participant_id, event_id)` foreign keys.
 
 ## 3. Deploy Edge Functions
 

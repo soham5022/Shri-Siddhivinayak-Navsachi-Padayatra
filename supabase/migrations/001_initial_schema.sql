@@ -10,6 +10,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at = now();
@@ -413,6 +414,13 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_event_created
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_created
   ON public.audit_logs (actor_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_events_created_by ON public.events (created_by);
+CREATE INDEX IF NOT EXISTS idx_responses_field_id ON public.participant_responses (field_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_checked_in_by ON public.attendance (checked_in_by);
+CREATE INDEX IF NOT EXISTS idx_distributions_distributed_by ON public.distributions (distributed_by);
+CREATE INDEX IF NOT EXISTS idx_announcements_created_by ON public.announcements (created_by);
+CREATE INDEX IF NOT EXISTS idx_user_roles_created_by ON public.user_roles (created_by);
 
 -- Internal Server Rate Limiting Table (Edge Functions only via service_role)
 CREATE TABLE IF NOT EXISTS public.rate_limits (

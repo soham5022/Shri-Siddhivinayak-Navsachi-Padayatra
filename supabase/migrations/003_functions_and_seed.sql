@@ -116,7 +116,7 @@ BEGIN
     false,
     false,
     p_pass_code_prefix,
-    auth.uid()
+    (select auth.uid())
   )
   RETURNING id INTO v_new_event_id;
 
@@ -239,7 +239,7 @@ BEGIN
   INSERT INTO public.audit_logs (event_id, actor_id, actor_role, action, entity_type, entity_id, details)
   VALUES (
     v_new_event_id,
-    auth.uid(),
+    (select auth.uid()),
     'admin',
     'edition_cloned',
     'events',
@@ -250,6 +250,9 @@ BEGIN
   RETURN v_new_event_id;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.clone_event_edition(uuid, text, integer, text, text, text, text, text, boolean, boolean, boolean, boolean, boolean, boolean, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.clone_event_edition(uuid, text, integer, text, text, text, text, text, boolean, boolean, boolean, boolean, boolean, boolean, boolean) TO authenticated;
 
 -- ============================================================================
 -- Honest Initial Seed: 2027 Edition
