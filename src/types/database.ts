@@ -108,11 +108,18 @@ export interface EventSettings {
   poster_storage_path?: string | null;
   poster_published?: boolean;
   hero_image_url?: string | null;
+  hero_focal_point?: string | null;
   about_image_url?: string | null;
   start_temple_image_url?: string | null;
   destination_temple_image_url?: string | null;
+  pooja_image_url?: string | null;
+  devotees_image_url?: string | null;
   foundation_logo_url?: string | null;
   social_share_image_url?: string | null;
+  section_visibility?: Partial<Record<
+    'doorway' | 'emblem' | 'legacy' | 'about' | 'route' | 'programme' | 'poster' | 'organizers' | 'contact' | 'guidelines' | 'faqs',
+    boolean
+  >> | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, HeartPulse, ScrollText, Compass } from 'lucide-react';
-import { TempleDivider } from './SacredMotifs';
+import { SacredDivider } from './SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
+import { isSectionVisible } from '../config/assets';
 import type { GuidelineRecord } from '../types/database';
 import type { SupportedLanguage } from '../types/padayatra';
 
@@ -17,45 +18,53 @@ export const GuidelinesSection: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
   const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
+
+  if (!isSectionVisible(bundle.settings, 'guidelines')) {
+    return null;
+  }
+
   const items = bundle.guidelines;
 
   return (
     <section
       id="guidelines"
-      className="temple-paper-surface py-16 sm:py-20 border-b border-[#C9A24D]/35"
+      className="border-b border-[#D4AF37]/35 bg-[#FAF0D7] py-16 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
+        <div className="mx-auto mb-12 max-w-2xl text-center">
+          <p className="chapter-kicker text-[#9E3E00]">{t('chapters.ch8')}</p>
+          <p className="mt-2 text-xs font-bold uppercase tracking-widest text-[#9E3E00]">
             {t('guidelines.eyebrow')}
           </p>
-          <h2 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-4">
+          <h2 className="mt-2 font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl">
             {t('guidelines.title')}
           </h2>
-          <TempleDivider className="mb-4" />
-          <p className="text-sm sm:text-base text-[#5C463B]">{t('guidelines.subtitle')}</p>
+          <SacredDivider className="mx-auto my-4 w-36 text-[#D4AF37]" />
+          <p className="devanagari-safe text-sm text-[#160B07]/85 sm:text-base">
+            {t('guidelines.subtitle')}
+          </p>
         </div>
 
         {items.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="divide-y divide-[#D4AF37]/35 border-y border-[#D4AF37]/35 bg-[#FFF5DF]/80">
             {items.map((item) => {
               const Icon = CATEGORY_ICONS[item.category] ?? ScrollText;
               return (
                 <article
                   key={item.id}
-                  className="border border-[#C9A24D]/60 bg-[#FFF8ED] p-6 flex items-start gap-4"
+                  className="flex flex-col gap-3 px-6 py-6 sm:flex-row sm:items-start sm:gap-6"
                 >
-                  <div className="h-10 w-10 shrink-0 flex items-center justify-center border border-[#C9A24D]/60 bg-[#F6EBDA] text-[#650E1B]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#D4AF37]/60 bg-[#450609] text-[#D4AF37]">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#B44B09] mb-1">
+                    <span className="mb-1 inline-block text-[11px] font-bold uppercase tracking-wider text-[#9E3E00]">
                       {t(`guidelines.categories.${item.category}`)}
                     </span>
-                    <h3 className="font-display devanagari-safe text-xl font-semibold text-[#650E1B] mb-1.5">
+                    <h3 className="font-display devanagari-safe text-xl font-bold text-[#450609]">
                       {lang === 'mr' ? item.title_mr : item.title_en}
                     </h3>
-                    <p className="text-sm text-[#302018] leading-relaxed">
+                    <p className="mt-1.5 devanagari-safe text-sm leading-relaxed text-[#160B07]/90">
                       {lang === 'mr' ? item.body_mr : item.body_en}
                     </p>
                   </div>
@@ -64,12 +73,12 @@ export const GuidelinesSection: React.FC = () => {
             })}
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl border border-dashed border-[#C9A24D]/75 bg-[#F6EBDA]/65 px-6 py-8 text-center">
-            <ScrollText className="mx-auto h-7 w-7 text-[#650E1B]/70 mb-3" aria-hidden="true" />
-            <h3 className="font-display devanagari-safe text-lg sm:text-xl font-semibold text-[#650E1B] mb-2">
+          <div className="mx-auto max-w-3xl border border-[#D4AF37]/50 bg-[#FFF5DF] px-6 py-9 text-center">
+            <ScrollText className="mx-auto mb-3 h-7 w-7 text-[#9E3E00]" aria-hidden="true" />
+            <h3 className="font-display devanagari-safe text-lg font-bold text-[#450609] sm:text-xl">
               {t('guidelines.pendingTitle')}
             </h3>
-            <p className="text-xs sm:text-sm text-[#5C463B] max-w-xl mx-auto leading-relaxed">
+            <p className="mx-auto mt-2 max-w-xl devanagari-safe text-xs leading-relaxed text-[#160B07]/80 sm:text-sm">
               {t('guidelines.pendingDescription')}
             </p>
           </div>

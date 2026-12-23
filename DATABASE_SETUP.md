@@ -24,6 +24,8 @@ Apply via Supabase SQL Editor or CLI (`supabase db push`):
    Upgrades `user_roles.role` to **`super_admin` | `event_admin` | `volunteer`**, adds `app_private.is_super_admin()` (restricting `events` insert/delete, `clone_event_edition()`, and `user_roles` writes to `super_admin`), adds `registration_tested_at` & `qr_verification_tested_at` columns to `event_settings`, and installs the `trg_enforce_event_readiness` trigger blocking `registration_status = 'open'` until essential Event Readiness checks pass.
 6. [`supabase/migrations/006_divine_journey_21st_edition.sql`](supabase/migrations/006_divine_journey_21st_edition.sql)  
    Adds 21st Edition metadata (`edition_number`, `timezone`, `promo_tagline_mr/en`), Founder/Poster/WhatsApp/Centralized Asset columns on `event_settings`, minor participant columns (`age`, `address`, `is_minor`, `guardian_name`, `guardian_mobile`, `guardian_consent`) on `participants`, updates `clone_event_edition(...)`, and populates the provisional 21st Edition (`padayatra-2027`) with the 5 Google Form registration fields and programme outline.
+7. [`supabase/migrations/007_website_appearance_controls.sql`](supabase/migrations/007_website_appearance_controls.sql)  
+   Adds `hero_focal_point` framing governance (`center | top | bottom | left | right | center 25% | center 35% | center 70%`), optional `pooja_image_url` and `devotees_image_url` slots, and `section_visibility` JSONB controls on `event_settings`, and carries them forward safely in `clone_event_edition(...)`.
 
 ## 3. Deploy Edge Functions
 

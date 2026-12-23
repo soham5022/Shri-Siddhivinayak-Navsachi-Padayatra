@@ -1,8 +1,11 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Calendar, Clock, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
-import { LotusMedallion, SacredDivider, TempleCornerOrnament } from './SacredMotifs';
+import { isSectionVisible } from '../config/assets';
+import { SACRED_VIEWPORT, sanctumReveal } from '../lib/motion';
+import { LotusMedallion, SacredDivider } from './SacredMotifs';
 
 interface InfoItem {
   key: string;
@@ -13,8 +16,14 @@ interface InfoItem {
 export const EventInfoSection: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
+  const shouldReduceMotion = useReducedMotion();
   const isMarathi = i18n.language !== 'en';
   const { event, settings, scheduleItems } = bundle;
+
+  if (!isSectionVisible(settings, 'programme')) {
+    return null;
+  }
+
   const infoItems = t('eventInfo.items', { returnObjects: true }) as InfoItem[];
 
   const formattedConfirmedDate =
@@ -31,33 +40,36 @@ export const EventInfoSection: React.FC = () => {
   return (
     <section
       id="schedule"
-      className="relative bg-[#FFF5DF] py-16 sm:py-24"
+      className="relative border-b border-[#D4AF37]/30 bg-[#FFF5DF] py-16 sm:py-24"
     >
       <span id="programme" className="sr-only" aria-hidden="true" />
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9E3E00]">
-            {t('eventInfo.eyebrow')}
-          </p>
-          <h2 className="mt-2 font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
+        <div className="max-w-3xl">
+          <p className="chapter-kicker text-[#9E3E00]">{t('chapters.ch4')}</p>
+          <h2 className="mt-2 font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl lg:text-[2.75rem]">
             {t('eventInfo.title')}
           </h2>
-          <SacredDivider className="mx-auto my-5 w-40 text-[#D4AF37]" />
-          <p className="mx-auto max-w-2xl devanagari-safe text-sm text-[#160B07]/85 sm:text-base">
+          <SacredDivider className="my-5 w-36 text-[#D4AF37] justify-start" />
+          <p className="devanagari-safe text-sm text-[#160B07]/85 sm:text-base">
             {t('eventInfo.subtitle')}
           </p>
         </div>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-12">
-          {/* Preliminary / Confirmed Event Facts */}
-          <div className="relative border border-[#D4AF37]/45 bg-[#FAF0D7]/75 p-6 sm:p-8 lg:col-span-5">
-            <TempleCornerOrnament className="pointer-events-none absolute top-2 left-2 h-8 w-8 text-[#D4AF37]/75" />
+        <motion.div
+          variants={shouldReduceMotion ? undefined : sanctumReveal}
+          initial={shouldReduceMotion ? undefined : 'hidden'}
+          whileInView={shouldReduceMotion ? undefined : 'visible'}
+          viewport={SACRED_VIEWPORT}
+          className="mt-12 grid gap-10 lg:grid-cols-12"
+        >
+          {/* Left Sticky Editorial Facts Ledger */}
+          <div className="border-l-4 border-[#450609] bg-[#FAF0D7]/70 p-6 sm:p-8 lg:col-span-5">
             <h3 className="flex items-center gap-2 font-display devanagari-safe text-xl font-bold text-[#450609]">
               <Calendar className="h-5 w-5 text-[#9E3E00]" aria-hidden="true" />
               <span>{t('eventInfo.eyebrow')}</span>
             </h3>
 
-            <dl className="mt-5 divide-y divide-[#D4AF37]/25">
+            <dl className="mt-5 divide-y divide-[#D4AF37]/30">
               {Array.isArray(infoItems) &&
                 infoItems.map((item) => {
                   let displayValue = item.value;
@@ -79,21 +91,19 @@ export const EventInfoSection: React.FC = () => {
                 })}
             </dl>
 
-            <p className="mt-5 border-t border-[#D4AF37]/30 pt-4 devanagari-safe text-xs leading-relaxed text-[#650E1B]">
+            <p className="mt-5 border-t border-[#D4AF37]/35 pt-4 devanagari-safe text-xs leading-relaxed text-[#650E1B]">
               {t('eventInfo.honestyNote')}
             </p>
           </div>
 
-          {/* Traditional Vertical Sacred Programme Timeline */}
-          <div className="relative border border-[#D4AF37]/45 bg-[#FFF5DF] p-6 sm:p-8 lg:col-span-7">
-            <TempleCornerOrnament className="pointer-events-none absolute top-2 right-2 h-8 w-8 rotate-90 text-[#D4AF37]/75" />
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 font-display devanagari-safe text-xl font-bold text-[#450609]">
+          {/* Right Vertical Ceremonial Manuscript Timeline */}
+          <div className="lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4AF37]/40 pb-4">
+              <h3 className="flex items-center gap-2 font-display devanagari-safe text-2xl font-bold text-[#450609]">
                 <Clock className="h-5 w-5 text-[#9E3E00]" aria-hidden="true" />
                 <span>{t('eventInfo.scheduleTitle')}</span>
               </h3>
-              <span className="border border-[#D4AF37]/50 bg-[#FAF0D7] px-3 py-1 text-xs font-semibold text-[#650E1B]">
+              <span className="border border-[#D4AF37]/60 bg-[#FAF0D7] px-3 py-1 text-xs font-semibold text-[#650E1B]">
                 {scheduleConfirmed
                   ? t('eventInfo.confirmedScheduleBadge')
                   : t('common.comingSoonShort')}
@@ -102,12 +112,12 @@ export const EventInfoSection: React.FC = () => {
 
             {scheduleConfirmed ? (
               <div className="mt-6">
-                <p className="mb-6 flex items-center gap-2 border border-[#D4AF37]/30 bg-[#FAF0D7]/70 px-4 py-2.5 devanagari-safe text-xs font-medium text-[#450609]">
+                <p className="mb-7 flex items-center gap-2 border-l-2 border-[#F58220] bg-[#FAF0D7]/60 px-4 py-2.5 devanagari-safe text-xs font-medium text-[#450609]">
                   <Sparkles className="h-4 w-4 shrink-0 text-[#F58220]" aria-hidden="true" />
                   <span>{t('eventInfo.timeSlotNote')}</span>
                 </p>
 
-                <ol className="relative ml-4 space-y-6 border-l-2 border-[#D4AF37]/60 pl-7">
+                <ol className="relative ml-4 space-y-7 border-l-2 border-[#D4AF37]/65 pl-7">
                   {scheduleItems.map((entry, idx) => {
                     const timeLabel = (
                       isMarathi ? entry.time_label_mr : entry.time_label_en
@@ -130,7 +140,7 @@ export const EventInfoSection: React.FC = () => {
                             {timeLabel}
                           </p>
                         )}
-                        <h4 className="font-display devanagari-safe text-lg font-bold text-[#450609]">
+                        <h4 className="font-display devanagari-safe text-xl font-bold text-[#450609]">
                           {title}
                         </h4>
                         {description && (
@@ -144,15 +154,15 @@ export const EventInfoSection: React.FC = () => {
                 </ol>
               </div>
             ) : (
-              <div className="mt-6 border border-dashed border-[#D4AF37]/60 bg-[#FAF0D7]/55 p-8 text-center">
+              <div className="mt-6 border border-[#D4AF37]/45 bg-[#FAF0D7]/50 p-10 text-center">
                 <LotusMedallion className="mx-auto h-12 w-12" />
-                <p className="mt-4 devanagari-safe text-sm leading-relaxed text-[#160B07]/85">
+                <p className="mt-4 devanagari-safe text-sm leading-relaxed text-[#160B07]/85 sm:text-base">
                   {t('eventInfo.schedulePending')}
                 </p>
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

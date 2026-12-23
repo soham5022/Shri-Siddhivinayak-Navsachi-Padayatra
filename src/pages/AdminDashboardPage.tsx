@@ -14,6 +14,7 @@ import {
   Map,
   Megaphone,
   Menu,
+  Palette,
   QrCode,
   Settings,
   ShieldCheck,
@@ -31,6 +32,7 @@ import { AdminFormBuilderTab } from '../components/admin/AdminFormBuilderTab';
 import { AdminRouteScheduleTab } from '../components/admin/AdminRouteScheduleTab';
 import { AdminAnnouncementsGuidelinesTab } from '../components/admin/AdminAnnouncementsGuidelinesTab';
 import { AdminMediaCommitteeTab } from '../components/admin/AdminMediaCommitteeTab';
+import { AdminAppearanceTab } from '../components/admin/AdminAppearanceTab';
 import { AdminStaffAuditTab } from '../components/admin/AdminStaffAuditTab';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -69,6 +71,7 @@ type AdminTabId =
   | 'route_schedule'
   | 'announcements'
   | 'media_committee'
+  | 'appearance'
   | 'guidelines_faqs'
   | 'staff'
   | 'audit';
@@ -79,6 +82,7 @@ const NAV_TABS: Array<{ id: AdminTabId; icon: React.FC<{ className?: string }> }
   { id: 'participants', icon: Users },
   { id: 'editions', icon: Calendar },
   { id: 'settings', icon: Settings },
+  { id: 'appearance', icon: Palette },
   { id: 'form', icon: ListChecks },
   { id: 'route_schedule', icon: Map },
   { id: 'announcements', icon: Megaphone },
@@ -494,6 +498,13 @@ export const AdminDashboardPage: React.FC = () => {
               guidelines={guidelines}
               faqs={faqs}
               onRefresh={refreshAll}
+            />
+          ) : activeTab === 'appearance' ? (
+            <AdminAppearanceTab
+              event={currentEvent}
+              settings={settings}
+              onRefresh={refreshAll}
+              onOpenGallery={() => setActiveTab('media_committee')}
             />
           ) : activeTab === 'media_committee' ? (
             <AdminMediaCommitteeTab

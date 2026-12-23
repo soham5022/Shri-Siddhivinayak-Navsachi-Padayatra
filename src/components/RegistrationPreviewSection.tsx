@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, QrCode } from 'lucide-react';
-import { TempleDivider } from './SacredMotifs';
+import { SACRED_VIEWPORT, sanctumReveal } from '../lib/motion';
+import { SacredDivider } from './SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
 
 interface RegistrationStep {
@@ -30,15 +31,15 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
     status === 'open'
       ? t('registration.openDescription')
       : status === 'closed'
-      ? t('registration.closedDescription')
-      : t('registration.description');
+        ? t('registration.closedDescription')
+        : t('registration.description');
 
   const buttonLabel =
     status === 'open'
       ? t('registration.openButtonLabel')
       : status === 'closed'
-      ? t('registration.closedButtonLabel')
-      : t('registration.buttonLabel');
+        ? t('registration.closedButtonLabel')
+        : t('registration.buttonLabel');
 
   const handleAction = () => {
     if (status === 'open') {
@@ -51,71 +52,71 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
   return (
     <section
       id="registration"
-      className="bg-[#F6EBDA] py-16 sm:py-24 border-b border-[#C9A24D]/40"
+      className="border-b border-[#D4AF37]/35 bg-[#FAF0D7] py-16 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
         <motion.div
-          initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
-          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="text-center max-w-3xl mx-auto mb-12 sm:mb-16"
+          variants={shouldReduceMotion ? undefined : sanctumReveal}
+          initial={shouldReduceMotion ? undefined : 'hidden'}
+          whileInView={shouldReduceMotion ? undefined : 'visible'}
+          viewport={SACRED_VIEWPORT}
+          className="mx-auto mb-14 max-w-3xl text-center"
         >
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
-            {t('registration.eyebrow')}
-          </p>
-          <h2 className="font-display devanagari-safe text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#650E1B] mb-4">
+          <p className="chapter-kicker text-[#9E3E00]">{t('chapters.ch7')}</p>
+          <h2 className="mt-2 font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl lg:text-[2.75rem]">
             {t('registration.title')}
           </h2>
-          <TempleDivider className="mb-5" />
-          <p className="text-base sm:text-lg text-[#302018] leading-relaxed">
+          <SacredDivider className="mx-auto my-5 w-40 text-[#D4AF37]" />
+          <p className="devanagari-safe text-base leading-relaxed text-[#160B07]/90 sm:text-lg">
             {description}
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-12">
+        {/* Horizontal Editorial Pathway Strip (No repetitive bordered card grid) */}
+        <div className="mb-12 grid grid-cols-1 gap-8 border-y border-[#D4AF37]/45 py-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[#D4AF37]/45">
           {Array.isArray(steps) &&
             steps.map((step, index) => (
               <motion.div
                 key={step.number}
-                initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
-                whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55, delay: index * 0.08 }}
-                className="relative border border-[#C9A24D]/55 bg-[#FFF8ED] p-6 sm:p-8 flex flex-col"
+                variants={shouldReduceMotion ? undefined : sanctumReveal}
+                initial={shouldReduceMotion ? undefined : 'hidden'}
+                whileInView={shouldReduceMotion ? undefined : 'visible'}
+                viewport={SACRED_VIEWPORT}
+                transition={{ delay: index * 0.08 }}
+                className="flex flex-col md:px-8 first:md:pl-0 last:md:pr-0"
               >
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="h-[2px] w-8 bg-[#E87524]" aria-hidden="true" />
-                  <span className="h-px flex-1 bg-[#C9A24D]/45" aria-hidden="true" />
+                <div className="mb-3 flex items-center gap-3">
+                  <span className="font-display text-3xl font-bold text-[#9E3E00]">
+                    {step.number}
+                  </span>
+                  <span className="h-px flex-1 bg-[#D4AF37]/50" aria-hidden="true" />
                 </div>
 
-                <h3 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#650E1B] mb-2.5 flex items-baseline gap-2 flex-wrap">
-                  <span className="text-2xl sm:text-[1.7rem] text-[#B44B09]">{step.number}</span>
-                  <span className="text-[#C9A24D]" aria-hidden="true">—</span>
-                  <span>{step.title}</span>
+                <h3 className="font-display devanagari-safe text-xl font-bold text-[#450609] sm:text-2xl">
+                  {step.title}
                 </h3>
 
-                <p className="text-sm text-[#5C463B] leading-relaxed">
+                <p className="mt-2 devanagari-safe text-sm leading-relaxed text-[#160B07]/85">
                   {step.description}
                 </p>
               </motion.div>
             ))}
         </div>
 
-        <div className="flex flex-col items-center justify-center text-center gap-4">
+        <div className="flex flex-col items-center justify-center gap-4 text-center">
           <button
             type="button"
             onClick={handleAction}
-            className={`group inline-flex min-h-[50px] items-center justify-center gap-3 px-8 py-3.5 text-sm sm:text-base font-medium border transition-colors shadow-sm cursor-pointer ${
+            className={`group inline-flex min-h-[50px] cursor-pointer items-center justify-center gap-3 border px-8 py-3.5 text-sm font-semibold transition-colors shadow-xs sm:text-base ${
               status === 'open'
-                ? 'bg-[#E87524] text-[#302018] border-[#C95B10] hover:bg-[#f08437] font-semibold'
-                : 'bg-[#650E1B] text-[#FFF8ED] border-[#C9A24D]/70 hover:bg-[#440710]'
+                ? 'border-[#C95B10] bg-[#F58220] font-bold text-[#160B07] hover:bg-[#ff9438]'
+                : 'border-[#D4AF37]/70 bg-[#450609] text-[#FFF5DF] hover:bg-[#650E1B]'
             }`}
           >
             <span>{buttonLabel}</span>
             <ArrowRight
               className={`h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 ${
-                status === 'open' ? 'text-[#302018]' : 'text-[#E87524]'
+                status === 'open' ? 'text-[#160B07]' : 'text-[#F58220]'
               }`}
               aria-hidden="true"
             />
@@ -124,7 +125,7 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
           {status !== 'coming_soon' && (
             <Link
               to="/pass"
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#650E1B] hover:text-[#B44B09] underline underline-offset-4 transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#450609] underline underline-offset-4 transition-colors hover:text-[#9E3E00]"
             >
               <QrCode className="h-4 w-4" aria-hidden="true" />
               <span>{t('registration.recoverExistingLink')}</span>

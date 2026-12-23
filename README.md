@@ -11,10 +11,9 @@ Official bilingual (**Marathi default** / **English**) annual devotional event r
 
 ## Key Modules
 
-- **Public Portal (`/`):** Sacred Opening Doorway veil (`॥ श्री गणेशाय नमः ॥`), Full-screen Hero (`21st Edition` & `NAVI MUMBAI'S BIGGEST PADYATRA UTSAV`), 21st Edition Legacy Showcase, conditional Asia/Kolkata Countdown, Announcements, About Padayatra, Animated Schematic/Official Route (`Sector 5, Airoli` → `Prabhadevi, Dadar`), Traditional Vertical Programme Timeline, Official Invitation Poster Viewer (lightbox zoom, download, Web/WhatsApp share), Registration Preview, conditional Year-Wise Masonry Gallery, Founder & Leadership Lockup (`Shri Anand Kamat`), Contact & Seva section (`+91 8433716465`), Guidelines, FAQs, Temple Footer, Mobile Sticky CTA (only when open), and persistent `मराठी | EN` switcher.
-- **Individual Registration (`/register`):** Configurable dynamic Google Form fields from DB (`full_name`, `gender`, `age`, `mobile_number`, `address`), automatic Minor Guardian Consent workflow for participants under 18, client + server validation, duplicate active mobile prevention, 4–6 digit Recovery PIN, privacy consent, honeypot + rate limiting, and zero Aadhaar/sensitive data collection (remains gated as Coming Soon until organizer completes Event Readiness and opens registration).
-- **Digital QR Pass & Pass Recovery (`/pass`):** Ceremonial temple invitation + official QR credential combining Siddhivinayak artwork, Apna Foundation branding, 21st Edition emblem, cryptographically random opaque QR token (`SSNP1:<64 hex>`, zero PII inside QR), printable layout, downloadable bilingual A5 PDF pass, and PIN-verified pass recovery with automatic cryptographic token rotation.
-- **Protected Admin Dashboard (`/admin`):** Bilingual Marathi/English workspace for `super_admin` and `event_admin` roles, featuring **Event Readiness Checklist**, Overview & Analytics, Participant Search/Filter & CSV/Excel Export, Annual Editions (copy non-sensitive config while keeping participant records isolated), Event/Founder/Contact/Privacy Settings, Registration Form Builder (inline options & address length controls), Route & Schedule, Announcements, Official Poster & Centralized Photography Slots (`padayatra-media`), Guidelines & FAQs, Staff Role Management, and Audit Logs.
+- **Public Portal (`/`):** Sacred Opening Doorway veil (`॥ श्री गणेशाय नमः ॥`), Asymmetric Editorial Hero featuring the Siddhivinayak Sanctuary Arch & Signature `वर्ष २१ वे` / `21st Edition` Emblem, **8-Chapter Story Structure** (Divine Invitation, 21 Years of Devotion, Sacred Journey Map, Programme Timeline, Moments of Faith / Invitation Poster & Gallery, Leadership & Organizers, Join & Contact/Seva, Guidelines/FAQs & Temple Footer), Mobile Sticky CTA (only when open), and persistent `मराठी | EN` switcher.
+- **Individual Registration & Success Ceremony (`/register`, `/pass`):** Structured 3-part ceremonial registration scroll with configurable Google Form fields (`full_name`, `gender`, `age`, `mobile_number`, `address`), automatic Minor Guardian Consent (`age < 18`), celebratory Registration Success reveal (`आपली नोंदणी यशस्वी झाली आहे!` / `Your Divine Journey Begins Here.`) with privacy-safe public event invitation sharing, ceremonial Royal Maroon/Gold Digital Pass, A5 printable PDF pass, and PIN-verified recovery.
+- **Protected Admin Dashboard (`/admin`):** Bilingual Marathi/English workspace for `super_admin` and `event_admin` roles, featuring **Event Readiness Checklist**, **Website Appearance** (hero image/focal point, Marathi/English hero copy, promo tagline, edition emblem toggle, Pooja/Devotee/Temple photography slots, social share image, and per-section visibility toggles), Overview & Analytics, Participants & CSV/Excel Export, Annual Editions, Event Settings, Form Builder, Route & Schedule, Announcements, Committee & Gallery, Guidelines & FAQs, Staff Roles, and Audit Logs.
 - **Protected Volunteer Portal (`/volunteer`):** Mobile-first rear camera QR scanner + manual registration code lookup + QR screenshot upload, minimal participant summary verification (no mobile/email leakage), one-tap attendance check-in, badge/coupon distribution, and DB-enforced duplicate prevention.
 
 ## Local Development
@@ -29,14 +28,14 @@ npm run dev
 
 ```bash
 npm run lint              # TypeScript type-checking (tsc -b --noEmit)
-npm test                  # Automated Vitest suite (27 tests)
+npm test                  # Automated Vitest suite (29 tests)
 npm run build             # Production build to dist/
-npx playwright test       # Playwright E2E suite (7 tests; requires built dist/)
+npx playwright test       # Playwright E2E & 7-viewport suite (8 tests; requires built dist/)
 ```
 
 ## Project Documentation
 
-- [DATABASE_SETUP.md](DATABASE_SETUP.md) — Migrations (`001`–`006`), Edge Functions, storage policies, and Super Admin bootstrap
+- [DATABASE_SETUP.md](DATABASE_SETUP.md) — Migrations (`001`–`007`), Edge Functions, storage policies, and Super Admin bootstrap
 - [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) — Complete feature-by-feature audit matrix
 - [SECURITY.md](SECURITY.md) — RBAC (`super_admin`, `event_admin`, `volunteer`), RLS, triggers, and QR/PIN security
 - [TEST_REPORT.md](TEST_REPORT.md) — Vitest, Playwright E2E, Vite build, and live Supabase verification results

@@ -2,6 +2,7 @@ import React from 'react';
 import { Phone, MessageCircle, HeartHandshake, MapPin, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
+import { isSectionVisible } from '../config/assets';
 import { SacredDivider, TempleCornerOrnament } from './SacredMotifs';
 
 const sanitizeTelHref = (raw: string): string => raw.replace(/[^+\d]/g, '');
@@ -13,9 +14,14 @@ export const ContactSevaSection: React.FC = () => {
   const isMarathi = i18n.language !== 'en';
   const settings = bundle.settings;
 
+  if (!isSectionVisible(settings, 'contact')) {
+    return null;
+  }
+
   const primaryPhone = settings.contact_phone?.trim() || '+91 8433716465';
   const showSecondary =
-    Boolean(settings.secondary_contact_published) && Boolean(settings.secondary_contact_phone?.trim());
+    Boolean(settings.secondary_contact_published) &&
+    Boolean(settings.secondary_contact_phone?.trim());
   const secondaryPhone = settings.secondary_contact_phone?.trim() || '';
 
   const whatsappEnabled = Boolean(settings.whatsapp_confirmed);
@@ -28,8 +34,8 @@ export const ContactSevaSection: React.FC = () => {
     : settings.contact_location_en || t('footer.locationValue');
 
   return (
-    <section id="contact" className="relative bg-[#FAF0D7] py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <section id="contact" className="relative border-b border-[#D4AF37]/30 bg-[#FFF5DF] py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
         <div className="text-center">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9E3E00]">
             {t('contactSeva.eyebrow')}
@@ -43,11 +49,10 @@ export const ContactSevaSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          {/* Primary Official Contact Card */}
-          <div className="relative border border-[#D4AF37]/50 bg-[#FFF5DF] p-6 sm:p-8">
+        <div className="mt-12 grid gap-0 border border-[#D4AF37]/55 lg:grid-cols-2">
+          {/* Primary Helpline Half */}
+          <div className="relative bg-[#FAF0D7]/55 p-7 sm:p-10">
             <TempleCornerOrnament className="pointer-events-none absolute top-2 left-2 h-8 w-8 text-[#D4AF37]/75" />
-            <TempleCornerOrnament className="pointer-events-none absolute top-2 right-2 h-8 w-8 rotate-90 text-[#D4AF37]/75" />
 
             <p className="text-xs font-bold uppercase tracking-wider text-[#9E3E00]">
               {t('contactSeva.primaryContactLabel')}
@@ -55,7 +60,7 @@ export const ContactSevaSection: React.FC = () => {
             <p className="mt-2 font-display devanagari-safe text-2xl font-bold text-[#450609] sm:text-3xl">
               {primaryPhone}
             </p>
-            <p className="mt-2 flex items-center gap-2 text-sm text-[#160B07]/80">
+            <p className="mt-2.5 flex items-center gap-2 text-sm text-[#160B07]/85">
               <MapPin className="h-4 w-4 shrink-0 text-[#9E3E00]" aria-hidden="true" />
               <span className="devanagari-safe">{locationText}</span>
             </p>
@@ -71,7 +76,7 @@ export const ContactSevaSection: React.FC = () => {
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3">
               <a
                 href={`tel:${sanitizeTelHref(primaryPhone)}`}
                 className="inline-flex min-h-[44px] items-center gap-2 bg-[#450609] px-5 py-2.5 text-sm font-semibold text-[#FFF5DF] transition-colors hover:bg-[#650E1B]"
@@ -91,7 +96,7 @@ export const ContactSevaSection: React.FC = () => {
                   <span>{t('contactSeva.whatsappBtn')}</span>
                 </a>
               ) : (
-                <span className="inline-flex min-h-[44px] items-center gap-2 border border-[#D4AF37]/40 bg-[#FAF0D7] px-4 py-2 text-xs text-[#650E1B]">
+                <span className="inline-flex min-h-[44px] items-center gap-2 border border-[#D4AF37]/45 bg-[#FFF5DF] px-4 py-2 text-xs text-[#650E1B]">
                   <MessageCircle className="h-4 w-4 text-[#9E3E00]" aria-hidden="true" />
                   <span className="devanagari-safe">{t('contactSeva.whatsappPendingNote')}</span>
                 </span>
@@ -99,8 +104,8 @@ export const ContactSevaSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Seva & Free Participation Assurance */}
-          <div className="relative border border-[#D4AF37]/50 bg-[#450609] p-6 text-[#FFF5DF] sm:p-8">
+          {/* Seva Alcove Half */}
+          <div className="relative bg-[#450609] p-7 text-[#FFF5DF] sm:p-10">
             <TempleCornerOrnament className="pointer-events-none absolute top-2 right-2 h-8 w-8 rotate-90 text-[#D4AF37]/75" />
             <TempleCornerOrnament className="pointer-events-none absolute bottom-2 right-2 h-8 w-8 rotate-180 text-[#D4AF37]/75" />
 

@@ -4,12 +4,13 @@ import { Lock, MapPin, Phone, Ticket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
 import { resolveEventAssets } from '../config/assets';
-import { SacredDivider, SacredOmCrest } from './SacredMotifs';
+import { SacredDivider, SacredOmCrest, TwentyOneEditionCrest } from './SacredMotifs';
 
 export const Footer: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
-  const isMarathi = i18n.language !== 'en';
+  const lang = i18n.language === 'en' ? 'en' : 'mr';
+  const isMarathi = lang === 'mr';
   const { settings } = bundle;
   const assets = resolveEventAssets(settings);
 
@@ -32,16 +33,20 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="relative border-t-2 border-[#D4AF37]/60 bg-[#450609] pt-14 pb-24 text-[#FFF5DF] md:pb-12">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Top Temple Invocation Banner */}
+      <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
+        {/* Chapter 08 Sacred Invocation Banner */}
         <div className="border-b border-[#D4AF37]/25 pb-10 text-center">
+          <TwentyOneEditionCrest
+            className="mx-auto mb-5 h-20 w-20"
+            lang={lang}
+          />
           <p className="font-display devanagari-safe text-base font-bold tracking-[0.18em] text-[#D4AF37] sm:text-xl">
             श्रद्धा • भक्ती • सेवा • संकल्प
           </p>
           <p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#FFF5DF]/80">
             Faith • Devotion • Service • Commitment
           </p>
-          <SacredDivider className="mx-auto my-4 w-44 text-[#D4AF37]" />
+          <SacredDivider variant="dark" className="mx-auto my-4 w-44 text-[#D4AF37]" />
           <p className="font-display devanagari-safe text-xl font-bold text-[#F58220] sm:text-2xl">
             {t('footer.blessing')}
           </p>
@@ -55,7 +60,7 @@ export const Footer: React.FC = () => {
                 <img
                   src={assets.foundationLogo}
                   alt={organizerTitle}
-                  className="h-11 w-11 border border-[#D4AF37]/50 object-contain"
+                  className="h-11 w-11 border border-[#D4AF37]/50 bg-white object-contain p-0.5"
                 />
               ) : (
                 <SacredOmCrest className="h-11 w-11 text-[#D4AF37]" />
@@ -69,10 +74,10 @@ export const Footer: React.FC = () => {
                 </p>
               </div>
             </div>
-            <p className="mt-4 devanagari-safe text-sm leading-relaxed text-[#FFF5DF]/80">
+            <p className="mt-4 devanagari-safe text-sm leading-relaxed text-[#FFF5DF]/85">
               {t('footer.description')}
             </p>
-            <p className="mt-4 border-l-2 border-[#D4AF37]/60 pl-3 devanagari-safe text-xs leading-relaxed text-[#FFF5DF]/75">
+            <p className="mt-4 border-l-2 border-[#D4AF37]/60 pl-3 devanagari-safe text-xs leading-relaxed text-[#FFF5DF]/80">
               {t('footer.privacySummary')}
             </p>
           </div>
@@ -132,11 +137,11 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#D4AF37]/20 pt-6 text-xs text-[#FFF5DF]/70 sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#D4AF37]/20 pt-6 text-xs text-[#FFF5DF]/75 sm:flex-row">
           <p className="devanagari-safe">{t('footer.copyright')}</p>
           <Link
             to="/login"
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-[#D4AF37]/80 transition-colors hover:text-[#D4AF37]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 text-[#D4AF37]/85 transition-colors hover:text-[#D4AF37]"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('common.staffLogin')}</span>
