@@ -61,7 +61,7 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-12 sm:mb-16"
         >
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
             {t('registration.eyebrow')}
           </p>
           <h2 className="font-display devanagari-safe text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#650E1B] mb-4">
@@ -90,7 +90,7 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
                 </div>
 
                 <h3 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#650E1B] mb-2.5 flex items-baseline gap-2 flex-wrap">
-                  <span className="text-2xl sm:text-[1.7rem] text-[#E87524]">{step.number}</span>
+                  <span className="text-2xl sm:text-[1.7rem] text-[#B44B09]">{step.number}</span>
                   <span className="text-[#C9A24D]" aria-hidden="true">—</span>
                   <span>{step.title}</span>
                 </h3>
@@ -124,7 +124,7 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
           {status !== 'coming_soon' && (
             <Link
               to="/pass"
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#650E1B] hover:text-[#E87524] underline underline-offset-4 transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#650E1B] hover:text-[#B44B09] underline underline-offset-4 transition-colors"
             >
               <QrCode className="h-4 w-4" aria-hidden="true" />
               <span>{t('registration.recoverExistingLink')}</span>

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 interface QrCameraScannerProps {
   active: boolean;
+  busy?: boolean;
   onScan: (payload: string) => void;
   onToggleCamera: (next: boolean) => void;
 }
@@ -15,6 +16,7 @@ interface BarcodeDetectorLike {
 
 export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
   active,
+  busy = false,
   onScan,
   onToggleCamera,
 }) => {
@@ -78,7 +80,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
         const scanLoop = async (timestamp: number) => {
           if (cancelled) return;
-          if (timestamp - lastTick >= 160 && video && video.readyState >= 2) {
+          if (!busy && timestamp - lastTick >= 160 && video && video.readyState >= 2) {
             lastTick = timestamp;
             try {
               let detectedValue = '';
@@ -129,8 +131,15 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         rafId = window.requestAnimationFrame((ts) => {
           void scanLoop(ts);
         });
-      } catch {
-        setCameraError(t('volunteer.cameraUnavailable'));
+      } catch (err) {
+        if (
+          err instanceof DOMException &&
+          (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')
+        ) {
+          setCameraError(t('volunteer.cameraPermissionDenied'));
+        } else {
+          setCameraError(t('volunteer.cameraUnavailable'));
+        }
       }
     };
 
@@ -144,7 +153,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         streamRef.current = null;
       }
     };
-  }, [active, onScan, t]);
+  }, [active, busy, onScan, t]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

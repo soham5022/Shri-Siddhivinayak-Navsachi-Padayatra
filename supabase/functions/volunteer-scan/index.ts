@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle(),
     ]);
 
-    if (!roleRow || !['admin', 'volunteer'].includes(roleRow.role) || !profileRow?.is_active) {
+    if (!roleRow || !['super_admin', 'event_admin', 'volunteer'].includes(roleRow.role) || !profileRow?.is_active) {
       return jsonResponse({ errorCode: 'FORBIDDEN' }, 403);
     }
 

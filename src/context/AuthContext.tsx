@@ -1,16 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { StaffProfile, StaffRole } from '../types/database';
+import { isAdminRole, type StaffProfile, type StaffRole } from '../types/database';
 
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
   profile: StaffProfile | null;
   role: StaffRole | null;
+  isSuperAdmin: boolean;
+  isAdmin: boolean;
   isActive: boolean;
   loading: boolean;
   configured: boolean;
+  sessionExpired: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshAuth: () => Promise<void>;
@@ -18,11 +21,22 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+function parseRole(raw: unknown): StaffRole | null {
+  if (raw === 'super_admin' || raw === 'event_admin' || raw === 'volunteer') {
+    return raw;
+  }
+  if (raw === 'admin') {
+    return 'event_admin';
+  }
+  return null;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<StaffProfile | null>(null);
   const [role, setRole] = useState<StaffRole | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(false);
 
   const loadRoleAndProfile = useCallback(async (userId: string) => {
     if (!supabase) return;
@@ -33,8 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ]);
 
     setProfile((profileRes.data as StaffProfile | null) ?? null);
-    const fetchedRole = roleRes.data?.role;
-    setRole(fetchedRole === 'admin' || fetchedRole === 'volunteer' ? fetchedRole : null);
+    setRole(parseRole(roleRes.data?.role));
   }, []);
 
   const refreshAuth = useCallback(async () => {
@@ -45,9 +58,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setLoading(true);
     try {
-      const { data } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        setSession(null);
+        setProfile(null);
+        setRole(null);
+        return;
+      }
       setSession(data.session ?? null);
       if (data.session?.user) {
+        setSessionExpired(false);
         await loadRoleAndProfile(data.session.user.id);
       } else {
         setProfile(null);
@@ -68,9 +88,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'SIGNED_OUT' && session) {
+        setSessionExpired(true);
+      }
       setSession(nextSession);
       if (nextSession?.user) {
+        setSessionExpired(false);
         void loadRoleAndProfile(nextSession.user.id);
       } else {
         setProfile(null);
@@ -81,7 +105,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       subscription.unsubscribe();
     };
-  }, [loadRoleAndProfile, refreshAuth]);
+  }, [loadRoleAndProfile, refreshAuth, session]);
 
   const signIn = async (email: string, password: string): Promise<{ error: string | null }> => {
     if (!supabase) {
@@ -94,6 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) {
       return { error: error.message };
     }
+    setSessionExpired(false);
     if (data.user) {
       await loadRoleAndProfile(data.user.id);
     }
@@ -102,6 +127,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     if (!supabase) return;
+    setSessionExpired(false);
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);
@@ -115,9 +141,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user: session?.user ?? null,
         profile,
         role,
+        isSuperAdmin: role === 'super_admin',
+        isAdmin: isAdminRole(role),
         isActive: Boolean(profile?.is_active),
         loading,
         configured: isSupabaseConfigured,
+        sessionExpired,
         signIn,
         signOut,
         refreshAuth,

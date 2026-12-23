@@ -1,19 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { updateEventEdition, upsertEventSettings } from '../../services/adminService';
 import type { EditionRegistrationStatus, EventEdition, EventSettings } from '../../types/database';
 
 interface AdminSettingsTabProps {
   event: EventEdition;
   settings: EventSettings;
+  canOpenRegistration?: boolean;
   onRefresh: () => Promise<void>;
 }
 
 export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
   event,
   settings,
+  canOpenRegistration = true,
   onRefresh,
 }) => {
+  const { t } = useTranslation();
   const [evForm, setEvForm] = useState({
     title_mr: event.title_mr,
     title_en: event.title_en,
@@ -54,6 +58,7 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
 
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [isError, setIsError] = useState(false);
 
   useEffect(() => {
     setEvForm({
@@ -98,22 +103,12 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
     e.preventDefault();
     setSaving(true);
     setStatusMsg(null);
+    setIsError(false);
     try {
       const isoDate =
         evForm.date_confirmed && evForm.event_date
           ? new Date(evForm.event_date).toISOString()
           : null;
-
-      await updateEventEdition(event.id, {
-        title_mr: evForm.title_mr,
-        title_en: evForm.title_en,
-        tagline_mr: evForm.tagline_mr,
-        tagline_en: evForm.tagline_en,
-        date_confirmed: Boolean(evForm.date_confirmed && isoDate),
-        event_date: isoDate,
-        registration_status: evForm.registration_status as EditionRegistrationStatus,
-        is_published: evForm.is_published,
-      });
 
       await upsertEventSettings(event.id, {
         about_lead_mr: setForm.about_lead_mr,
@@ -144,10 +139,27 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
         coupon_enabled: setForm.coupon_enabled,
       });
 
+      await updateEventEdition(event.id, {
+        title_mr: evForm.title_mr,
+        title_en: evForm.title_en,
+        tagline_mr: evForm.tagline_mr,
+        tagline_en: evForm.tagline_en,
+        date_confirmed: Boolean(evForm.date_confirmed && isoDate),
+        event_date: isoDate,
+        registration_status: evForm.registration_status as EditionRegistrationStatus,
+        is_published: evForm.is_published,
+      });
+
       await onRefresh();
-      setStatusMsg('Settings saved successfully.');
+      setStatusMsg(t('admin.saveSuccess'));
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Failed to save settings.');
+      setIsError(true);
+      const raw = err instanceof Error ? err.message : '';
+      if (raw.includes('READINESS_INCOMPLETE')) {
+        setStatusMsg(t('admin.common.readinessTriggerError'));
+      } else {
+        setStatusMsg(raw || t('admin.saveError'));
+      }
     } finally {
       setSaving(false);
     }
@@ -155,33 +167,42 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="bg-white border border-stone-200 p-5 flex items-center justify-between">
+      <div className="bg-white border border-stone-200 p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-[#650E1B]">Event, Date, About & Contact Settings</h2>
-          <p className="text-xs text-stone-500">
-            Countdown timer activates automatically only when Confirmed Date is checked and saved.
-          </p>
+          <h2 className="text-lg font-bold text-[#650E1B]">{t('admin.settings.title')}</h2>
+          <p className="text-xs text-stone-500">{t('admin.settings.subtitle')}</p>
         </div>
         <button
           type="submit"
           disabled={saving}
           className="inline-flex items-center gap-2 bg-[#650E1B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#440710] cursor-pointer"
         >
-          <Save className="h-4 w-4 text-[#E87524]" />
-          <span>{saving ? 'Saving...' : 'Save All Settings'}</span>
+          <Save className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
+          <span>{saving ? t('admin.settings.saving') : t('admin.settings.saveBtn')}</span>
         </button>
       </div>
 
       {statusMsg && (
-        <div className="border border-stone-300 bg-stone-50 px-4 py-3 text-sm">{statusMsg}</div>
+        <div
+          role={isError ? 'alert' : 'status'}
+          className={`border px-4 py-3 text-sm ${
+            isError
+              ? 'border-red-300 bg-red-50 text-red-900'
+              : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+          }`}
+        >
+          {statusMsg}
+        </div>
       )}
 
       {/* Event Core & Date */}
       <section className="bg-white border border-stone-200 p-5 space-y-4">
-        <h3 className="font-bold text-stone-800 border-b pb-2">1. Event Identity & Date</h3>
+        <h3 className="font-bold text-stone-800 border-b pb-2">
+          {t('admin.settings.sectionIdentity')}
+        </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold mb-1">Event Title (Marathi)</label>
+            <label className="block text-xs font-semibold mb-1">{t('admin.settings.titleMr')}</label>
             <input
               type="text"
               value={evForm.title_mr}
@@ -190,7 +211,7 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Event Title (English)</label>
+            <label className="block text-xs font-semibold mb-1">{t('admin.settings.titleEn')}</label>
             <input
               type="text"
               value={evForm.title_en}
@@ -199,7 +220,7 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Tagline (Marathi)</label>
+            <label className="block text-xs font-semibold mb-1">{t('admin.settings.taglineMr')}</label>
             <input
               type="text"
               value={evForm.tagline_mr}
@@ -208,11 +229,29 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Tagline (English)</label>
+            <label className="block text-xs font-semibold mb-1">{t('admin.settings.taglineEn')}</label>
             <input
               type="text"
               value={evForm.tagline_en}
               onChange={(e) => setEvForm({ ...evForm, tagline_en: e.target.value })}
+              className="w-full min-h-[40px] border border-stone-300 px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t('admin.settings.organizerMr')}</label>
+            <input
+              type="text"
+              value={setForm.organizer_name_mr}
+              onChange={(e) => setSetForm({ ...setForm, organizer_name_mr: e.target.value })}
+              className="w-full min-h-[40px] border border-stone-300 px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t('admin.settings.organizerEn')}</label>
+            <input
+              type="text"
+              value={setForm.organizer_name_en}
+              onChange={(e) => setSetForm({ ...setForm, organizer_name_en: e.target.value })}
               className="w-full min-h-[40px] border border-stone-300 px-3 text-sm"
             />
           </div>
@@ -225,11 +264,13 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
               checked={evForm.date_confirmed}
               onChange={(e) => setEvForm({ ...evForm, date_confirmed: e.target.checked })}
             />
-            <span>Official Event Date Confirmed</span>
+            <span>{t('admin.settings.dateConfirmed')}</span>
           </label>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Confirmed Date & Start Time</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.confirmedDateTime')}
+            </label>
             <input
               type="datetime-local"
               disabled={!evForm.date_confirmed}
@@ -240,7 +281,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Registration Status</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.regStatusLabel')}
+            </label>
             <select
               value={evForm.registration_status}
               onChange={(e) =>
@@ -251,20 +294,34 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
               }
               className="w-full min-h-[40px] border border-stone-300 px-3 text-sm bg-white"
             >
-              <option value="coming_soon">Coming Soon (Disabled)</option>
-              <option value="open">Open (Accepting Registrations)</option>
-              <option value="closed">Closed</option>
+              <option value="coming_soon">{t('admin.editions.regComingSoon')}</option>
+              <option
+                value="open"
+                disabled={!canOpenRegistration && evForm.registration_status !== 'open'}
+              >
+                {t('admin.editions.regOpen')}
+              </option>
+              <option value="closed">{t('admin.editions.regClosed')}</option>
             </select>
           </div>
         </div>
+        {!canOpenRegistration && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2">
+            {t('admin.settings.readinessBlockedAlert')}
+          </p>
+        )}
       </section>
 
       {/* Contact Information */}
       <section className="bg-white border border-stone-200 p-5 space-y-4">
-        <h3 className="font-bold text-stone-800 border-b pb-2">2. Official Contact Details</h3>
+        <h3 className="font-bold text-stone-800 border-b pb-2">
+          {t('admin.settings.sectionContact')}
+        </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold mb-1">Location (Marathi)</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.contactLocationMr')}
+            </label>
             <input
               type="text"
               value={setForm.contact_location_mr}
@@ -273,7 +330,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Location (English)</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.contactLocationEn')}
+            </label>
             <input
               type="text"
               value={setForm.contact_location_en}
@@ -282,7 +341,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Official Phone / Helpline (leave blank if pending)</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.contactPhone')}
+            </label>
             <input
               type="text"
               value={setForm.contact_phone}
@@ -291,7 +352,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Official Email (leave blank if pending)</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.contactEmail')}
+            </label>
             <input
               type="email"
               value={setForm.contact_email}
@@ -327,7 +390,7 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Registration Capacity (Optional)</label>
+            <label className="block text-xs font-semibold mb-1">Registration Capacity</label>
             <input
               type="number"
               min={1}
@@ -340,12 +403,16 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
         </div>
       </section>
 
-      {/* About & Operational Flags */}
+      {/* About, Privacy & Operational Flags */}
       <section className="bg-white border border-stone-200 p-5 space-y-4">
-        <h3 className="font-bold text-stone-800 border-b pb-2">3. About, Privacy & Volunteer Distribution Options</h3>
+        <h3 className="font-bold text-stone-800 border-b pb-2">
+          {t('admin.settings.sectionAbout')}
+        </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold mb-1">About Lead (Marathi)</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.aboutMr')}
+            </label>
             <textarea
               rows={3}
               value={setForm.about_lead_mr}
@@ -354,11 +421,35 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">About Lead (English)</label>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.aboutEn')}
+            </label>
             <textarea
               rows={3}
               value={setForm.about_lead_en}
               onChange={(e) => setSetForm({ ...setForm, about_lead_en: e.target.value })}
+              className="w-full border border-stone-300 p-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.privacyNoticeMr')}
+            </label>
+            <textarea
+              rows={3}
+              value={setForm.privacy_notice_mr}
+              onChange={(e) => setSetForm({ ...setForm, privacy_notice_mr: e.target.value })}
+              className="w-full border border-stone-300 p-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">
+              {t('admin.settings.privacyNoticeEn')}
+            </label>
+            <textarea
+              rows={3}
+              value={setForm.privacy_notice_en}
+              onChange={(e) => setSetForm({ ...setForm, privacy_notice_en: e.target.value })}
               className="w-full border border-stone-300 p-2.5 text-sm"
             />
           </div>
@@ -389,7 +480,7 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
               checked={setForm.badge_enabled}
               onChange={(e) => setSetForm({ ...setForm, badge_enabled: e.target.checked })}
             />
-            <span>Enable Badge Distribution Tracking</span>
+            <span>{t('admin.settings.badgeTracking')}</span>
           </label>
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
@@ -397,7 +488,7 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
               checked={setForm.coupon_enabled}
               onChange={(e) => setSetForm({ ...setForm, coupon_enabled: e.target.checked })}
             />
-            <span>Enable Coupon Distribution Tracking</span>
+            <span>{t('admin.settings.couponTracking')}</span>
           </label>
         </div>
       </section>

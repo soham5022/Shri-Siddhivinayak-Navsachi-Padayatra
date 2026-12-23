@@ -1,4 +1,4 @@
-import writeXlsxFile, { type Row } from 'write-excel-file/browser';
+import type { Row } from 'write-excel-file/browser';
 import type { AdminParticipantRow, RegistrationFieldConfig } from '../types/database';
 
 function escapeCsvCell(value: string): string {
@@ -112,6 +112,7 @@ export async function exportParticipantsExcel(
     }))
   );
 
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
   await writeXlsxFile([headerRow, ...dataRows], {
     sheet: 'Participants',
     columns: headers.map(() => ({ width: 22 })),

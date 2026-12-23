@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Download, FileSpreadsheet, Search, ShieldBan, ShieldCheck, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { exportParticipantsCsv, exportParticipantsExcel } from '../../lib/exportUtils';
 import { updateDigitalPassStatus, updateParticipantStatus } from '../../services/adminService';
 import type {
@@ -23,12 +24,15 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
   fields,
   onRefresh,
 }) => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'mr';
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [attendanceFilter, setAttendanceFilter] = useState<string>('all');
   const [distFilter, setDistFilter] = useState<string>('all');
   const [selectedParticipant, setSelectedParticipant] = useState<AdminParticipantRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -52,9 +56,12 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
 
   const handleStatusChange = async (participantId: string, nextStatus: ParticipantStatus) => {
     setBusyId(participantId);
+    setActionError(null);
     try {
       await updateParticipantStatus(eventId, participantId, nextStatus);
       await onRefresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('admin.saveError'));
     } finally {
       setBusyId(null);
     }
@@ -62,14 +69,28 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
 
   const handleTogglePass = async (p: AdminParticipantRow) => {
     setBusyId(p.id);
+    setActionError(null);
     try {
       const next = p.pass_status === 'active' ? 'revoked' : 'active';
       await updateDigitalPassStatus(eventId, p.id, next);
       await onRefresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('admin.saveError'));
     } finally {
       setBusyId(null);
     }
   };
+
+  const handleExportExcel = async () => {
+    setActionError(null);
+    try {
+      await exportParticipantsExcel(filtered, fields, passPrefix);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('admin.saveError'));
+    }
+  };
+
+  const localeTag = lang === 'mr' ? 'mr-IN' : 'en-IN';
 
   return (
     <div className="space-y-5">
@@ -77,7 +98,7 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
       <div className="bg-white border border-stone-200 p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-[#650E1B]">
-            Participants & Attendance ({filtered.length})
+            {t('admin.participants.title')} ({filtered.length})
           </h2>
 
           <div className="flex flex-wrap gap-2">
@@ -88,20 +109,26 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
               className="inline-flex items-center gap-1.5 border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Export CSV</span>
+              <span>{t('admin.participants.exportCsv')}</span>
             </button>
 
             <button
               type="button"
               disabled={filtered.length === 0}
-              onClick={() => void exportParticipantsExcel(filtered, fields, passPrefix)}
+              onClick={() => void handleExportExcel()}
               className="inline-flex items-center gap-1.5 bg-[#650E1B] px-3.5 py-2 text-xs font-semibold text-[#FFF8ED] hover:bg-[#440710] disabled:opacity-50 cursor-pointer"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#E87524]" aria-hidden="true" />
-              <span>Export Excel (.xlsx)</span>
+              <span>{t('admin.participants.exportExcel')}</span>
             </button>
           </div>
         </div>
+
+        {actionError && (
+          <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+            {actionError}
+          </div>
+        )}
 
         {/* Search & Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -109,42 +136,46 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
             <Search className="h-4 w-4 text-stone-400 absolute left-3 top-3" aria-hidden="true" />
             <input
               type="text"
+              aria-label={t('admin.participants.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, mobile, ID..."
+              placeholder={t('admin.participants.searchPlaceholder')}
               className="w-full min-h-[40px] border border-stone-300 pl-9 pr-3 text-sm"
             />
           </div>
 
           <select
+            aria-label={t('admin.participants.allStatuses')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="min-h-[40px] border border-stone-300 px-3 text-sm bg-white"
           >
-            <option value="all">All Statuses</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="pending">Pending</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="all">{t('admin.participants.allStatuses')}</option>
+            <option value="confirmed">{t('admin.participants.statusConfirmed')}</option>
+            <option value="pending">{t('admin.participants.statusPending')}</option>
+            <option value="cancelled">{t('admin.participants.statusCancelled')}</option>
           </select>
 
           <select
+            aria-label={t('admin.participants.attendanceAll')}
             value={attendanceFilter}
             onChange={(e) => setAttendanceFilter(e.target.value)}
             className="min-h-[40px] border border-stone-300 px-3 text-sm bg-white"
           >
-            <option value="all">Attendance: All</option>
-            <option value="checked_in">Checked In</option>
-            <option value="not_checked_in">Not Checked In</option>
+            <option value="all">{t('admin.participants.attendanceAll')}</option>
+            <option value="checked_in">{t('admin.participants.checkedIn')}</option>
+            <option value="not_checked_in">{t('admin.participants.notCheckedIn')}</option>
           </select>
 
           <select
+            aria-label={t('admin.participants.distAll')}
             value={distFilter}
             onChange={(e) => setDistFilter(e.target.value)}
             className="min-h-[40px] border border-stone-300 px-3 text-sm bg-white"
           >
-            <option value="all">Distributions: All</option>
-            <option value="badge_done">Badge Distributed</option>
-            <option value="coupon_done">Coupon Distributed</option>
+            <option value="all">{t('admin.participants.distAll')}</option>
+            <option value="badge_done">{t('admin.participants.badgeDone')}</option>
+            <option value="coupon_done">{t('admin.participants.couponDone')}</option>
           </select>
         </div>
       </div>
@@ -154,20 +185,20 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
         <table className="w-full text-left text-sm">
           <thead className="bg-stone-50 border-b border-stone-200 text-xs uppercase text-stone-600">
             <tr>
-              <th className="px-4 py-3">Reg ID</th>
-              <th className="px-4 py-3">Devotee</th>
-              <th className="px-4 py-3">Mobile</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Check-In</th>
-              <th className="px-4 py-3">Badge / Coupon</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{t('admin.participants.colId')}</th>
+              <th className="px-4 py-3">{t('admin.participants.colDevotee')}</th>
+              <th className="px-4 py-3">{t('admin.participants.colMobile')}</th>
+              <th className="px-4 py-3">{t('admin.participants.colStatus')}</th>
+              <th className="px-4 py-3">{t('admin.participants.colCheckIn')}</th>
+              <th className="px-4 py-3">{t('admin.participants.colDist')}</th>
+              <th className="px-4 py-3 text-right">{t('admin.participants.colActions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-8 text-center text-stone-500">
-                  No participants match the current filters.
+                  {t('admin.participants.empty')}
                 </td>
               </tr>
             ) : (
@@ -197,18 +228,18 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                       }
                       className="border border-stone-300 bg-white px-2 py-1 text-xs font-semibold"
                     >
-                      <option value="confirmed">Confirmed</option>
-                      <option value="pending">Pending</option>
-                      <option value="cancelled">Cancelled</option>
+                      <option value="confirmed">{t('admin.participants.statusConfirmed')}</option>
+                      <option value="pending">{t('admin.participants.statusPending')}</option>
+                      <option value="cancelled">{t('admin.participants.statusCancelled')}</option>
                     </select>
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {p.checked_in_at ? (
                       <span className="text-emerald-700 font-semibold">
-                        {new Date(p.checked_in_at).toLocaleTimeString()}
+                        {new Date(p.checked_in_at).toLocaleTimeString(localeTag)}
                       </span>
                     ) : (
-                      <span className="text-stone-400">Pending</span>
+                      <span className="text-stone-400">{t('admin.participants.pendingLabel')}</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-xs space-x-1.5">
@@ -219,7 +250,7 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                           : 'bg-stone-50 border-stone-200 text-stone-500'
                       }`}
                     >
-                      B: {p.badge_distributed_at ? 'Yes' : 'No'}
+                      B: {p.badge_distributed_at ? t('admin.participants.yes') : t('admin.participants.no')}
                     </span>
                     <span
                       className={`px-2 py-0.5 border ${
@@ -228,7 +259,7 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                           : 'bg-stone-50 border-stone-200 text-stone-500'
                       }`}
                     >
-                      C: {p.coupon_distributed_at ? 'Yes' : 'No'}
+                      C: {p.coupon_distributed_at ? t('admin.participants.yes') : t('admin.participants.no')}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -245,12 +276,12 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                       {p.pass_status === 'active' ? (
                         <>
                           <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Revoke Pass</span>
+                          <span>{t('admin.participants.revokePass')}</span>
                         </>
                       ) : (
                         <>
                           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Activate Pass</span>
+                          <span>{t('admin.participants.activatePass')}</span>
                         </>
                       )}
                     </button>
@@ -277,6 +308,7 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
               </div>
               <button
                 type="button"
+                aria-label={t('admin.common.cancel')}
                 onClick={() => setSelectedParticipant(null)}
                 className="p-1.5 text-stone-500 hover:text-stone-900 cursor-pointer"
               >
@@ -286,20 +318,20 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
 
             <dl className="divide-y divide-stone-100 text-sm">
               <div className="py-2 flex justify-between">
-                <dt className="text-stone-500">Mobile</dt>
+                <dt className="text-stone-500">{t('admin.participants.colMobile')}</dt>
                 <dd className="font-mono">{selectedParticipant.mobile_number}</dd>
               </div>
               <div className="py-2 flex justify-between">
-                <dt className="text-stone-500">Email</dt>
+                <dt className="text-stone-500">{t('admin.staff.email')}</dt>
                 <dd>{selectedParticipant.email || '—'}</dd>
               </div>
               <div className="py-2 flex justify-between">
-                <dt className="text-stone-500">Emergency Contact</dt>
+                <dt className="text-stone-500">{t('admin.participants.emergencyContact')}</dt>
                 <dd className="font-mono">{selectedParticipant.emergency_contact || '—'}</dd>
               </div>
               <div className="py-2 flex justify-between">
-                <dt className="text-stone-500">Registered At</dt>
-                <dd>{new Date(selectedParticipant.created_at).toLocaleString()}</dd>
+                <dt className="text-stone-500">{t('admin.participants.registeredAt')}</dt>
+                <dd>{new Date(selectedParticipant.created_at).toLocaleString(localeTag)}</dd>
               </div>
               {(selectedParticipant.responses ?? []).map((resp) => (
                 <div key={resp.id} className="py-2 flex justify-between gap-4">

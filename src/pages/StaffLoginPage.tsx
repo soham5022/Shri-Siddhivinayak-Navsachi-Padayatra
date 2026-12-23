@@ -19,7 +19,7 @@ export const StaffLoginPage: React.FC = () => {
 
   useEffect(() => {
     if (loading || !user || !isActive) return;
-    if (role === 'admin') {
+    if (role === 'super_admin' || role === 'event_admin') {
       navigate('/admin', { replace: true });
     } else if (role === 'volunteer') {
       navigate('/volunteer', { replace: true });
@@ -50,7 +50,7 @@ export const StaffLoginPage: React.FC = () => {
         <div className="mb-6 flex items-center justify-between">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#650E1B] hover:text-[#E87524]"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#650E1B] hover:text-[#B44B09]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{t('common.backToHome')}</span>
@@ -94,10 +94,7 @@ export const StaffLoginPage: React.FC = () => {
               <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="font-semibold">{t('auth.notConfigured')}</p>
-                <p className="mt-1 opacity-85">
-                  Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
-                  <code>.env.local</code> after running the SQL migrations.
-                </p>
+                <p className="mt-1 opacity-85">{t('auth.setupInstructions')}</p>
               </div>
             </div>
           )}

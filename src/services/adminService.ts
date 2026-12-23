@@ -17,6 +17,7 @@ import type {
   RegistrationFieldConfig,
   RouteStopRecord,
   ScheduleItemRecord,
+  StaffRole,
   StaffWithRole,
 } from '../types/database';
 
@@ -37,11 +38,20 @@ export async function writeAuditLog(params: {
   const client = requireClient();
   const { data: userRes } = await client.auth.getUser();
   const actorId = userRes.user?.id ?? null;
+  let actorRole: string | null = null;
+  if (actorId) {
+    const { data: roleRow } = await client
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', actorId)
+      .maybeSingle();
+    actorRole = roleRow?.role ?? null;
+  }
 
   await client.from('audit_logs').insert({
     event_id: params.eventId ?? null,
     actor_id: actorId,
-    actor_role: 'admin',
+    actor_role: actorRole,
     action: params.action,
     entity_type: params.entityType,
     entity_id: params.entityId ?? null,
@@ -470,7 +480,7 @@ export async function fetchStaffList(): Promise<StaffWithRole[]> {
   if (profilesRes.error) throw profilesRes.error;
 
   const roleMap = new Map(
-    ((rolesRes.data ?? []) as Array<{ user_id: string; role: 'admin' | 'volunteer' }>).map(
+    ((rolesRes.data ?? []) as Array<{ user_id: string; role: StaffRole }>).map(
       (r) => [r.user_id, r.role]
     )
   );

@@ -1,6 +1,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 
+type StaffRole = 'super_admin' | 'event_admin' | 'volunteer';
+
+function normalizeRole(raw: unknown): StaffRole {
+  if (raw === 'super_admin') return 'super_admin';
+  if (raw === 'event_admin' || raw === 'admin') return 'event_admin';
+  return 'volunteer';
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -33,15 +41,21 @@ Deno.serve(async (req: Request) => {
     }
 
     const callerId = userResult.user.id;
-    const [{ data: callerRole }, { data: callerProfile }] = await Promise.all([
+    const [{ data: callerRoleRow }, { data: callerProfile }] = await Promise.all([
       adminClient.from('user_roles').select('role').eq('user_id', callerId).maybeSingle(),
       adminClient.from('profiles').select('is_active').eq('id', callerId).maybeSingle(),
     ]);
 
-    if (callerRole?.role !== 'admin' || !callerProfile?.is_active) {
+    const callerRole = callerRoleRow?.role as StaffRole | undefined;
+    if (
+      !callerRole ||
+      !['super_admin', 'event_admin'].includes(callerRole) ||
+      !callerProfile?.is_active
+    ) {
       return jsonResponse({ errorCode: 'FORBIDDEN' }, 403);
     }
 
+    const isSuperAdmin = callerRole === 'super_admin';
     const body = await req.json();
     const action = body?.action;
 
@@ -54,7 +68,12 @@ Deno.serve(async (req: Request) => {
         typeof body?.assignedCheckpoint === 'string' && body.assignedCheckpoint.trim()
           ? body.assignedCheckpoint.trim()
           : null;
-      const role = body?.role === 'admin' ? 'admin' : 'volunteer';
+      const targetRole = normalizeRole(body?.role);
+
+      // Event Admins may only create Volunteers; only Super Admins can create Admin roles
+      if (!isSuperAdmin && targetRole !== 'volunteer') {
+        return jsonResponse({ errorCode: 'SUPER_ADMIN_REQUIRED' }, 403);
+      }
 
       if (!email || password.length < 8 || fullName.length < 2) {
         return jsonResponse({ errorCode: 'INVALID_STAFF_INPUT' }, 400);
@@ -87,17 +106,17 @@ Deno.serve(async (req: Request) => {
 
       await adminClient.from('user_roles').insert({
         user_id: newUserId,
-        role,
+        role: targetRole,
         created_by: callerId,
       });
 
       await adminClient.from('audit_logs').insert({
         actor_id: callerId,
-        actor_role: 'admin',
+        actor_role: callerRole,
         action: 'staff_created',
         entity_type: 'user_roles',
         entity_id: newUserId,
-        details: { email, role, full_name: fullName },
+        details: { email, role: targetRole, full_name: fullName },
       });
 
       return jsonResponse({ ok: true, userId: newUserId }, 201);
@@ -110,11 +129,21 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ errorCode: 'INVALID_TARGET' }, 400);
       }
 
+      const { data: targetRoleRow } = await adminClient
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', targetUserId)
+        .maybeSingle();
+
+      if (!isSuperAdmin && targetRoleRow?.role !== 'volunteer') {
+        return jsonResponse({ errorCode: 'SUPER_ADMIN_REQUIRED' }, 403);
+      }
+
       await adminClient.from('profiles').update({ is_active: isActive }).eq('id', targetUserId);
 
       await adminClient.from('audit_logs').insert({
         actor_id: callerId,
-        actor_role: 'admin',
+        actor_role: callerRole,
         action: 'staff_status_updated',
         entity_type: 'profiles',
         entity_id: targetUserId,
@@ -126,7 +155,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === 'update_staff') {
       const targetUserId = typeof body?.userId === 'string' ? body.userId : '';
-      const role = body?.role === 'admin' ? 'admin' : 'volunteer';
+      const targetRole = normalizeRole(body?.role);
       const checkpoint =
         typeof body?.assignedCheckpoint === 'string' && body.assignedCheckpoint.trim()
           ? body.assignedCheckpoint.trim()
@@ -136,7 +165,17 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ errorCode: 'INVALID_TARGET' }, 400);
       }
 
-      if (targetUserId === callerId && role !== 'admin') {
+      const { data: existingRoleRow } = await adminClient
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', targetUserId)
+        .maybeSingle();
+
+      if (!isSuperAdmin && (existingRoleRow?.role !== 'volunteer' || targetRole !== 'volunteer')) {
+        return jsonResponse({ errorCode: 'SUPER_ADMIN_REQUIRED' }, 403);
+      }
+
+      if (targetUserId === callerId && targetRole !== 'super_admin') {
         return jsonResponse({ errorCode: 'CANNOT_DEMOTE_SELF' }, 400);
       }
 
@@ -145,15 +184,15 @@ Deno.serve(async (req: Request) => {
         .update({ assigned_checkpoint: checkpoint })
         .eq('id', targetUserId);
 
-      await adminClient.from('user_roles').update({ role }).eq('user_id', targetUserId);
+      await adminClient.from('user_roles').update({ role: targetRole }).eq('user_id', targetUserId);
 
       await adminClient.from('audit_logs').insert({
         actor_id: callerId,
-        actor_role: 'admin',
+        actor_role: callerRole,
         action: 'staff_updated',
         entity_type: 'user_roles',
         entity_id: targetUserId,
-        details: { role, assigned_checkpoint: checkpoint },
+        details: { role: targetRole, assigned_checkpoint: checkpoint },
       });
 
       return jsonResponse({ ok: true });
@@ -166,6 +205,16 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ errorCode: 'INVALID_PASSWORD' }, 400);
       }
 
+      const { data: targetRoleRow } = await adminClient
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', targetUserId)
+        .maybeSingle();
+
+      if (!isSuperAdmin && targetRoleRow?.role !== 'volunteer') {
+        return jsonResponse({ errorCode: 'SUPER_ADMIN_REQUIRED' }, 403);
+      }
+
       const { error: pwErr } = await adminClient.auth.admin.updateUserById(targetUserId, {
         password: newPassword,
       });
@@ -176,7 +225,7 @@ Deno.serve(async (req: Request) => {
 
       await adminClient.from('audit_logs').insert({
         actor_id: callerId,
-        actor_role: 'admin',
+        actor_role: callerRole,
         action: 'staff_password_reset',
         entity_type: 'profiles',
         entity_id: targetUserId,

@@ -80,6 +80,16 @@ describe('QR Generation, Privacy & Database Security Invariants', () => {
     expect(schemaSql).toContain('CONSTRAINT uq_distributions_participant_item UNIQUE (participant_id, item_type)');
     expect(schemaSql).toContain('FOREIGN KEY (participant_id, event_id)');
     expect(schemaSql).toContain('chk_no_sensitive_field_key');
+
+    const rolesAndReadinessSql = fs.readFileSync(
+      path.join(ROOT, 'supabase/migrations/005_roles_and_readiness.sql'),
+      'utf-8'
+    );
+    expect(rolesAndReadinessSql).toContain("'super_admin'");
+    expect(rolesAndReadinessSql).toContain("'event_admin'");
+    expect(rolesAndReadinessSql).toContain("'volunteer'");
+    expect(rolesAndReadinessSql).toContain('trg_enforce_event_readiness');
+    expect(rolesAndReadinessSql).toContain('READINESS_INCOMPLETE');
   });
 
   it('never exposes Supabase service-role key anywhere in frontend src/', () => {

@@ -287,10 +287,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenRegistrationNotice }) => {
             <Link
               to="/pass"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-[48px] items-center justify-between py-2 text-base font-medium text-[#650E1B] hover:text-[#E87524] transition-colors"
+              className="flex min-h-[48px] items-center justify-between py-2 text-base font-medium text-[#650E1B] hover:text-[#B44B09] transition-colors"
             >
               <span>{t('nav.pass')}</span>
-              <span className="text-xs text-[#E87524]" aria-hidden="true">
+              <span className="text-xs text-[#B44B09]" aria-hidden="true">
                 ◆
               </span>
             </Link>

@@ -85,6 +85,8 @@ export function buildFallbackBundle(): PublicEventBundle {
     coupon_enabled: true,
     pass_footer_note_mr: null,
     pass_footer_note_en: null,
+    registration_tested_at: null,
+    qr_verification_tested_at: null,
     created_at: now,
     updated_at: now,
   };

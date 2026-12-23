@@ -1,4 +1,8 @@
-export type StaffRole = 'admin' | 'volunteer';
+export type StaffRole = 'super_admin' | 'event_admin' | 'volunteer';
+
+export function isAdminRole(role: StaffRole | null | undefined): boolean {
+  return role === 'super_admin' || role === 'event_admin';
+}
 
 export type EditionRegistrationStatus = 'coming_soon' | 'open' | 'closed';
 
@@ -84,6 +88,8 @@ export interface EventSettings {
   coupon_enabled: boolean;
   pass_footer_note_mr: string | null;
   pass_footer_note_en: string | null;
+  registration_tested_at: string | null;
+  qr_verification_tested_at: string | null;
   created_at: string;
   updated_at: string;
 }

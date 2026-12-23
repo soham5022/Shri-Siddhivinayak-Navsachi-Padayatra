@@ -9,6 +9,7 @@ import {
   Lock,
   QrCode,
   ShieldCheck,
+  WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
@@ -39,6 +40,20 @@ export const RegistrationPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitErrorCode, setSubmitErrorCode] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  React.useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const activeFields = useMemo(
     () =>
@@ -121,7 +136,7 @@ export const RegistrationPage: React.FC = () => {
       <main className="flex-1 temple-paper-surface py-12 sm:py-16">
         <div className="mx-auto max-w-3xl px-5 sm:px-8">
           <div className="text-center mb-10">
-            <span className="inline-block text-xs font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+            <span className="inline-block text-xs font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
               {t('hero.badge', { year: eventYear })}
             </span>
             <h1 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-3">
@@ -132,6 +147,16 @@ export const RegistrationPage: React.FC = () => {
               {t('registration.formSubtitle')}
             </p>
           </div>
+
+          {!isOnline && (
+            <div
+              role="alert"
+              className="mb-6 flex items-center gap-2 border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            >
+              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('common.offlineBanner')}</span>
+            </div>
+          )}
 
           {loading ? (
             <div className="border border-[#C9A24D]/60 bg-[#F6EBDA]/60 p-8 text-center text-sm text-[#5C463B]">
@@ -218,7 +243,7 @@ export const RegistrationPage: React.FC = () => {
                     <div className="pl-7">
                       <Link
                         to="/pass"
-                        className="inline-flex items-center gap-1.5 font-semibold text-[#650E1B] underline underline-offset-4 hover:text-[#E87524]"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#650E1B] underline underline-offset-4 hover:text-[#B44B09]"
                       >
                         <QrCode className="h-4 w-4" aria-hidden="true" />
                         <span>{t('registration.recoverExistingLink')}</span>
@@ -254,7 +279,7 @@ export const RegistrationPage: React.FC = () => {
                           />
                           <span className="text-sm font-medium text-[#302018]">
                             {label}
-                            {field.is_required && <span className="text-[#E87524] ml-1">*</span>}
+                            {field.is_required && <span className="text-[#B44B09] ml-1">*</span>}
                           </span>
                         </label>
                         {errCode && (
@@ -274,7 +299,7 @@ export const RegistrationPage: React.FC = () => {
                       >
                         <span>
                           {label}
-                          {field.is_required && <span className="text-[#E87524] ml-1">*</span>}
+                          {field.is_required && <span className="text-[#B44B09] ml-1">*</span>}
                         </span>
                         {field.is_required && (
                           <span className="text-[11px] font-normal text-[#5C463B]">
@@ -343,7 +368,7 @@ export const RegistrationPage: React.FC = () => {
                 >
                   <KeyRound className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
                   <span>
-                    {t('registration.recoveryPinLabel')} <span className="text-[#E87524]">*</span>
+                    {t('registration.recoveryPinLabel')} <span className="text-[#B44B09]">*</span>
                   </span>
                 </label>
                 <input
@@ -418,7 +443,7 @@ export const RegistrationPage: React.FC = () => {
 
                 <Link
                   to="/pass"
-                  className="text-xs sm:text-sm font-medium text-[#650E1B] hover:text-[#E87524] underline underline-offset-4"
+                  className="text-xs sm:text-sm font-medium text-[#650E1B] hover:text-[#B44B09] underline underline-offset-4"
                 >
                   {t('registration.recoverExistingLink')}
                 </Link>

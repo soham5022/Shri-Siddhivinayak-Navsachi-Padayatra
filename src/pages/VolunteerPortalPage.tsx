@@ -11,6 +11,7 @@ import {
   Search,
   Ticket,
   UserCheck,
+  WifiOff,
   XCircle,
 } from 'lucide-react';
 import { QrCameraScanner } from '../components/QrCameraScanner';
@@ -26,8 +27,23 @@ import type { SupportedLanguage } from '../types/padayatra';
 
 export const VolunteerPortalPage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { session, user, profile, role, signOut } = useAuth();
+  const { session, user, profile, isAdmin, sessionExpired, signOut } = useAuth();
   const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [authError, setAuthError] = useState(false);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const [events, setEvents] = useState<EventEdition[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
@@ -77,6 +93,9 @@ export const VolunteerPortalPage: React.FC = () => {
 
         if (res.errorCode || !res.data?.verification) {
           setVerification(null);
+          if (res.errorCode === 'UNAUTHORIZED') {
+            setAuthError(true);
+          }
           setFeedbackError(
             t(`volunteer.errors.${res.errorCode}`, {
               defaultValue: t('volunteer.errors.PASS_NOT_FOUND'),
@@ -118,6 +137,9 @@ export const VolunteerPortalPage: React.FC = () => {
       }
 
       if (res.errorCode) {
+        if (res.errorCode === 'UNAUTHORIZED') {
+          setAuthError(true);
+        }
         setFeedbackError(
           t(`volunteer.errors.${res.errorCode}`, {
             defaultValue: res.errorCode,
@@ -175,12 +197,12 @@ export const VolunteerPortalPage: React.FC = () => {
               {lang === 'mr' ? 'EN' : 'मराठी'}
             </button>
 
-            {role === 'admin' && (
+            {isAdmin && (
               <Link
                 to="/admin"
                 className="border border-[#C9A24D]/60 bg-[#440710] px-3 py-1.5 text-xs font-medium text-[#C9A24D]"
               >
-                Admin
+                {t('volunteer.adminLink')}
               </Link>
             )}
 
@@ -197,6 +219,28 @@ export const VolunteerPortalPage: React.FC = () => {
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-6 space-y-6">
+        {!isOnline && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('common.offlineBanner')}</span>
+          </div>
+        )}
+
+        {(sessionExpired || authError) && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            <span>{t('auth.sessionExpired')}</span>
+            <Link to="/login" className="underline font-semibold">
+              {t('auth.signInBtn')}
+            </Link>
+          </div>
+        )}
+
         {/* Edition Selector & Personal Activity Counters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
           <div>
@@ -271,6 +315,7 @@ export const VolunteerPortalPage: React.FC = () => {
             {inputMode === 'camera' ? (
               <QrCameraScanner
                 active={cameraActive}
+                busy={loadingAction !== null}
                 onToggleCamera={setCameraActive}
                 onScan={(payload) => void handleVerifyPayload(payload, false)}
               />

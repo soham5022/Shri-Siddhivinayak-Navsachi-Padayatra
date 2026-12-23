@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { AuthProvider } from './context/AuthContext';
 import { EventProvider } from './context/EventContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -23,9 +24,10 @@ const AdminDashboardPage = lazy(() =>
 );
 
 function RouteLoadingFallback() {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-[#FFF8ED] flex items-center justify-center text-sm text-[#5C463B]">
-      लोड होत आहे / Loading...
+      {t('common.loading')}
     </div>
   );
 }
@@ -46,7 +48,7 @@ export function App() {
                 <Route
                   path="/volunteer"
                   element={
-                    <ProtectedRoute allowedRoles={['volunteer', 'admin']}>
+                    <ProtectedRoute allowedRoles={['volunteer', 'event_admin', 'super_admin']}>
                       <VolunteerPortalPage />
                     </ProtectedRoute>
                   }
@@ -54,7 +56,7 @@ export function App() {
                 <Route
                   path="/admin"
                   element={
-                    <ProtectedRoute allowedRoles={['admin']}>
+                    <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
                       <AdminDashboardPage />
                     </ProtectedRoute>
                   }

@@ -89,7 +89,8 @@ describe('Edition Isolation, Mobile Navigation & Pass / Export Modules', () => {
     expect(screen.getByRole('button', { name: /Print Pass/i })).toBeInTheDocument();
   });
 
-  it('filters participants cleanly in Admin Participants Tab', () => {
+  it('filters participants cleanly in Admin Participants Tab', async () => {
+    await i18n.changeLanguage('en');
     render(
       <AdminParticipantsTab
         eventId="ev-2027"

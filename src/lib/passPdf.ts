@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import type { SupportedLanguage } from '../types/padayatra';
 import type { DigitalPassPayload } from '../types/database';
 import { generateQrDataUrl } from './qrUtils';
@@ -225,7 +224,10 @@ export async function downloadDigitalPassPdf(
   pass: PassForPdf,
   lang: SupportedLanguage
 ): Promise<void> {
-  const canvas = await renderPassCanvas(pass, lang);
+  const [{ jsPDF }, canvas] = await Promise.all([
+    import('jspdf'),
+    renderPassCanvas(pass, lang),
+  ]);
   const imgData = canvas.toDataURL('image/png', 1.0);
 
   const pdf = new jsPDF({

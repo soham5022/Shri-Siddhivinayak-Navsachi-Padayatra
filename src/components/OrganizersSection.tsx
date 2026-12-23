@@ -35,7 +35,7 @@ export const OrganizersSection: React.FC = () => {
           transition={{ duration: 0.6 }}
           className="text-center max-w-2xl mx-auto mb-12"
         >
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
             {t('organizers.eyebrow')}
           </p>
           <h2 className="font-display devanagari-safe text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#650E1B] mb-4">
@@ -94,6 +94,7 @@ export const OrganizersSection: React.FC = () => {
                           src={member.photo_url}
                           alt={lang === 'mr' ? member.name_mr : member.name_en}
                           loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -104,7 +105,7 @@ export const OrganizersSection: React.FC = () => {
                     <h4 className="font-display devanagari-safe text-xl font-semibold text-[#650E1B] mb-1">
                       {lang === 'mr' ? member.name_mr : member.name_en}
                     </h4>
-                    <p className="text-sm font-medium text-[#E87524] mb-2">
+                    <p className="text-sm font-medium text-[#B44B09] mb-2">
                       {lang === 'mr' ? member.designation_mr : member.designation_en}
                     </p>
                     {member.contact_phone && (

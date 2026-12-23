@@ -49,11 +49,17 @@ export async function invokeEdgeFunction<T>(
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller
+    ? globalThis.setTimeout(() => controller.abort(), 15000)
+    : null;
+
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
+      signal: controller?.signal,
     });
 
     const parsed = await response.json().catch(() => null);
@@ -77,5 +83,9 @@ export async function invokeEdgeFunction<T>(
       errorCode: 'NETWORK_ERROR',
       status: 0,
     };
+  } finally {
+    if (timeoutId !== null) {
+      globalThis.clearTimeout(timeoutId);
+    }
   }
 }

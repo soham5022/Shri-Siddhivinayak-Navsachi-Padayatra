@@ -9,15 +9,21 @@ let mockAuthState: {
   session: { access_token: string } | null;
   profile: { full_name: string; email: string; assigned_checkpoint: string | null; is_active: boolean } | null;
   role: StaffRole | null;
+  isSuperAdmin: boolean;
+  isAdmin: boolean;
   isActive: boolean;
   loading: boolean;
+  sessionExpired: boolean;
 } = {
   user: null,
   session: null,
   profile: null,
   role: null,
+  isSuperAdmin: false,
+  isAdmin: false,
   isActive: false,
   loading: false,
+  sessionExpired: false,
 };
 
 vi.mock('../context/AuthContext', () => ({
@@ -69,14 +75,17 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
     mockPerformScan.mockReset();
   });
 
-  it('denies volunteer access to Admin route and allows volunteer access to Volunteer route', () => {
+  it('denies volunteer access to Admin route and allows volunteer/event_admin/super_admin routing', () => {
     mockAuthState = {
       user: { id: 'vol-1' },
       session: { access_token: 'tok-vol' },
       profile: { full_name: 'Sevak', email: 'sevak@test.org', assigned_checkpoint: 'Gate 1', is_active: true },
       role: 'volunteer',
+      isSuperAdmin: false,
+      isAdmin: false,
       isActive: true,
       loading: false,
+      sessionExpired: false,
     };
 
     const { unmount } = render(
@@ -86,7 +95,7 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
           <Route
             path="/admin"
             element={
-              <ProtectedRoute allowedRoles={['admin']}>
+              <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
                 <div>Admin Secret Area</div>
               </ProtectedRoute>
             }
@@ -99,13 +108,13 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
     expect(screen.getByText(/Access Denied/i)).toBeInTheDocument();
     unmount();
 
-    render(
+    const volRender = render(
       <MemoryRouter initialEntries={['/volunteer']}>
         <Routes>
           <Route
             path="/volunteer"
             element={
-              <ProtectedRoute allowedRoles={['volunteer', 'admin']}>
+              <ProtectedRoute allowedRoles={['volunteer', 'event_admin', 'super_admin']}>
                 <div>Volunteer Area</div>
               </ProtectedRoute>
             }
@@ -115,6 +124,56 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
     );
 
     expect(screen.getByText('Volunteer Area')).toBeInTheDocument();
+    volRender.unmount();
+
+    mockAuthState = {
+      user: { id: 'ev-adm-1' },
+      session: { access_token: 'tok-ev' },
+      profile: { full_name: 'Event Admin', email: 'ev@test.org', assigned_checkpoint: null, is_active: true },
+      role: 'event_admin',
+      isSuperAdmin: false,
+      isAdmin: true,
+      isActive: true,
+      loading: false,
+      sessionExpired: false,
+    };
+
+    const evRender = render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
+                <div>Event Admin Workspace</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Event Admin Workspace')).toBeInTheDocument();
+    evRender.unmount();
+
+    const superOnlyRender = render(
+      <MemoryRouter initialEntries={['/super-only']}>
+        <Routes>
+          <Route
+            path="/super-only"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin']}>
+                <div>Super Admin Vault</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText('Super Admin Vault')).toBeNull();
+    expect(screen.getByText(/Access Denied/i)).toBeInTheDocument();
+    superOnlyRender.unmount();
   });
 
   it('prevents unauthenticated and deactivated staff from accessing protected routes', () => {
@@ -123,8 +182,11 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
       session: null,
       profile: null,
       role: null,
+      isSuperAdmin: false,
+      isAdmin: false,
       isActive: false,
       loading: false,
+      sessionExpired: false,
     };
 
     const unauth = render(
@@ -134,7 +196,7 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
           <Route
             path="/admin"
             element={
-              <ProtectedRoute allowedRoles={['admin']}>
+              <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
                 <div>Admin Secret Area</div>
               </ProtectedRoute>
             }
@@ -150,9 +212,12 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
       user: { id: 'admin-1' },
       session: { access_token: 'tok-adm' },
       profile: { full_name: 'Old Admin', email: 'old@test.org', assigned_checkpoint: null, is_active: false },
-      role: 'admin',
+      role: 'super_admin',
+      isSuperAdmin: true,
+      isAdmin: true,
       isActive: false,
       loading: false,
+      sessionExpired: false,
     };
 
     render(
@@ -161,7 +226,7 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
           <Route
             path="/admin"
             element={
-              <ProtectedRoute allowedRoles={['admin']}>
+              <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
                 <div>Admin Secret Area</div>
               </ProtectedRoute>
             }
@@ -179,8 +244,11 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
       session: { access_token: 'tok-vol' },
       profile: { full_name: 'Sevak', email: 'sevak@test.org', assigned_checkpoint: 'Gate 1', is_active: true },
       role: 'volunteer',
+      isSuperAdmin: false,
+      isAdmin: false,
       isActive: true,
       loading: false,
+      sessionExpired: false,
     };
 
     mockPerformScan

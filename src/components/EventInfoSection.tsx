@@ -62,7 +62,7 @@ export const EventInfoSection: React.FC = () => {
           transition={{ duration: 0.6 }}
           className="text-center max-w-2xl mx-auto mb-11 sm:mb-14"
         >
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
             {t('eventInfo.eyebrow')}
           </p>
           <h2 className="font-display devanagari-safe text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#650E1B] mb-4">
@@ -121,7 +121,7 @@ export const EventInfoSection: React.FC = () => {
                   key={slot.id}
                   className="py-4 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6"
                 >
-                  <dt className="text-sm font-semibold text-[#E87524] sm:w-44 shrink-0">
+                  <dt className="text-sm font-semibold text-[#B44B09] sm:w-44 shrink-0">
                     {lang === 'mr' ? slot.time_label_mr : slot.time_label_en}
                   </dt>
                   <dd className="text-sm sm:text-base text-[#302018] flex-1">

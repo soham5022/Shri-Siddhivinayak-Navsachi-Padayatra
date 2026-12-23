@@ -23,7 +23,7 @@ export const AnnouncementsSection: React.FC = () => {
         <div className="flex items-center gap-2.5 mb-5">
           <Megaphone className="h-5 w-5 text-[#E87524]" aria-hidden="true" />
           <div>
-            <p className="text-[11px] font-semibold tracking-widest uppercase text-[#E87524]">
+            <p className="text-[11px] font-semibold tracking-widest uppercase text-[#B44B09]">
               {t('announcements.eyebrow')}
             </p>
             <h2 className="font-display devanagari-safe text-2xl font-semibold text-[#650E1B]">

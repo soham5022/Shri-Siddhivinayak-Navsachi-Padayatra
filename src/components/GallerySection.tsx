@@ -53,7 +53,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ items }) => {
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
             {t('gallery.eyebrow')}
           </p>
           <h2 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-4">
@@ -84,6 +84,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ items }) => {
                   src={photo.image_url}
                   alt={lang === 'mr' ? photo.alt_mr : photo.alt_en}
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]"
                 />
               </button>
@@ -125,6 +126,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ items }) => {
             <img
               src={selectedPhoto.image_url}
               alt={lang === 'mr' ? selectedPhoto.alt_mr : selectedPhoto.alt_en}
+              decoding="async"
               className="max-h-[78vh] w-full object-contain bg-[#302018]"
             />
             {(selectedPhoto.caption_mr || selectedPhoto.caption_en) && (

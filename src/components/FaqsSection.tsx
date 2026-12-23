@@ -19,7 +19,7 @@ export const FaqsSection: React.FC = () => {
     >
       <div className="mx-auto max-w-4xl px-5 sm:px-8 lg:px-10">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
             {t('faqs.eyebrow')}
           </p>
           <h2 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-4">

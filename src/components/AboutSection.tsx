@@ -36,7 +36,7 @@ export const AboutSection: React.FC = () => {
             transition={{ duration: 0.65, ease: 'easeOut' }}
             className="lg:col-span-7"
           >
-            <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+            <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
               {t('about.eyebrow')}
             </p>
 
@@ -92,6 +92,7 @@ export const AboutSection: React.FC = () => {
                     src="/images/about-devotion.jpg"
                     alt={t('about.imageAlt')}
                     loading="lazy"
+                    decoding="async"
                     className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.015]"
                   />
                 </div>

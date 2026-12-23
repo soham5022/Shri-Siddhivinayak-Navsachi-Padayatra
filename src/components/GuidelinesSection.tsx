@@ -26,7 +26,7 @@ export const GuidelinesSection: React.FC = () => {
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#E87524] mb-2">
+          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
             {t('guidelines.eyebrow')}
           </p>
           <h2 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-4">
@@ -49,7 +49,7 @@ export const GuidelinesSection: React.FC = () => {
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#E87524] mb-1">
+                    <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#B44B09] mb-1">
                       {t(`guidelines.categories.${item.category}`)}
                     </span>
                     <h3 className="font-display devanagari-safe text-xl font-semibold text-[#650E1B] mb-1.5">

@@ -16,6 +16,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
   const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
   const [qrImageUrl, setQrImageUrl] = useState<string>('');
   const [downloading, setDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -29,8 +30,11 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
 
   const handleDownloadPdf = async () => {
     setDownloading(true);
+    setPdfError(null);
     try {
       await downloadDigitalPassPdf(pass, lang);
+    } catch {
+      setPdfError(t('pass.pdfError'));
     } finally {
       setDownloading(false);
     }
@@ -87,7 +91,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
               {qrImageUrl ? (
                 <img
                   src={qrImageUrl}
-                  alt={`QR Verification Code for ${pass.registrationCode}`}
+                  alt={t('pass.qrAlt', { code: pass.registrationCode })}
                   className="h-48 w-48 sm:h-52 sm:w-52 object-contain"
                 />
               ) : (
@@ -162,6 +166,15 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
           )}
         </div>
       </article>
+
+      {pdfError && (
+        <div
+          role="alert"
+          className="no-print max-w-lg mx-auto border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-900 text-center"
+        >
+          {pdfError}
+        </div>
+      )}
 
       {/* Download & Print Controls */}
       <div className="no-print flex flex-wrap items-center justify-center gap-3">

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, KeyRound, QrCode, Search } from 'lucide-react';
+import { AlertCircle, CheckCircle2, KeyRound, QrCode, Search, WifiOff } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { RegistrationModal } from '../components/RegistrationModal';
@@ -38,6 +38,20 @@ export const DigitalPassPage: React.FC = () => {
   const [recovering, setRecovering] = useState(false);
   const [recoverError, setRecoverError] = useState<string | null>(null);
   const [recoverSuccess, setRecoverSuccess] = useState(false);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  React.useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const handleRecoverSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +72,8 @@ export const DigitalPassPage: React.FC = () => {
         setRecoverError(
           res.errorCode === 'RATE_LIMITED'
             ? t('pass.recoverRateLimited')
+            : res.errorCode === 'NETWORK_ERROR'
+            ? t('volunteer.errors.NETWORK_ERROR')
             : res.errorCode === 'SUPABASE_NOT_CONFIGURED'
             ? t('registrationValidation.SUPABASE_NOT_CONFIGURED')
             : t('pass.recoverError')
@@ -86,6 +102,16 @@ export const DigitalPassPage: React.FC = () => {
             <TempleDivider className="mb-4" />
             <p className="text-sm sm:text-base text-[#5C463B]">{t('pass.pageSubtitle')}</p>
           </div>
+
+          {!isOnline && (
+            <div
+              role="alert"
+              className="no-print mb-6 flex items-center gap-2 border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950 max-w-2xl mx-auto"
+            >
+              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('common.offlineBanner')}</span>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Active Digital Pass Display */}

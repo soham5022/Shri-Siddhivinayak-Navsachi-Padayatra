@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Archive, Copy, Globe, PlusCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   cloneEventEdition,
   createBlankEdition,
@@ -10,6 +11,8 @@ import type { EditionRegistrationStatus, EventEdition } from '../../types/databa
 interface AdminEditionsTabProps {
   events: EventEdition[];
   selectedEventId: string;
+  isSuperAdmin?: boolean;
+  canOpenSelected?: boolean;
   onSelectEvent: (id: string) => void;
   onRefreshEvents: () => Promise<void>;
 }
@@ -17,9 +20,13 @@ interface AdminEditionsTabProps {
 export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
   events,
   selectedEventId,
+  isSuperAdmin = true,
+  canOpenSelected = true,
   onSelectEvent,
   onRefreshEvents,
 }) => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'mr';
   const [showCreate, setShowCreate] = useState(false);
   const [mode, setMode] = useState<'clone' | 'blank'>('clone');
   const [sourceId, setSourceId] = useState<string>(events[0]?.id ?? '');
@@ -38,11 +45,14 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
   });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [isError, setIsError] = useState(false);
 
   const handleCreateOrClone = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) return;
     setSaving(true);
     setMsg(null);
+    setIsError(false);
     try {
       const slug = `padayatra-${year}`;
       const prefix = `SSNP-${year}`;
@@ -86,9 +96,10 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
       await onRefreshEvents();
       if (newId) onSelectEvent(newId);
       setShowCreate(false);
-      setMsg(`Edition ${year} created safely with isolated participant records.`);
+      setMsg(t('admin.saveSuccess'));
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Failed to create edition');
+      setIsError(true);
+      setMsg(err instanceof Error ? err.message : t('admin.saveError'));
     } finally {
       setSaving(false);
     }
@@ -96,9 +107,20 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
 
   const handleUpdate = async (id: string, updates: Partial<EventEdition>) => {
     setSaving(true);
+    setMsg(null);
+    setIsError(false);
     try {
       await updateEventEdition(id, updates);
       await onRefreshEvents();
+      setMsg(t('admin.saveSuccess'));
+    } catch (err) {
+      setIsError(true);
+      const raw = err instanceof Error ? err.message : '';
+      if (raw.includes('READINESS_INCOMPLETE')) {
+        setMsg(t('admin.common.readinessTriggerError'));
+      } else {
+        setMsg(raw || t('admin.saveError'));
+      }
     } finally {
       setSaving(false);
     }
@@ -108,31 +130,48 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-[#650E1B]">Annual Padayatra Editions</h2>
-          <p className="text-xs text-stone-500">
-            Participants, passes, attendance, and distributions remain strictly isolated per edition.
-          </p>
+          <h2 className="text-lg font-bold text-[#650E1B]">{t('admin.editions.title')}</h2>
+          <p className="text-xs text-stone-500">{t('admin.editions.subtitle')}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCreate((prev) => !prev)}
-          className="inline-flex items-center gap-2 bg-[#650E1B] px-4 py-2 text-xs font-semibold text-[#FFF8ED] hover:bg-[#440710] cursor-pointer"
-        >
-          <PlusCircle className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
-          <span>New Annual Edition</span>
-        </button>
+        {isSuperAdmin ? (
+          <button
+            type="button"
+            onClick={() => setShowCreate((prev) => !prev)}
+            className="inline-flex items-center gap-2 bg-[#650E1B] px-4 py-2 text-xs font-semibold text-[#FFF8ED] hover:bg-[#440710] cursor-pointer"
+          >
+            <PlusCircle className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
+            <span>{t('admin.editions.newBtn')}</span>
+          </button>
+        ) : (
+          <span className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5">
+            {t('admin.editions.superAdminOnly')}
+          </span>
+        )}
       </div>
 
+      {!canOpenSelected && (
+        <div className="border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          {t('admin.editions.readinessBlockedWarning')}
+        </div>
+      )}
+
       {msg && (
-        <div className="border border-stone-300 bg-stone-50 px-4 py-3 text-sm text-stone-800">
+        <div
+          role={isError ? 'alert' : 'status'}
+          className={`border px-4 py-3 text-sm ${
+            isError
+              ? 'border-red-300 bg-red-50 text-red-900'
+              : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+          }`}
+        >
           {msg}
         </div>
       )}
 
-      {showCreate && (
+      {showCreate && isSuperAdmin && (
         <form onSubmit={handleCreateOrClone} className="bg-white border border-[#C9A24D] p-6 space-y-5">
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setMode('clone')}
@@ -140,8 +179,8 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
                 mode === 'clone' ? 'bg-[#650E1B] text-white border-[#650E1B]' : 'border-stone-300'
               }`}
             >
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Non-Sensitive Config from Prior Edition</span>
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('admin.editions.cloneMode')}</span>
             </button>
             <button
               type="button"
@@ -150,13 +189,13 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
                 mode === 'blank' ? 'bg-[#650E1B] text-white border-[#650E1B]' : 'border-stone-300'
               }`}
             >
-              Blank Edition
+              {t('admin.editions.blankMode')}
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">Edition Year (Number)</label>
+              <label className="block text-xs font-semibold mb-1">{t('admin.editions.yearNum')}</label>
               <input
                 type="number"
                 required
@@ -169,7 +208,7 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Year Label (Marathi)</label>
+              <label className="block text-xs font-semibold mb-1">{t('admin.editions.yearLabelMr')}</label>
               <input
                 type="text"
                 value={labelMr}
@@ -180,7 +219,7 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Title (Marathi)</label>
+              <label className="block text-xs font-semibold mb-1">{t('admin.editions.titleMr')}</label>
               <input
                 type="text"
                 required
@@ -191,7 +230,7 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Title (English)</label>
+              <label className="block text-xs font-semibold mb-1">{t('admin.editions.titleEn')}</label>
               <input
                 type="text"
                 required
@@ -205,7 +244,7 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
           {mode === 'clone' && (
             <div className="border-t pt-4 space-y-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Source Edition to Copy From</label>
+                <label className="block text-xs font-semibold mb-1">{t('admin.editions.sourceEdition')}</label>
                 <select
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
@@ -213,7 +252,7 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
                 >
                   {events.map((ev) => (
                     <option key={ev.id} value={ev.id}>
-                      {ev.edition_year} — {ev.title_en}
+                      {ev.edition_year} — {lang === 'mr' ? ev.title_mr : ev.title_en}
                     </option>
                   ))}
                 </select>
@@ -222,13 +261,13 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
               <div className="flex flex-wrap gap-4 text-xs">
                 {(
                   [
-                    ['settings', 'Event Settings & Contact'],
-                    ['fields', 'Registration Form Fields'],
-                    ['route', 'Route Endpoints'],
-                    ['schedule', 'Schedule (as unpublished)'],
+                    ['settings', 'Settings & Contact'],
+                    ['fields', 'Registration Fields'],
+                    ['route', 'Route'],
+                    ['schedule', 'Schedule (Draft)'],
                     ['guidelines', 'Guidelines'],
                     ['faqs', 'FAQs'],
-                    ['organizers', 'Committee (as unpublished)'],
+                    ['organizers', 'Committee (Draft)'],
                   ] as const
                 ).map(([key, label]) => (
                   <label key={key} className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -252,14 +291,14 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
               disabled={saving}
               className="bg-[#650E1B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#440710] cursor-pointer"
             >
-              {saving ? 'Creating...' : 'Create Edition'}
+              {saving ? t('admin.editions.creating') : t('admin.editions.createBtn')}
             </button>
             <button
               type="button"
               onClick={() => setShowCreate(false)}
               className="border border-stone-300 px-4 py-2 text-xs cursor-pointer"
             >
-              Cancel
+              {t('admin.editions.cancel')}
             </button>
           </div>
         </form>
@@ -267,103 +306,123 @@ export const AdminEditionsTab: React.FC<AdminEditionsTabProps> = ({
 
       {/* Editions List */}
       <div className="grid grid-cols-1 gap-4">
-        {events.map((ev) => (
-          <div
-            key={ev.id}
-            className={`bg-white border p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-              ev.id === selectedEventId ? 'border-[#650E1B] ring-1 ring-[#650E1B]' : 'border-stone-200'
-            }`}
-          >
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <span className="font-bold text-lg text-[#650E1B]">{ev.edition_year}</span>
-                <span className="font-mono text-xs bg-stone-100 px-2 py-0.5">{ev.pass_code_prefix}</span>
-                {ev.is_current && (
-                  <span className="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5">
-                    ACTIVE PUBLIC EDITION
-                  </span>
-                )}
-                {ev.is_archived && (
-                  <span className="text-[11px] font-semibold bg-slate-200 text-slate-700 px-2 py-0.5">
-                    ARCHIVED
-                  </span>
-                )}
-              </div>
-              <p className="text-sm font-medium text-stone-800">{ev.title_en}</p>
-              <p className="text-xs text-stone-500">{ev.title_mr}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectEvent(ev.id)}
-                className="border border-stone-300 px-3 py-1.5 text-xs font-semibold hover:bg-stone-50 cursor-pointer"
-              >
-                {ev.id === selectedEventId ? 'Managing Now' : 'Manage Edition'}
-              </button>
-
-              <select
-                aria-label={`Registration status for ${ev.edition_year}`}
-                disabled={saving || ev.is_archived}
-                value={ev.registration_status}
-                onChange={(e) =>
-                  void handleUpdate(ev.id, {
-                    registration_status: e.target.value as EditionRegistrationStatus,
-                  })
-                }
-                className="border border-stone-300 px-2.5 py-1.5 text-xs font-semibold bg-white"
-              >
-                <option value="coming_soon">Reg: Coming Soon</option>
-                <option value="open">Reg: Open</option>
-                <option value="closed">Reg: Closed</option>
-              </select>
-
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleUpdate(ev.id, { is_published: !ev.is_published })}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border cursor-pointer ${
-                  ev.is_published
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                    : 'border-amber-300 bg-amber-50 text-amber-800'
+        {events.length === 0 ? (
+          <div className="bg-white border border-stone-200 p-8 text-center text-sm text-stone-500">
+            {t('admin.editions.empty')}
+          </div>
+        ) : (
+          events.map((ev) => {
+            const isSelected = ev.id === selectedEventId;
+            const disableOpen = isSelected && !canOpenSelected && ev.registration_status !== 'open';
+            return (
+              <div
+                key={ev.id}
+                className={`bg-white border p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                  isSelected ? 'border-[#650E1B] ring-1 ring-[#650E1B]' : 'border-stone-200'
                 }`}
               >
-                <Globe className="h-3.5 w-3.5" />
-                <span>{ev.is_published ? 'Published' : 'Unpublished'}</span>
-              </button>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="font-bold text-lg text-[#650E1B]">{ev.edition_year}</span>
+                    <span className="font-mono text-xs bg-stone-100 px-2 py-0.5">{ev.pass_code_prefix}</span>
+                    {ev.is_current && (
+                      <span className="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5">
+                        {t('admin.currentTag')}
+                      </span>
+                    )}
+                    {ev.is_archived && (
+                      <span className="text-[11px] font-semibold bg-slate-200 text-slate-700 px-2 py-0.5">
+                        {t('admin.archivedTag')}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-medium text-stone-800">{ev.title_en}</p>
+                  <p className="text-xs text-stone-500">{ev.title_mr}</p>
+                </div>
 
-              {!ev.is_current && !ev.is_archived && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() =>
-                    void handleUpdate(ev.id, { is_current: true, is_published: true })
-                  }
-                  className="bg-[#E87524] px-3 py-1.5 text-xs font-semibold text-[#302018] cursor-pointer"
-                >
-                  Set Current Public
-                </button>
-              )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectEvent(ev.id)}
+                    className="border border-stone-300 px-3 py-1.5 text-xs font-semibold hover:bg-stone-50 cursor-pointer"
+                  >
+                    {isSelected ? t('admin.editions.managingNow') : t('admin.editions.manageEdition')}
+                  </button>
 
-              {!ev.is_current && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() =>
-                    void handleUpdate(ev.id, {
-                      is_archived: !ev.is_archived,
-                      registration_status: !ev.is_archived ? 'closed' : ev.registration_status,
-                    })
-                  }
-                  className="inline-flex items-center gap-1 border border-stone-300 px-3 py-1.5 text-xs text-stone-700 cursor-pointer"
-                >
-                  <Archive className="h-3.5 w-3.5" />
-                  <span>{ev.is_archived ? 'Unarchive' : 'Archive'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+                  <select
+                    aria-label={`Registration status for ${ev.edition_year}`}
+                    disabled={saving || ev.is_archived}
+                    value={ev.registration_status}
+                    onChange={(e) =>
+                      void handleUpdate(ev.id, {
+                        registration_status: e.target.value as EditionRegistrationStatus,
+                      })
+                    }
+                    className="border border-stone-300 px-2.5 py-1.5 text-xs font-semibold bg-white"
+                  >
+                    <option value="coming_soon">{t('admin.editions.regComingSoon')}</option>
+                    <option value="open" disabled={disableOpen}>
+                      {t('admin.editions.regOpen')}
+                    </option>
+                    <option value="closed">{t('admin.editions.regClosed')}</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleUpdate(ev.id, { is_published: !ev.is_published })}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border cursor-pointer ${
+                      ev.is_published
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        : 'border-amber-300 bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {ev.is_published
+                        ? t('admin.editions.published')
+                        : t('admin.editions.unpublished')}
+                    </span>
+                  </button>
+
+                  {isSuperAdmin && !ev.is_current && !ev.is_archived && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        void handleUpdate(ev.id, { is_current: true, is_published: true })
+                      }
+                      className="bg-[#E87524] px-3 py-1.5 text-xs font-semibold text-[#302018] cursor-pointer"
+                    >
+                      {t('admin.editions.setCurrent')}
+                    </button>
+                  )}
+
+                  {isSuperAdmin && !ev.is_current && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        void handleUpdate(ev.id, {
+                          is_archived: !ev.is_archived,
+                          registration_status: !ev.is_archived ? 'closed' : ev.registration_status,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 border border-stone-300 px-3 py-1.5 text-xs text-stone-700 cursor-pointer"
+                    >
+                      <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {ev.is_archived
+                          ? t('admin.editions.unarchive')
+                          : t('admin.editions.archive')}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

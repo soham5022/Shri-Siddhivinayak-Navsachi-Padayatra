@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   deleteEditionRow,
   saveEditionRow,
@@ -22,7 +23,10 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
   scheduleItems,
   onRefresh,
 }) => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'mr';
   const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [newStop, setNewStop] = useState({
     stop_role: 'intermediate' as 'start' | 'intermediate' | 'destination',
@@ -52,9 +56,12 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
     value: boolean
   ) => {
     setBusy(true);
+    setErrorMsg(null);
     try {
       await upsertEventSettings(eventId, { [key]: value });
       await onRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('admin.saveError'));
     } finally {
       setBusy(false);
     }
@@ -63,6 +70,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
   const handleAddStop = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
       await saveEditionRow<RouteStopRecord>('route_stops', eventId, {
         stop_role: newStop.stop_role,
@@ -90,6 +98,8 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
         estimated_time_en: '',
       });
       await onRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('admin.saveError'));
     } finally {
       setBusy(false);
     }
@@ -98,6 +108,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
   const handleAddSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
       await saveEditionRow<ScheduleItemRecord>('event_schedule', eventId, {
         time_label_mr: newSlot.time_label_mr.trim(),
@@ -122,6 +133,21 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
         location_en: '',
       });
       await onRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('admin.saveError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteRow = async (table: 'route_stops' | 'event_schedule', id: string) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await deleteEditionRow(table, eventId, id);
+      await onRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('admin.saveError'));
     } finally {
       setBusy(false);
     }
@@ -129,14 +155,18 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
 
   return (
     <div className="space-y-8">
+      {errorMsg && (
+        <div role="alert" className="border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Route Management */}
       <section className="bg-white border border-stone-200 p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
           <div>
-            <h2 className="text-lg font-bold text-[#650E1B]">Route Management</h2>
-            <p className="text-xs text-stone-500">
-              Keep Route Confirmed unchecked until the official route for this edition is finalized.
-            </p>
+            <h2 className="text-lg font-bold text-[#650E1B]">{t('admin.routeSchedule.routeTitle')}</h2>
+            <p className="text-xs text-stone-500">{t('admin.routeSchedule.routeSubtitle')}</p>
           </div>
           <div className="flex flex-wrap gap-4 text-xs font-semibold">
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -146,7 +176,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
                 checked={settings.route_confirmed}
                 onChange={(e) => void toggleSettingFlag('route_confirmed', e.target.checked)}
               />
-              <span>Official Route Confirmed</span>
+              <span>{t('admin.routeSchedule.routeConfirmed')}</span>
             </label>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input
@@ -155,39 +185,49 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
                 checked={settings.route_is_reference}
                 onChange={(e) => void toggleSettingFlag('route_is_reference', e.target.checked)}
               />
-              <span>Mark as Reference Route</span>
+              <span>{lang === 'mr' ? 'संदर्भ मार्ग (Reference)' : 'Reference Route Only'}</span>
             </label>
           </div>
         </div>
 
         <div className="divide-y divide-stone-100 border border-stone-200">
-          {routeStops.map((stop) => (
-            <div key={stop.id} className="p-3.5 flex items-center justify-between gap-4 text-sm">
-              <div>
-                <span className="inline-block uppercase text-[10px] font-bold px-2 py-0.5 bg-stone-100 text-stone-700 mr-2">
-                  {stop.stop_role}
-                </span>
-                <span className="font-semibold text-[#650E1B]">{stop.title_en}</span>
-                <span className="text-stone-500 ml-2">({stop.title_mr})</span>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  {stop.locality_en} {stop.estimated_time_en ? `• ${stop.estimated_time_en}` : ''}
-                </p>
+          {routeStops.length === 0 ? (
+            <p className="p-4 text-sm text-stone-500">{t('admin.routeSchedule.noStops')}</p>
+          ) : (
+            routeStops.map((stop) => (
+              <div key={stop.id} className="p-3.5 flex items-center justify-between gap-4 text-sm">
+                <div>
+                  <span className="inline-block uppercase text-[10px] font-bold px-2 py-0.5 bg-stone-100 text-stone-700 mr-2">
+                    {stop.stop_role}
+                  </span>
+                  <span className="font-semibold text-[#650E1B]">
+                    {lang === 'mr' ? stop.title_mr : stop.title_en}
+                  </span>
+                  <span className="text-stone-500 ml-2">
+                    ({lang === 'mr' ? stop.title_en : stop.title_mr})
+                  </span>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    {lang === 'mr' ? stop.locality_mr : stop.locality_en}{' '}
+                    {stop.estimated_time_en ? `• ${stop.estimated_time_en}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleDeleteRow('route_stops', stop.id)}
+                  className="text-red-700 p-1.5 hover:bg-red-50 cursor-pointer"
+                  aria-label={t('admin.common.delete')}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void deleteEditionRow('route_stops', eventId, stop.id).then(onRefresh)}
-                className="text-red-700 p-1.5 hover:bg-red-50 cursor-pointer"
-                aria-label="Delete route stop"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
+            ))
+          )}
         </div>
 
         <form onSubmit={handleAddStop} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
           <select
+            aria-label="Stop type"
             value={newStop.stop_role}
             onChange={(e) =>
               setNewStop({
@@ -197,14 +237,14 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
             }
             className="min-h-[38px] border border-stone-300 px-3 text-sm bg-white"
           >
-            <option value="start">Start Point</option>
-            <option value="intermediate">Intermediate Stop / Halt</option>
-            <option value="destination">Destination</option>
+            <option value="start">{lang === 'mr' ? 'प्रारंभ स्थळ (Start)' : 'Start Point'}</option>
+            <option value="intermediate">{lang === 'mr' ? 'विसावा / टप्पा (Halt)' : 'Intermediate Stop / Halt'}</option>
+            <option value="destination">{lang === 'mr' ? 'गंतव्य स्थळ (Destination)' : 'Destination'}</option>
           </select>
           <input
             type="text"
             required
-            placeholder="Title (Marathi)"
+            placeholder={t('admin.routeSchedule.stopTitleMr')}
             value={newStop.title_mr}
             onChange={(e) => setNewStop({ ...newStop, title_mr: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -212,7 +252,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Title (English)"
+            placeholder={t('admin.routeSchedule.stopTitleEn')}
             value={newStop.title_en}
             onChange={(e) => setNewStop({ ...newStop, title_en: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -220,7 +260,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Locality (Marathi)"
+            placeholder={lang === 'mr' ? 'विभाग / शहर (मराठी)' : 'Locality (Marathi)'}
             value={newStop.locality_mr}
             onChange={(e) => setNewStop({ ...newStop, locality_mr: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -228,14 +268,14 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Locality (English)"
+            placeholder={lang === 'mr' ? 'विभाग / शहर (English)' : 'Locality (English)'}
             value={newStop.locality_en}
             onChange={(e) => setNewStop({ ...newStop, locality_en: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
           />
           <input
             type="text"
-            placeholder="Est. Time (English, optional)"
+            placeholder={t('admin.routeSchedule.stopTimeEn')}
             value={newStop.estimated_time_en}
             onChange={(e) => setNewStop({ ...newStop, estimated_time_en: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -246,8 +286,8 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
               disabled={busy}
               className="inline-flex items-center gap-1.5 bg-[#650E1B] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Route Stop</span>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('admin.routeSchedule.addStopBtn')}</span>
             </button>
           </div>
         </form>
@@ -257,9 +297,11 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
       <section className="bg-white border border-stone-200 p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
           <div>
-            <h2 className="text-lg font-bold text-[#650E1B]">Programme Schedule</h2>
+            <h2 className="text-lg font-bold text-[#650E1B]">{t('admin.routeSchedule.scheduleTitle')}</h2>
             <p className="text-xs text-stone-500">
-              Schedule remains hidden behind a coming-soon message until Schedule Confirmed is enabled.
+              {lang === 'mr'
+                ? 'वेळापत्रक निश्चित केल्यावरच मुख्य पृष्ठावर दिसेल.'
+                : 'Schedule remains hidden behind a coming-soon message until confirmed.'}
             </p>
           </div>
           <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
@@ -269,29 +311,30 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
               checked={settings.schedule_confirmed}
               onChange={(e) => void toggleSettingFlag('schedule_confirmed', e.target.checked)}
             />
-            <span>Programme Schedule Confirmed</span>
+            <span>{lang === 'mr' ? 'वेळापत्रक निश्चित झाले आहे' : 'Programme Schedule Confirmed'}</span>
           </label>
         </div>
 
         <div className="divide-y divide-stone-100 border border-stone-200">
           {scheduleItems.length === 0 ? (
-            <p className="p-4 text-sm text-stone-500">No schedule items added yet.</p>
+            <p className="p-4 text-sm text-stone-500">{t('admin.routeSchedule.noSchedule')}</p>
           ) : (
             scheduleItems.map((slot) => (
               <div key={slot.id} className="p-3.5 flex items-center justify-between gap-4 text-sm">
                 <div>
-                  <span className="font-semibold text-[#E87524] mr-2">{slot.time_label_en}</span>
-                  <span className="font-semibold text-[#650E1B]">{slot.title_en}</span>
-                  <span className="text-stone-500 ml-2">({slot.title_mr})</span>
+                  <span className="font-semibold text-[#B44B09] mr-2">
+                    {lang === 'mr' ? slot.time_label_mr : slot.time_label_en}
+                  </span>
+                  <span className="font-semibold text-[#650E1B]">
+                    {lang === 'mr' ? slot.title_mr : slot.title_en}
+                  </span>
                 </div>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() =>
-                    void deleteEditionRow('event_schedule', eventId, slot.id).then(onRefresh)
-                  }
+                  onClick={() => void handleDeleteRow('event_schedule', slot.id)}
                   className="text-red-700 p-1.5 hover:bg-red-50 cursor-pointer"
-                  aria-label="Delete schedule slot"
+                  aria-label={t('admin.common.delete')}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -304,7 +347,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Time Label (Marathi, e.g. पहाटे ४:३० वा.)"
+            placeholder={t('admin.routeSchedule.schedTimeMr')}
             value={newSlot.time_label_mr}
             onChange={(e) => setNewSlot({ ...newSlot, time_label_mr: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -312,7 +355,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Time Label (English, e.g. 4:30 AM)"
+            placeholder={t('admin.routeSchedule.schedTimeEn')}
             value={newSlot.time_label_en}
             onChange={(e) => setNewSlot({ ...newSlot, time_label_en: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -320,7 +363,7 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Slot Title (Marathi)"
+            placeholder={t('admin.routeSchedule.schedTitleMr')}
             value={newSlot.title_mr}
             onChange={(e) => setNewSlot({ ...newSlot, title_mr: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -328,21 +371,21 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
           <input
             type="text"
             required
-            placeholder="Slot Title (English)"
+            placeholder={t('admin.routeSchedule.schedTitleEn')}
             value={newSlot.title_en}
             onChange={(e) => setNewSlot({ ...newSlot, title_en: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
           />
           <input
             type="text"
-            placeholder="Description (Marathi, optional)"
+            placeholder={t('admin.routeSchedule.schedDescMr')}
             value={newSlot.description_mr}
             onChange={(e) => setNewSlot({ ...newSlot, description_mr: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
           />
           <input
             type="text"
-            placeholder="Description (English, optional)"
+            placeholder={t('admin.routeSchedule.schedDescEn')}
             value={newSlot.description_en}
             onChange={(e) => setNewSlot({ ...newSlot, description_en: e.target.value })}
             className="min-h-[38px] border border-stone-300 px-3 text-sm"
@@ -353,8 +396,8 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
               disabled={busy}
               className="inline-flex items-center gap-1.5 bg-[#650E1B] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Schedule Slot</span>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('admin.routeSchedule.addScheduleBtn')}</span>
             </button>
           </div>
         </form>

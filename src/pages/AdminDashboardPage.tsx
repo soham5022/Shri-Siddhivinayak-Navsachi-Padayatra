@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
   Calendar,
+  ClipboardCheck,
   ExternalLink,
   FileText,
+  Globe,
   Image,
   LayoutDashboard,
   ListChecks,
@@ -16,10 +18,12 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { SacredKalashCrest } from '../components/SacredMotifs';
 import { AdminOverviewTab } from '../components/admin/AdminOverviewTab';
+import { AdminReadinessTab } from '../components/admin/AdminReadinessTab';
 import { AdminParticipantsTab } from '../components/admin/AdminParticipantsTab';
 import { AdminEditionsTab } from '../components/admin/AdminEditionsTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
@@ -29,6 +33,8 @@ import { AdminAnnouncementsGuidelinesTab } from '../components/admin/AdminAnnoun
 import { AdminMediaCommitteeTab } from '../components/admin/AdminMediaCommitteeTab';
 import { AdminStaffAuditTab } from '../components/admin/AdminStaffAuditTab';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { evaluateEventReadiness } from '../lib/readiness';
 import {
   fetchAllEvents,
   fetchAuditLogs,
@@ -55,6 +61,7 @@ import type {
 
 type AdminTabId =
   | 'overview'
+  | 'readiness'
   | 'participants'
   | 'editions'
   | 'settings'
@@ -66,24 +73,33 @@ type AdminTabId =
   | 'staff'
   | 'audit';
 
-const NAV_TABS: Array<{ id: AdminTabId; label: string; icon: React.FC<{ className?: string }> }> = [
-  { id: 'overview', label: 'Overview & Analytics', icon: LayoutDashboard },
-  { id: 'participants', label: 'Participants & Export', icon: Users },
-  { id: 'editions', label: 'Annual Editions', icon: Calendar },
-  { id: 'settings', label: 'Event & Contact Info', icon: Settings },
-  { id: 'form', label: 'Registration Fields', icon: ListChecks },
-  { id: 'route_schedule', label: 'Route & Schedule', icon: Map },
-  { id: 'announcements', label: 'Announcements', icon: Megaphone },
-  { id: 'media_committee', label: 'Committee & Gallery', icon: Image },
-  { id: 'guidelines_faqs', label: 'Guidelines & FAQs', icon: FileText },
-  { id: 'staff', label: 'Volunteers & Staff', icon: ShieldCheck },
-  { id: 'audit', label: 'Audit Logs', icon: Activity },
+const NAV_TABS: Array<{ id: AdminTabId; icon: React.FC<{ className?: string }> }> = [
+  { id: 'overview', icon: LayoutDashboard },
+  { id: 'readiness', icon: ClipboardCheck },
+  { id: 'participants', icon: Users },
+  { id: 'editions', icon: Calendar },
+  { id: 'settings', icon: Settings },
+  { id: 'form', icon: ListChecks },
+  { id: 'route_schedule', icon: Map },
+  { id: 'announcements', icon: Megaphone },
+  { id: 'media_committee', icon: Image },
+  { id: 'guidelines_faqs', icon: FileText },
+  { id: 'staff', icon: ShieldCheck },
+  { id: 'audit', icon: Activity },
 ];
 
 export const AdminDashboardPage: React.FC = () => {
-  const { session, user, profile, signOut } = useAuth();
+  const { session, user, profile, role, isSuperAdmin, sessionExpired, signOut } = useAuth();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'mr';
+  const setLang = (next: 'mr' | 'en') => {
+    void i18n.changeLanguage(next);
+  };
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
 
   const [events, setEvents] = useState<EventEdition[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
@@ -175,7 +191,31 @@ export const AdminDashboardPage: React.FC = () => {
     }
   }, [loadEditionWorkspace, selectedEventId]);
 
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
   const currentEvent = events.find((e) => e.id === selectedEventId) ?? null;
+
+  const readiness = useMemo(() => {
+    if (!currentEvent || !settings) return null;
+    return evaluateEventReadiness({
+      event: currentEvent,
+      settings,
+      routeStops,
+      scheduleItems,
+      fields,
+      guidelines,
+      staff,
+    });
+  }, [currentEvent, fields, guidelines, routeStops, scheduleItems, settings, staff]);
 
   const refreshAll = async () => {
     await loadEvents();
@@ -205,15 +245,19 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <SacredKalashCrest className="h-8 w-8 shrink-0" />
             <div>
-              <p className="text-xs font-bold text-[#FFF8ED] leading-tight">Padayatra Admin</p>
-              <p className="text-[11px] text-[#C9A24D]">Apna Foundation, Airoli</p>
+              <p className="text-xs font-bold text-[#FFF8ED] leading-tight">
+                {t('admin.brandTitle')}
+              </p>
+              <p className="text-[11px] text-[#C9A24D]">
+                {lang === 'mr' ? 'अपना फाउंडेशन, ऐरोली' : 'Apna Foundation, Airoli'}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden p-1 text-[#FFF8ED]"
-            aria-label="Close sidebar"
+            aria-label={t('admin.closeSidebar')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -221,8 +265,11 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Edition Selector in Sidebar */}
         <div className="p-3 border-b border-[#C9A24D]/25">
-          <label htmlFor="admin-edition-select" className="block text-[10px] uppercase tracking-wider text-[#C9A24D] mb-1">
-            Active Workspace Edition
+          <label
+            htmlFor="admin-edition-select"
+            className="block text-[10px] uppercase tracking-wider text-[#C9A24D] mb-1"
+          >
+            {t('admin.workspaceEdition')}
           </label>
           <select
             id="admin-edition-select"
@@ -232,7 +279,12 @@ export const AdminDashboardPage: React.FC = () => {
           >
             {events.map((ev) => (
               <option key={ev.id} value={ev.id}>
-                {ev.edition_year} {ev.is_current ? '• Current' : ev.is_archived ? '• Archived' : ''}
+                {ev.edition_year}{' '}
+                {ev.is_current
+                  ? `• ${t('admin.currentTag')}`
+                  : ev.is_archived
+                  ? `• ${t('admin.archivedTag')}`
+                  : ''}
               </option>
             ))}
           </select>
@@ -251,14 +303,27 @@ export const AdminDashboardPage: React.FC = () => {
                   setActiveTab(tab.id);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-left transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-medium text-left transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#650E1B] text-[#FFF8ED] border-l-2 border-[#E87524]'
-                    : 'text-[#FFF8ED]/75 hover:bg-[#3B1018] hover:text-[#FFF8ED]'
+                    : 'text-[#FFF8ED]/80 hover:bg-[#3B1018] hover:text-[#FFF8ED]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 text-[#E87524]" aria-hidden="true" />
-                <span>{tab.label}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="h-4 w-4 shrink-0 text-[#E87524]" aria-hidden="true" />
+                  <span className="truncate">{t(`admin.tabs.${tab.id}`)}</span>
+                </span>
+                {tab.id === 'readiness' && readiness && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${
+                      readiness.canOpenRegistration
+                        ? 'bg-emerald-700/80 text-white'
+                        : 'bg-amber-600/80 text-white'
+                    }`}
+                  >
+                    {readiness.essentialCompletedCount}/{readiness.essentialTotalCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -270,65 +335,109 @@ export const AdminDashboardPage: React.FC = () => {
             className="flex items-center gap-2 px-3 py-2 bg-[#440710] text-[#C9A24D] hover:text-white"
           >
             <QrCode className="h-4 w-4" aria-hidden="true" />
-            <span>Open Volunteer Scanner</span>
+            <span>{t('admin.openScanner')}</span>
           </Link>
           <Link
             to="/"
             className="flex items-center gap-2 px-3 py-2 text-[#FFF8ED]/80 hover:text-white"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            <span>View Public Website</span>
+            <span>{t('admin.viewPublicSite')}</span>
           </Link>
         </div>
       </aside>
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden p-2 border border-stone-300 text-stone-700"
-              aria-label="Open menu"
+              aria-label={t('admin.openSidebar')}
             >
               <Menu className="h-5 w-5" />
             </button>
             <h1 className="font-bold text-base sm:text-lg text-[#650E1B]">
-              {NAV_TABS.find((t) => t.id === activeTab)?.label}
+              {t(`admin.tabs.${activeTab}`)}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {role && (
+              <span className="hidden md:inline-flex items-center px-2 py-0.5 text-[11px] font-semibold bg-[#FFF8ED] border border-[#C9A24D] text-[#650E1B]">
+                {t(`roles.${role}`)}
+              </span>
+            )}
             <span className="hidden sm:inline text-xs text-stone-500">
               {profile?.full_name} ({profile?.email})
             </span>
+
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'mr' ? 'en' : 'mr')}
+              aria-label={t('common.switchLanguage')}
+              className="inline-flex items-center gap-1.5 border border-stone-300 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5 text-[#650E1B]" aria-hidden="true" />
+              <span>{lang === 'mr' ? 'EN' : 'मराठी'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => void signOut()}
               className="inline-flex items-center gap-1.5 border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign Out</span>
+              <span>{t('auth.signOut')}</span>
             </button>
           </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {!isOnline && (
+            <div
+              role="alert"
+              className="mb-4 flex items-center gap-2 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            >
+              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('common.offlineBanner')}</span>
+            </div>
+          )}
+          {sessionExpired && (
+            <div
+              role="alert"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+            >
+              <span>{t('auth.sessionExpired')}</span>
+              <Link to="/login" className="underline font-semibold">
+                {t('auth.signInBtn')}
+              </Link>
+            </div>
+          )}
           {loadError && (
-            <div className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+            <div role="alert" className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
               {loadError}
             </div>
           )}
-          {loading || !currentEvent || !settings ? (
+          {loading || !currentEvent || !settings || !readiness ? (
             <div className="bg-white border border-stone-200 p-10 text-center text-sm text-stone-500">
-              Loading edition workspace...
+              {t('admin.loadingWorkspace')}
             </div>
           ) : activeTab === 'overview' ? (
             <AdminOverviewTab
               event={currentEvent}
               participants={participants}
               auditLogs={auditLogs}
+            />
+          ) : activeTab === 'readiness' ? (
+            <AdminReadinessTab
+              event={currentEvent}
+              settings={settings}
+              readiness={readiness}
+              onNavigateTab={(tab) => setActiveTab(tab)}
+              onRefresh={refreshAll}
             />
           ) : activeTab === 'participants' ? (
             <AdminParticipantsTab
@@ -342,6 +451,8 @@ export const AdminDashboardPage: React.FC = () => {
             <AdminEditionsTab
               events={events}
               selectedEventId={currentEvent.id}
+              isSuperAdmin={isSuperAdmin}
+              canOpenSelected={readiness.canOpenRegistration}
               onSelectEvent={setSelectedEventId}
               onRefreshEvents={refreshAll}
             />
@@ -349,6 +460,7 @@ export const AdminDashboardPage: React.FC = () => {
             <AdminSettingsTab
               event={currentEvent}
               settings={settings}
+              canOpenRegistration={readiness.canOpenRegistration}
               onRefresh={refreshAll}
             />
           ) : activeTab === 'form' ? (
@@ -396,6 +508,7 @@ export const AdminDashboardPage: React.FC = () => {
               mode="staff"
               accessToken={session?.access_token ?? ''}
               currentUserId={user?.id ?? ''}
+              isSuperAdmin={isSuperAdmin}
               staff={staff}
               auditLogs={auditLogs}
               onRefresh={refreshAll}
@@ -405,6 +518,7 @@ export const AdminDashboardPage: React.FC = () => {
               mode="audit"
               accessToken={session?.access_token ?? ''}
               currentUserId={user?.id ?? ''}
+              isSuperAdmin={isSuperAdmin}
               staff={staff}
               auditLogs={auditLogs}
               onRefresh={refreshAll}

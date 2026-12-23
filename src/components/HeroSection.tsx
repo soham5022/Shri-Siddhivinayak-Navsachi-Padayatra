@@ -74,6 +74,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenRegistrationNoti
         <img
           src="/images/hero-siddhivinayak.jpg"
           alt={t('hero.imageAlt')}
+          decoding="async"
           className="h-full w-full object-cover object-[76%_center]"
           fetchPriority="high"
         />
@@ -97,6 +98,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenRegistrationNoti
         <img
           src="/images/hero-siddhivinayak.jpg"
           alt={t('hero.imageAlt')}
+          decoding="async"
           className="h-full w-full object-cover object-[86%_22%]"
           fetchPriority="high"
         />

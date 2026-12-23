@@ -76,7 +76,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
                 <SacredKalashCrest className="h-10 w-10" />
               </div>
 
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#E87524] mb-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#B44B09] mb-2">
                 {isClosed ? <Lock className="h-3.5 w-3.5" /> : <CalendarClock className="h-3.5 w-3.5" />}
                 {t('hero.badge', { year: eventYear })}
               </span>
