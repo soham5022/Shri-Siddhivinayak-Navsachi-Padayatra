@@ -51,14 +51,24 @@ export interface FieldValidationError {
     | 'PATTERN_MISMATCH'
     | 'INVALID_OPTION'
     | 'INVALID_PIN'
-    | 'CONSENT_REQUIRED';
+    | 'CONSENT_REQUIRED'
+    | 'GUARDIAN_NAME_REQUIRED'
+    | 'GUARDIAN_MOBILE_INVALID'
+    | 'GUARDIAN_CONSENT_REQUIRED';
+}
+
+export interface ClientGuardianInput {
+  guardianName: string;
+  guardianMobile: string;
+  guardianConsent: boolean;
 }
 
 export function validateRegistrationFormClient(
   fields: RegistrationFieldConfig[],
   values: Record<string, string | boolean>,
   recoveryPin: string,
-  consentAccepted: boolean
+  consentAccepted: boolean,
+  guardian?: ClientGuardianInput
 ): Record<string, FieldValidationError['code']> {
   const errors: Record<string, FieldValidationError['code']> = {};
 
@@ -145,6 +155,21 @@ export function validateRegistrationFormClient(
         }
       } catch {
         // Ignore invalid custom pattern
+      }
+    }
+  }
+
+  if (guardian && typeof values.age === 'string' && values.age.trim() !== '') {
+    const parsedAge = Number(values.age.trim());
+    if (!Number.isNaN(parsedAge) && parsedAge < 18) {
+      if (!guardian.guardianName.trim() || guardian.guardianName.trim().length < 2) {
+        errors.guardian_name = 'GUARDIAN_NAME_REQUIRED';
+      }
+      if (!isValidIndianMobile(guardian.guardianMobile)) {
+        errors.guardian_mobile = 'GUARDIAN_MOBILE_INVALID';
+      }
+      if (!guardian.guardianConsent) {
+        errors.guardian_consent = 'GUARDIAN_CONSENT_REQUIRED';
       }
     }
   }

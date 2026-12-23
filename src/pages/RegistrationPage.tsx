@@ -9,12 +9,13 @@ import {
   Lock,
   QrCode,
   ShieldCheck,
+  UserCheck,
   WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { RegistrationModal } from '../components/RegistrationModal';
-import { TempleDivider } from '../components/SacredMotifs';
+import { SacredDivider, TempleCornerOrnament } from '../components/SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
 import {
   isSensitiveFieldDefinition,
@@ -34,6 +35,9 @@ export const RegistrationPage: React.FC = () => {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [values, setValues] = useState<Record<string, string | boolean>>({});
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianMobile, setGuardianMobile] = useState('');
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [recoveryPin, setRecoveryPin] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [honeypot, setHoneypot] = useState('');
@@ -63,6 +67,17 @@ export const RegistrationPage: React.FC = () => {
     [bundle.registrationFields]
   );
 
+  const isMinor = useMemo(() => {
+    const ageVal = values.age;
+    if (typeof ageVal === 'string' && ageVal.trim() !== '') {
+      const numeric = Number(ageVal);
+      if (Number.isFinite(numeric) && numeric >= 0 && numeric < 18) {
+        return true;
+      }
+    }
+    return values.age_group === 'Under 18';
+  }, [values.age, values.age_group]);
+
   const regStatus = bundle.event.registration_status;
   const eventYear = lang === 'mr' ? bundle.event.edition_label_mr : bundle.event.edition_label_en;
 
@@ -76,6 +91,22 @@ export const RegistrationPage: React.FC = () => {
     });
   };
 
+  const clearError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const resolveErrorText = (code?: string) => {
+    if (!code) return null;
+    const key = `registrationValidation.${code}`;
+    const translated = t(key);
+    return translated === key ? t('registrationValidation.submitError') : translated;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitErrorCode(null);
@@ -84,7 +115,14 @@ export const RegistrationPage: React.FC = () => {
       activeFields,
       values,
       recoveryPin,
-      consentAccepted
+      consentAccepted,
+      isMinor
+        ? {
+            guardianName,
+            guardianMobile,
+            guardianConsent,
+          }
+        : undefined
     );
 
     if (Object.keys(validationErrors).length > 0) {
@@ -97,6 +135,9 @@ export const RegistrationPage: React.FC = () => {
       const result = await submitPublicRegistration({
         eventId: bundle.event.id,
         values,
+        guardianName: isMinor ? guardianName : undefined,
+        guardianMobile: isMinor ? guardianMobile : undefined,
+        guardianConsent: isMinor ? guardianConsent : false,
         recoveryPin,
         consentAccepted,
         language: lang,
@@ -109,10 +150,14 @@ export const RegistrationPage: React.FC = () => {
           result.errorDetails &&
           typeof result.errorDetails === 'object' &&
           'errors' in result.errorDetails &&
-          Array.isArray((result.errorDetails as { errors?: Array<{ field: string; code: string }> }).errors)
+          Array.isArray(
+            (result.errorDetails as { errors?: Array<{ field: string; code: string }> }).errors
+          )
         ) {
           const serverFieldErrs: Record<string, string> = {};
-          for (const item of (result.errorDetails as { errors: Array<{ field: string; code: string }> }).errors) {
+          for (const item of (
+            result.errorDetails as { errors: Array<{ field: string; code: string }> }
+          ).errors) {
             serverFieldErrs[item.field] = item.code;
           }
           setFieldErrors(serverFieldErrs);
@@ -130,20 +175,20 @@ export const RegistrationPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFF8ED] text-[#302018]">
+    <div className="flex min-h-screen flex-col bg-[#FFF5DF] text-[#160B07]">
       <Navbar onOpenRegistrationNotice={() => setModalOpen(true)} />
 
-      <main className="flex-1 temple-paper-surface py-12 sm:py-16">
-        <div className="mx-auto max-w-3xl px-5 sm:px-8">
-          <div className="text-center mb-10">
-            <span className="inline-block text-xs font-semibold tracking-widest uppercase text-[#B44B09] mb-2">
+      <main className="temple-paper-surface flex-1 pt-24 pb-14 sm:pt-28 sm:pb-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-8">
+          <div className="mb-10 text-center">
+            <span className="mb-2 inline-block text-xs font-bold uppercase tracking-widest text-[#9E3E00]">
               {t('hero.badge', { year: eventYear })}
             </span>
-            <h1 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-3">
+            <h1 className="font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl">
               {t('registration.formTitle')}
             </h1>
-            <TempleDivider className="mb-4" />
-            <p className="text-sm sm:text-base text-[#5C463B]">
+            <SacredDivider className="mx-auto my-4 w-36 text-[#D4AF37]" />
+            <p className="devanagari-safe text-sm text-[#160B07]/80 sm:text-base">
               {t('registration.formSubtitle')}
             </p>
           </div>
@@ -151,7 +196,7 @@ export const RegistrationPage: React.FC = () => {
           {!isOnline && (
             <div
               role="alert"
-              className="mb-6 flex items-center gap-2 border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+              className="mb-6 flex items-center gap-2 border border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950"
             >
               <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('common.offlineBanner')}</span>
@@ -159,24 +204,26 @@ export const RegistrationPage: React.FC = () => {
           )}
 
           {loading ? (
-            <div className="border border-[#C9A24D]/60 bg-[#F6EBDA]/60 p-8 text-center text-sm text-[#5C463B]">
+            <div className="border border-[#D4AF37]/50 bg-[#FAF0D7]/70 p-8 text-center text-sm text-[#650E1B]">
               {t('common.loading')}
             </div>
           ) : regStatus !== 'open' ? (
-            <div className="border border-[#C9A24D]/70 bg-[#FFF8ED] p-8 sm:p-10 text-center shadow-sm">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#C9A24D] bg-[#F6EBDA] text-[#650E1B]">
+            <div className="relative border border-[#D4AF37]/60 bg-[#FFF5DF] p-8 text-center shadow-sm sm:p-10">
+              <TempleCornerOrnament className="pointer-events-none absolute top-2 left-2 h-8 w-8 text-[#D4AF37]" />
+              <TempleCornerOrnament className="pointer-events-none absolute bottom-2 right-2 h-8 w-8 rotate-180 text-[#D4AF37]" />
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#D4AF37] bg-[#FAF0D7] text-[#450609]">
                 {regStatus === 'closed' ? (
                   <Lock className="h-6 w-6" />
                 ) : (
-                  <CalendarClock className="h-6 w-6 text-[#E87524]" />
+                  <CalendarClock className="h-6 w-6 text-[#9E3E00]" />
                 )}
               </div>
-              <h2 className="font-display devanagari-safe text-2xl font-semibold text-[#650E1B] mb-3">
+              <h2 className="mb-3 font-display devanagari-safe text-2xl font-bold text-[#450609]">
                 {regStatus === 'closed'
                   ? t('registration.closedTitle')
                   : t('registration.modalTitle')}
               </h2>
-              <p className="text-sm sm:text-base text-[#302018] leading-relaxed max-w-xl mx-auto mb-6">
+              <p className="mx-auto mb-6 max-w-xl devanagari-safe text-sm leading-relaxed text-[#160B07]/85 sm:text-base">
                 {regStatus === 'closed'
                   ? t('registration.closedBody')
                   : t('registration.modalBody')}
@@ -186,7 +233,7 @@ export const RegistrationPage: React.FC = () => {
                 {regStatus === 'closed' && (
                   <Link
                     to="/pass"
-                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#E87524] px-6 py-2.5 text-sm font-semibold text-[#302018] hover:bg-[#f08437]"
+                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#F58220] px-6 py-2.5 text-sm font-bold text-[#160B07] hover:bg-[#ff9438]"
                   >
                     <QrCode className="h-4 w-4" aria-hidden="true" />
                     <span>{t('hero.passCta')}</span>
@@ -194,7 +241,7 @@ export const RegistrationPage: React.FC = () => {
                 )}
                 <Link
                   to="/"
-                  className="inline-flex min-h-[44px] items-center border border-[#C9A24D] bg-[#650E1B] px-6 py-2.5 text-sm font-medium text-[#FFF8ED] hover:bg-[#440710]"
+                  className="inline-flex min-h-[44px] items-center border border-[#D4AF37] bg-[#450609] px-6 py-2.5 text-sm font-semibold text-[#FFF5DF] hover:bg-[#650E1B]"
                 >
                   {t('common.backToHome')}
                 </Link>
@@ -202,26 +249,295 @@ export const RegistrationPage: React.FC = () => {
             </div>
           ) : (
             <form
-              onSubmit={handleSubmit}
+              onSubmit={(e) => void handleSubmit(e)}
               noValidate
-              className="border border-[#C9A24D]/70 bg-[#FFF8ED] p-6 sm:p-9 shadow-sm space-y-6"
+              className="relative border border-[#D4AF37]/60 bg-[#FAF0D7]/60 p-6 shadow-sm sm:p-9"
             >
-              {/* Privacy Reassurance Banner */}
-              <div className="flex items-start gap-3 border border-[#C9A24D]/50 bg-[#F6EBDA]/80 px-4 py-3 text-xs sm:text-sm text-[#302018]">
-                <ShieldCheck className="h-5 w-5 text-[#650E1B] shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="font-medium text-[#650E1B]">
-                    {(lang === 'mr' ? bundle.settings.privacy_notice_mr : bundle.settings.privacy_notice_en) ||
-                      t('registration.privacyNote')}
-                  </p>
-                </div>
+              <TempleCornerOrnament className="pointer-events-none absolute top-2 left-2 h-8 w-8 text-[#D4AF37]/80" />
+              <TempleCornerOrnament className="pointer-events-none absolute top-2 right-2 h-8 w-8 rotate-90 text-[#D4AF37]/80" />
+
+              {/* Privacy Assurance Header */}
+              <div className="mb-6 flex items-start gap-3 border border-[#D4AF37]/40 bg-[#FFF5DF] px-4 py-3 text-xs text-[#450609]">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+                <span className="devanagari-safe">{t('registration.privacyNote')}</span>
               </div>
 
-              {/* Honeypot (hidden from genuine users) */}
-              <div className="hidden" aria-hidden="true">
-                <label htmlFor="website_hp">Website</label>
+              {/* Dynamic Fields */}
+              <div className="space-y-5">
+                {activeFields.map((field) => {
+                  const id = `reg-field-${field.field_key}`;
+                  const label = lang === 'mr' ? field.label_mr : field.label_en;
+                  const placeholder =
+                    (lang === 'mr' ? field.placeholder_mr : field.placeholder_en) ?? '';
+                  const errMsg = resolveErrorText(fieldErrors[field.field_key]);
+                  const value = values[field.field_key];
+
+                  return (
+                    <div key={field.field_key}>
+                      {field.field_type === 'checkbox' ? (
+                        <label
+                          htmlFor={id}
+                          className="flex cursor-pointer items-start gap-3 border border-[#D4AF37]/40 bg-[#FFF5DF] p-3.5"
+                        >
+                          <input
+                            id={id}
+                            type="checkbox"
+                            checked={Boolean(value)}
+                            onChange={(e) => setFieldValue(field.field_key, e.target.checked)}
+                            aria-invalid={Boolean(errMsg)}
+                            className="mt-1 h-4 w-4 accent-[#450609]"
+                          />
+                          <span className="devanagari-safe text-sm font-medium text-[#160B07]">
+                            {label}{' '}
+                            {field.is_required && (
+                              <span className="text-xs font-bold text-[#9E3E00]">
+                                ({t('registration.requiredMark')})
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      ) : (
+                        <>
+                          <label
+                            htmlFor={id}
+                            className="mb-1.5 block devanagari-safe text-sm font-semibold text-[#450609]"
+                          >
+                            {label}{' '}
+                            {field.is_required && (
+                              <span className="text-xs font-bold text-[#9E3E00]">
+                                * ({t('registration.requiredMark')})
+                              </span>
+                            )}
+                          </label>
+
+                          {field.field_type === 'select' ? (
+                            <select
+                              id={id}
+                              value={typeof value === 'string' ? value : ''}
+                              onChange={(e) => setFieldValue(field.field_key, e.target.value)}
+                              aria-invalid={Boolean(errMsg)}
+                              className="w-full min-h-[44px] border border-[#D4AF37]/70 bg-[#FFF5DF] px-3.5 py-2.5 text-sm text-[#160B07] focus:border-[#450609] focus:outline-none"
+                            >
+                              <option value="">
+                                {placeholder || '-- Select --'}
+                              </option>
+                              {(Array.isArray(field.options) ? field.options : []).map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {lang === 'mr' ? opt.label_mr : opt.label_en}
+                                </option>
+                              ))}
+                            </select>
+                          ) : field.field_type === 'textarea' ? (
+                            <textarea
+                              id={id}
+                              rows={3}
+                              value={typeof value === 'string' ? value : ''}
+                              onChange={(e) => setFieldValue(field.field_key, e.target.value)}
+                              placeholder={placeholder}
+                              aria-invalid={Boolean(errMsg)}
+                              className="w-full border border-[#D4AF37]/70 bg-[#FFF5DF] px-3.5 py-2.5 text-sm text-[#160B07] focus:border-[#450609] focus:outline-none"
+                            />
+                          ) : (
+                            <input
+                              id={id}
+                              type={field.field_type}
+                              inputMode={
+                                field.field_type === 'tel' || field.field_type === 'number'
+                                  ? 'numeric'
+                                  : undefined
+                              }
+                              min={field.validation_rules?.min}
+                              max={field.validation_rules?.max}
+                              minLength={field.validation_rules?.minLength}
+                              maxLength={field.validation_rules?.maxLength}
+                              value={typeof value === 'string' ? value : ''}
+                              onChange={(e) => setFieldValue(field.field_key, e.target.value)}
+                              placeholder={placeholder}
+                              aria-invalid={Boolean(errMsg)}
+                              className="w-full min-h-[44px] border border-[#D4AF37]/70 bg-[#FFF5DF] px-3.5 py-2.5 text-sm text-[#160B07] focus:border-[#450609] focus:outline-none"
+                            />
+                          )}
+                        </>
+                      )}
+
+                      {errMsg && (
+                        <p
+                          role="alert"
+                          className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-800"
+                        >
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{errMsg}</span>
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Minor Guardian Consent Section (Dynamic when age < 18) */}
+              {isMinor && (
+                <div className="mt-6 border-2 border-[#F58220]/70 bg-[#FFF5DF] p-5">
+                  <h2 className="flex items-center gap-2 font-display devanagari-safe text-base font-bold text-[#450609]">
+                    <UserCheck className="h-4 w-4 text-[#9E3E00]" aria-hidden="true" />
+                    <span>{t('registration.minorSectionTitle')}</span>
+                  </h2>
+                  <p className="mt-1 devanagari-safe text-xs text-[#650E1B]">
+                    {t('registration.minorSectionNote')}
+                  </p>
+
+                  <div className="mt-4 space-y-4">
+                    <div>
+                      <label
+                        htmlFor="reg-guardian-name"
+                        className="mb-1.5 block devanagari-safe text-sm font-semibold text-[#450609]"
+                      >
+                        {t('registration.guardianNameLabel')}{' '}
+                        <span className="text-xs font-bold text-[#9E3E00]">*</span>
+                      </label>
+                      <input
+                        id="reg-guardian-name"
+                        type="text"
+                        value={guardianName}
+                        onChange={(e) => {
+                          setGuardianName(e.target.value);
+                          clearError('guardian_name');
+                        }}
+                        placeholder={t('registration.guardianNamePlaceholder')}
+                        aria-invalid={Boolean(fieldErrors.guardian_name)}
+                        className="w-full min-h-[44px] border border-[#D4AF37]/70 bg-[#FAF0D7]/50 px-3.5 py-2.5 text-sm text-[#160B07] focus:border-[#450609] focus:outline-none"
+                      />
+                      {fieldErrors.guardian_name && (
+                        <p role="alert" className="mt-1 text-xs font-medium text-red-800">
+                          {resolveErrorText(fieldErrors.guardian_name)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-guardian-mobile"
+                        className="mb-1.5 block devanagari-safe text-sm font-semibold text-[#450609]"
+                      >
+                        {t('registration.guardianMobileLabel')}{' '}
+                        <span className="text-xs font-bold text-[#9E3E00]">*</span>
+                      </label>
+                      <input
+                        id="reg-guardian-mobile"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={13}
+                        value={guardianMobile}
+                        onChange={(e) => {
+                          setGuardianMobile(e.target.value);
+                          clearError('guardian_mobile');
+                        }}
+                        placeholder={t('registration.guardianMobilePlaceholder')}
+                        aria-invalid={Boolean(fieldErrors.guardian_mobile)}
+                        className="w-full min-h-[44px] border border-[#D4AF37]/70 bg-[#FAF0D7]/50 px-3.5 py-2.5 text-sm text-[#160B07] focus:border-[#450609] focus:outline-none"
+                      />
+                      {fieldErrors.guardian_mobile && (
+                        <p role="alert" className="mt-1 text-xs font-medium text-red-800">
+                          {resolveErrorText(fieldErrors.guardian_mobile)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-guardian-consent"
+                        className="flex cursor-pointer items-start gap-3"
+                      >
+                        <input
+                          id="reg-guardian-consent"
+                          type="checkbox"
+                          checked={guardianConsent}
+                          onChange={(e) => {
+                            setGuardianConsent(e.target.checked);
+                            clearError('guardian_consent');
+                          }}
+                          className="mt-1 h-4 w-4 accent-[#450609]"
+                        />
+                        <span className="devanagari-safe text-xs font-medium leading-relaxed text-[#160B07]">
+                          {t('registration.guardianConsentLabel')}
+                        </span>
+                      </label>
+                      {fieldErrors.guardian_consent && (
+                        <p role="alert" className="mt-1 text-xs font-medium text-red-800">
+                          {resolveErrorText(fieldErrors.guardian_consent)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Recovery PIN */}
+              <div className="mt-6 border-t border-[#D4AF37]/30 pt-6">
+                <label
+                  htmlFor="reg-recovery-pin"
+                  className="mb-1.5 flex items-center gap-2 devanagari-safe text-sm font-semibold text-[#450609]"
+                >
+                  <KeyRound className="h-4 w-4 text-[#9E3E00]" aria-hidden="true" />
+                  <span>{t('registration.recoveryPinLabel')} *</span>
+                </label>
                 <input
-                  id="website_hp"
+                  id="reg-recovery-pin"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={recoveryPin}
+                  onChange={(e) => {
+                    setRecoveryPin(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    clearError('recovery_pin');
+                  }}
+                  placeholder={t('registration.recoveryPinPlaceholder')}
+                  aria-invalid={Boolean(fieldErrors.recovery_pin)}
+                  className="w-full max-w-xs min-h-[44px] border border-[#D4AF37]/70 bg-[#FFF5DF] px-3.5 py-2.5 text-sm tracking-widest text-[#160B07] focus:border-[#450609] focus:outline-none"
+                />
+                <p className="mt-1 devanagari-safe text-xs text-[#650E1B]">
+                  {t('registration.recoveryPinHelp')}
+                </p>
+                {fieldErrors.recovery_pin && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-red-800">
+                    {resolveErrorText(fieldErrors.recovery_pin)}
+                  </p>
+                )}
+              </div>
+
+              {/* Privacy & Terms Consent */}
+              <div className="mt-6">
+                <label
+                  htmlFor="reg-privacy-consent"
+                  className="flex cursor-pointer items-start gap-3 border border-[#D4AF37]/45 bg-[#FFF5DF] p-4"
+                >
+                  <input
+                    id="reg-privacy-consent"
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => {
+                      setConsentAccepted(e.target.checked);
+                      clearError('consent_accepted');
+                    }}
+                    aria-invalid={Boolean(fieldErrors.consent_accepted)}
+                    className="mt-1 h-4 w-4 accent-[#450609]"
+                  />
+                  <span className="devanagari-safe text-xs leading-relaxed text-[#160B07] sm:text-sm">
+                    {t('registration.consentLabel')}
+                  </span>
+                </label>
+                {fieldErrors.consent_accepted && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-red-800">
+                    {resolveErrorText(fieldErrors.consent_accepted)}
+                  </p>
+                )}
+              </div>
+
+              {/* Honeypot Anti-Bot Field */}
+              <div className="sr-only" aria-hidden="true">
+                <label htmlFor="reg-website-hp">Website</label>
+                <input
+                  id="reg-website-hp"
+                  name="website"
                   type="text"
                   tabIndex={-1}
                   autoComplete="off"
@@ -233,209 +549,30 @@ export const RegistrationPage: React.FC = () => {
               {submitErrorCode && (
                 <div
                   role="alert"
-                  className="border border-red-800/40 bg-red-50 px-4 py-3.5 text-sm text-red-900 space-y-2"
+                  className="mt-6 flex items-start gap-2 border border-red-700/50 bg-red-50 px-4 py-3 text-sm text-red-900"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="h-5 w-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{t(`registrationValidation.${submitErrorCode}`, { defaultValue: t('registrationValidation.submitError') })}</span>
-                  </div>
-                  {submitErrorCode === 'DUPLICATE_REGISTRATION' && (
-                    <div className="pl-7">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div>
+                    <p>{resolveErrorText(submitErrorCode)}</p>
+                    {submitErrorCode === 'DUPLICATE_REGISTRATION' && (
                       <Link
                         to="/pass"
-                        className="inline-flex items-center gap-1.5 font-semibold text-[#650E1B] underline underline-offset-4 hover:text-[#B44B09]"
+                        className="mt-1 inline-block font-semibold text-[#450609] underline"
                       >
-                        <QrCode className="h-4 w-4" aria-hidden="true" />
-                        <span>{t('registration.recoverExistingLink')}</span>
+                        {t('hero.passCta')}
                       </Link>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
 
-              {/* Dynamic Configurable Form Fields */}
-              <div className="space-y-5">
-                {activeFields.map((field) => {
-                  const fieldId = `reg-field-${field.field_key}`;
-                  const errCode = fieldErrors[field.field_key];
-                  const label = lang === 'mr' ? field.label_mr : field.label_en;
-                  const placeholder =
-                    (lang === 'mr' ? field.placeholder_mr : field.placeholder_en) ?? '';
-                  const helpText = lang === 'mr' ? field.help_text_mr : field.help_text_en;
-                  const val = values[field.field_key];
-
-                  if (field.field_type === 'checkbox') {
-                    return (
-                      <div key={field.id} className="space-y-1.5">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input
-                            id={fieldId}
-                            type="checkbox"
-                            checked={Boolean(val)}
-                            onChange={(e) => setFieldValue(field.field_key, e.target.checked)}
-                            aria-invalid={Boolean(errCode)}
-                            aria-describedby={errCode ? `${fieldId}-err` : undefined}
-                            className="mt-1 h-4 w-4 accent-[#650E1B]"
-                          />
-                          <span className="text-sm font-medium text-[#302018]">
-                            {label}
-                            {field.is_required && <span className="text-[#B44B09] ml-1">*</span>}
-                          </span>
-                        </label>
-                        {errCode && (
-                          <p id={`${fieldId}-err`} role="alert" className="text-xs text-red-700 font-medium">
-                            {t(`registrationValidation.${errCode}`)}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div key={field.id} className="space-y-1.5">
-                      <label
-                        htmlFor={fieldId}
-                        className="flex items-center justify-between text-sm font-semibold text-[#302018]"
-                      >
-                        <span>
-                          {label}
-                          {field.is_required && <span className="text-[#B44B09] ml-1">*</span>}
-                        </span>
-                        {field.is_required && (
-                          <span className="text-[11px] font-normal text-[#5C463B]">
-                            {t('registration.requiredMark')}
-                          </span>
-                        )}
-                      </label>
-
-                      {field.field_type === 'select' ? (
-                        <select
-                          id={fieldId}
-                          value={typeof val === 'string' ? val : ''}
-                          onChange={(e) => setFieldValue(field.field_key, e.target.value)}
-                          aria-invalid={Boolean(errCode)}
-                          aria-describedby={errCode ? `${fieldId}-err` : undefined}
-                          className="w-full min-h-[44px] border border-[#C9A24D] bg-white px-3.5 py-2 text-sm text-[#302018]"
-                        >
-                          <option value="">{placeholder || '—'}</option>
-                          {field.options.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {lang === 'mr' ? opt.label_mr : opt.label_en}
-                            </option>
-                          ))}
-                        </select>
-                      ) : field.field_type === 'textarea' ? (
-                        <textarea
-                          id={fieldId}
-                          rows={3}
-                          value={typeof val === 'string' ? val : ''}
-                          onChange={(e) => setFieldValue(field.field_key, e.target.value)}
-                          placeholder={placeholder}
-                          aria-invalid={Boolean(errCode)}
-                          aria-describedby={errCode ? `${fieldId}-err` : undefined}
-                          className="w-full border border-[#C9A24D] bg-white px-3.5 py-2.5 text-sm text-[#302018]"
-                        />
-                      ) : (
-                        <input
-                          id={fieldId}
-                          type={field.field_type}
-                          inputMode={field.field_type === 'tel' ? 'numeric' : undefined}
-                          value={typeof val === 'string' ? val : ''}
-                          onChange={(e) => setFieldValue(field.field_key, e.target.value)}
-                          placeholder={placeholder}
-                          aria-invalid={Boolean(errCode)}
-                          aria-describedby={errCode ? `${fieldId}-err` : undefined}
-                          className="w-full min-h-[44px] border border-[#C9A24D] bg-white px-3.5 py-2 text-sm text-[#302018]"
-                        />
-                      )}
-
-                      {helpText && <p className="text-xs text-[#5C463B]">{helpText}</p>}
-                      {errCode && (
-                        <p id={`${fieldId}-err`} role="alert" className="text-xs text-red-700 font-medium">
-                          {t(`registrationValidation.${errCode}`)}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Pass Recovery Security PIN */}
-              <div className="border-t border-[#C9A24D]/40 pt-5 space-y-1.5">
-                <label
-                  htmlFor="reg-recovery-pin"
-                  className="flex items-center gap-2 text-sm font-semibold text-[#650E1B]"
-                >
-                  <KeyRound className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
-                  <span>
-                    {t('registration.recoveryPinLabel')} <span className="text-[#B44B09]">*</span>
-                  </span>
-                </label>
-                <input
-                  id="reg-recovery-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={recoveryPin}
-                  onChange={(e) => {
-                    setRecoveryPin(e.target.value.replace(/\D/g, ''));
-                    setFieldErrors((prev) => {
-                      const next = { ...prev };
-                      delete next.recovery_pin;
-                      return next;
-                    });
-                  }}
-                  placeholder={t('registration.recoveryPinPlaceholder')}
-                  aria-invalid={Boolean(fieldErrors.recovery_pin)}
-                  aria-describedby={fieldErrors.recovery_pin ? 'reg-pin-err' : undefined}
-                  className="w-full sm:max-w-xs min-h-[44px] border border-[#C9A24D] bg-white px-3.5 py-2 text-sm tracking-widest text-[#302018]"
-                />
-                <p className="text-xs text-[#5C463B]">{t('registration.recoveryPinHelp')}</p>
-                {fieldErrors.recovery_pin && (
-                  <p id="reg-pin-err" role="alert" className="text-xs text-red-700 font-medium">
-                    {t(`registrationValidation.${fieldErrors.recovery_pin}`)}
-                  </p>
-                )}
-              </div>
-
-              {/* Privacy & Guidelines Consent */}
-              <div className="border border-[#C9A24D]/45 bg-[#F6EBDA]/55 p-4 space-y-1.5">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    id="reg-consent"
-                    type="checkbox"
-                    checked={consentAccepted}
-                    onChange={(e) => {
-                      setConsentAccepted(e.target.checked);
-                      setFieldErrors((prev) => {
-                        const next = { ...prev };
-                        delete next.consent_accepted;
-                        return next;
-                      });
-                    }}
-                    aria-invalid={Boolean(fieldErrors.consent_accepted)}
-                    aria-describedby={fieldErrors.consent_accepted ? 'reg-consent-err' : undefined}
-                    className="mt-1 h-4 w-4 accent-[#650E1B]"
-                  />
-                  <span className="text-xs sm:text-sm text-[#302018] leading-relaxed">
-                    {t('registration.consentLabel')}
-                  </span>
-                </label>
-                {fieldErrors.consent_accepted && (
-                  <p id="reg-consent-err" role="alert" className="text-xs text-red-700 font-medium pl-7">
-                    {t(`registrationValidation.${fieldErrors.consent_accepted}`)}
-                  </p>
-                )}
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="mt-8 space-y-3 text-center">
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#650E1B] px-7 py-3 text-sm sm:text-base font-semibold text-[#FFF8ED] border border-[#C9A24D]/75 hover:bg-[#440710] disabled:opacity-60 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 border border-[#D4AF37] bg-[#450609] px-6 py-3 text-sm font-bold text-[#FFF5DF] transition-colors hover:bg-[#650E1B] disabled:opacity-60"
                 >
-                  <CheckCircle2 className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[#F58220]" aria-hidden="true" />
                   <span>
                     {submitting ? t('registration.submittingBtn') : t('registration.submitBtn')}
                   </span>
@@ -443,7 +580,7 @@ export const RegistrationPage: React.FC = () => {
 
                 <Link
                   to="/pass"
-                  className="text-xs sm:text-sm font-medium text-[#650E1B] hover:text-[#B44B09] underline underline-offset-4"
+                  className="inline-block py-1 text-xs font-medium text-[#650E1B] underline underline-offset-4 hover:text-[#9E3E00]"
                 >
                   {t('registration.recoverExistingLink')}
                 </Link>

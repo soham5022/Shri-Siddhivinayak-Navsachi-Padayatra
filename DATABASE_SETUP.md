@@ -22,6 +22,8 @@ Apply via Supabase SQL Editor or CLI (`supabase db push`):
    Moves RLS helper functions into non-exposed `app_private` schema, sets `clone_event_edition` to `SECURITY INVOKER`, revokes public execution on `check_rate_limit`, and adds covering FK indexes.
 5. [`supabase/migrations/005_roles_and_readiness.sql`](supabase/migrations/005_roles_and_readiness.sql)  
    Upgrades `user_roles.role` to **`super_admin` | `event_admin` | `volunteer`**, adds `app_private.is_super_admin()` (restricting `events` insert/delete, `clone_event_edition()`, and `user_roles` writes to `super_admin`), adds `registration_tested_at` & `qr_verification_tested_at` columns to `event_settings`, and installs the `trg_enforce_event_readiness` trigger blocking `registration_status = 'open'` until essential Event Readiness checks pass.
+6. [`supabase/migrations/006_divine_journey_21st_edition.sql`](supabase/migrations/006_divine_journey_21st_edition.sql)  
+   Adds 21st Edition metadata (`edition_number`, `timezone`, `promo_tagline_mr/en`), Founder/Poster/WhatsApp/Centralized Asset columns on `event_settings`, minor participant columns (`age`, `address`, `is_minor`, `guardian_name`, `guardian_mobile`, `guardian_consent`) on `participants`, updates `clone_event_edition(...)`, and populates the provisional 21st Edition (`padayatra-2027`) with the 5 Google Form registration fields and programme outline.
 
 ## 3. Deploy Edge Functions
 

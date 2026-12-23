@@ -1,59 +1,56 @@
 import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { OpeningDoorway } from '../components/OpeningDoorway';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
+import { LegacySection } from '../components/LegacySection';
 import { CountdownSection } from '../components/CountdownSection';
 import { AnnouncementsSection } from '../components/AnnouncementsSection';
 import { AboutSection } from '../components/AboutSection';
 import { RouteSection } from '../components/RouteSection';
 import { EventInfoSection } from '../components/EventInfoSection';
+import { PosterSection } from '../components/PosterSection';
 import { RegistrationPreviewSection } from '../components/RegistrationPreviewSection';
+import { GallerySection } from '../components/GallerySection';
+import { OrganizersSection } from '../components/OrganizersSection';
+import { ContactSevaSection } from '../components/ContactSevaSection';
 import { GuidelinesSection } from '../components/GuidelinesSection';
 import { FaqsSection } from '../components/FaqsSection';
-import { OrganizersSection } from '../components/OrganizersSection';
-import { GallerySection } from '../components/GallerySection';
 import { Footer } from '../components/Footer';
+import { MobileStickyCta } from '../components/MobileStickyCta';
 import { RegistrationModal } from '../components/RegistrationModal';
 
 export const HomePage: React.FC = () => {
-  const { t } = useTranslation();
-  const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
-
-  const openRegistrationNotice = () => {
-    setRegistrationModalOpen(true);
-  };
+  const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFF8ED] text-[#302018]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#650E1B] focus:text-[#FFF8ED] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:border focus:border-[#C9A24D]"
-      >
-        {t('nav.home')}
-      </a>
-
-      <Navbar onOpenRegistrationNotice={openRegistrationNotice} />
-
-      <main id="main-content" className="flex-1">
-        <HeroSection onOpenRegistrationNotice={openRegistrationNotice} />
+    <div className="min-h-screen bg-[#FFF5DF] text-[#160B07]">
+      <OpeningDoorway />
+      <Navbar
+        onOpenModal={() => setModalOpen(true)}
+        onOpenRegisterNotice={() => setModalOpen(true)}
+      />
+      <main id="main-content">
+        <HeroSection
+          onOpenModal={() => setModalOpen(true)}
+          onOpenRegisterNotice={() => setModalOpen(true)}
+        />
+        <LegacySection />
         <CountdownSection />
         <AnnouncementsSection />
         <AboutSection />
         <RouteSection />
         <EventInfoSection />
-        <RegistrationPreviewSection onOpenRegistrationNotice={openRegistrationNotice} />
+        <PosterSection />
+        <RegistrationPreviewSection onOpenRegistrationNotice={() => setModalOpen(true)} />
+        <GallerySection />
+        <OrganizersSection />
+        <ContactSevaSection />
         <GuidelinesSection />
         <FaqsSection />
-        <OrganizersSection />
-        <GallerySection />
       </main>
-
       <Footer />
-
-      <RegistrationModal
-        isOpen={registrationModalOpen}
-        onClose={() => setRegistrationModalOpen(false)}
-      />
+      <MobileStickyCta />
+      <RegistrationModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 };

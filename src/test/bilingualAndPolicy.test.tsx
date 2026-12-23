@@ -43,7 +43,7 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
     });
 
     expect(document.documentElement.lang).toBe('en');
-    expect(screen.getAllByText(/Registration Soon/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Registration Opening Soon/i).length).toBeGreaterThan(0);
   });
 
   it('hides countdown and gallery when official date and photos are absent', () => {
@@ -162,5 +162,45 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
     expect(screen.getByLabelText(/Full Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Mobile Number/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Complete Registration/i })).toBeInTheDocument();
+  });
+
+  it('displays 21st edition branding, founder lockup, primary contact, and gates unapproved poster and secondary phone', async () => {
+    await i18n.changeLanguage('en');
+    mockBundle = buildFallbackBundle();
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/NAVI MUMBAI'S BIGGEST PADYATRA UTSAV/i)).toBeInTheDocument();
+    expect(screen.getByText(/21 Years\. One Faith\. One Divine Journey\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Shri Anand Kamat/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/\+91 8433716465/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\+91 8976571622/)).toBeNull();
+    expect(screen.getByText(/Official Invitation Poster Coming Soon/i)).toBeInTheDocument();
+    expect(screen.getByText(/Faith • Devotion • Service • Commitment/i)).toBeInTheDocument();
+
+    mockBundle = {
+      ...mockBundle,
+      settings: {
+        ...mockBundle.settings,
+        poster_published: true,
+        poster_image_url: 'https://example.org/poster.jpg',
+        secondary_contact_published: true,
+        whatsapp_confirmed: true,
+      },
+    };
+
+    rerender(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link', { name: /Download Poster/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Message on WhatsApp/i })).toBeInTheDocument();
+    expect(screen.getByText(/\+91 8976571622/)).toBeInTheDocument();
   });
 });

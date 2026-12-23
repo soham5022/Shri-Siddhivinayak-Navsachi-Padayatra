@@ -138,3 +138,156 @@ export const PadukaMotif: React.FC<MotifProps> = ({ className = 'w-7 h-7' }) => 
     <circle cx="25.8" cy="10" r="0.9" fill="currentColor" />
   </svg>
 );
+
+export const LotusMedallion: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
+  <svg
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    <circle cx="32" cy="32" r="29" stroke="#D4AF37" strokeWidth="1.25" strokeOpacity="0.5" />
+    <circle cx="32" cy="32" r="24" stroke="#F58220" strokeWidth="0.9" strokeDasharray="3 3" strokeOpacity="0.65" />
+    <path
+      d="M32 14C36 22 40 28 32 42C24 28 28 22 32 14Z"
+      fill="#D4AF37"
+      fillOpacity="0.22"
+      stroke="#D4AF37"
+      strokeWidth="1.4"
+    />
+    <path
+      d="M32 42C22 38 15 31 14 22C22 23 28 29 32 42Z"
+      fill="#F58220"
+      fillOpacity="0.18"
+      stroke="#D4AF37"
+      strokeWidth="1.2"
+    />
+    <path
+      d="M32 42C42 38 49 31 50 22C42 23 36 29 32 42Z"
+      fill="#F58220"
+      fillOpacity="0.18"
+      stroke="#D4AF37"
+      strokeWidth="1.2"
+    />
+    <path
+      d="M21 44C26 42 38 42 43 44C39 48 25 48 21 44Z"
+      fill="#D4AF37"
+      fillOpacity="0.45"
+    />
+    <circle cx="32" cy="11" r="1.8" fill="#F58220" />
+  </svg>
+);
+
+export const TwentyOneEditionCrest: React.FC<{
+  className?: string;
+  label?: string;
+  subLabel?: string;
+}> = ({ className = 'w-32 h-32', label = '२१', subLabel }) => (
+  <svg
+    viewBox="0 0 180 180"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* Royal Maroon ceremonial backdrop */}
+    <circle cx="90" cy="90" r="82" fill="#450609" />
+    {/* Temple Gold concentric rings */}
+    <circle cx="90" cy="90" r="78" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7" />
+    <circle
+      cx="90"
+      cy="90"
+      r="72"
+      stroke="#F58220"
+      strokeWidth="1"
+      strokeDasharray="4 4"
+      strokeOpacity="0.75"
+    />
+    <circle cx="90" cy="90" r="64" stroke="#D4AF37" strokeWidth="1.75" />
+    {/* Scalloped 12-petal aura */}
+    <path
+      d="M90 16L95 26L106 20L107 31L119 29L116 40L128 42L121 51L132 58L122 64L130 74L118 76"
+      stroke="#D4AF37"
+      strokeWidth="1"
+      strokeOpacity="0.4"
+      strokeLinecap="round"
+    />
+    {/* Crown Lotus at top */}
+    <path
+      d="M90 22C94 29 97 34 90 42C83 34 86 29 90 22Z"
+      fill="#F58220"
+      stroke="#D4AF37"
+      strokeWidth="1.2"
+    />
+    <path
+      d="M90 42C82 39 76 34 76 28C82 29 87 33 90 42Z"
+      fill="#D4AF37"
+      fillOpacity="0.55"
+    />
+    <path
+      d="M90 42C98 39 104 34 104 28C98 29 93 33 90 42Z"
+      fill="#D4AF37"
+      fillOpacity="0.55"
+    />
+    {/* Edition numeral */}
+    <text
+      x="90"
+      y={subLabel ? '99' : '106'}
+      textAnchor="middle"
+      fill="#FFF5DF"
+      fontSize="44"
+      fontWeight="700"
+      fontFamily="Georgia, 'Noto Serif Devanagari', serif"
+    >
+      {label}
+    </text>
+    {subLabel && (
+      <text
+        x="90"
+        y="124"
+        textAnchor="middle"
+        fill="#D4AF37"
+        fontSize="11"
+        fontWeight="600"
+        letterSpacing="1.6"
+        fontFamily="'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif"
+      >
+        {subLabel}
+      </text>
+    )}
+    {/* Bottom saffron & gold kalash accent */}
+    <circle cx="90" cy="146" r="3" fill="#F58220" />
+    <circle cx="77" cy="143" r="1.5" fill="#D4AF37" />
+    <circle cx="103" cy="143" r="1.5" fill="#D4AF37" />
+  </svg>
+);
+
+export const TempleCornerOrnament: React.FC<{ className?: string }> = ({
+  className = 'w-10 h-10 text-[#D4AF37]',
+}) => (
+  <svg
+    viewBox="0 0 48 48"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    <path
+      d="M4 44V16C4 9.37258 9.37258 4 16 4H44"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M10 44V18C10 13.5817 13.5817 10 18 10H44"
+      stroke="currentColor"
+      strokeWidth="0.9"
+      strokeOpacity="0.6"
+    />
+    <circle cx="16" cy="16" r="2.2" fill="#F58220" />
+    <path d="M4 16L10 10" stroke="currentColor" strokeWidth="1" strokeOpacity="0.7" />
+  </svg>
+);
+
+export const SacredDivider = TempleDivider;
+export const SacredOmCrest = SacredKalashCrest;

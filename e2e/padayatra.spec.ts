@@ -65,7 +65,9 @@ test.describe('Shri Siddhivinayak Navsachi Padayatra E2E', () => {
     page,
   }) => {
     await page.goto('/register');
-    await expect(page.locator('main')).toContainText(/लवकरच सुरू|Opening Soon/i);
+    await expect(page.locator('main')).toContainText(/लवकरच सुरू|Opening Soon/i, {
+      timeout: 10000,
+    });
     await expect(page.locator('input#reg-recovery-pin')).toHaveCount(0);
 
     await page.goto('/pass');

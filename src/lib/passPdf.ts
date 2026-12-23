@@ -1,5 +1,7 @@
+import { jsPDF } from 'jspdf';
 import type { SupportedLanguage } from '../types/padayatra';
 import type { DigitalPassPayload } from '../types/database';
+import { CENTRAL_ASSETS } from '../config/assets';
 import { generateQrDataUrl } from './qrUtils';
 
 export type PassForPdf = DigitalPassPayload;
@@ -7,6 +9,7 @@ export type PassForPdf = DigitalPassPayload;
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = (err) => reject(err);
     img.src = src;
@@ -43,178 +46,180 @@ export async function renderPassCanvas(
   }
 
   const width = 1240;
-  const height = 1754; // A5 proportion at ~210 DPI
+  const height = 1754; // A5 proportion
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Canvas 2D context unavailable');
   }
 
-  // Warm ivory temple surface
-  ctx.fillStyle = '#FFF8ED';
+  // Divine Ivory parchment background
+  ctx.fillStyle = '#FFF5DF';
   ctx.fillRect(0, 0, width, height);
 
-  // Outer maroon & antique gold double border
-  ctx.strokeStyle = '#650E1B';
+  // Outer Royal Maroon & Temple Gold ornamental borders
+  ctx.strokeStyle = '#450609';
   ctx.lineWidth = 10;
   ctx.strokeRect(32, 32, width - 64, height - 64);
 
-  ctx.strokeStyle = '#C9A24D';
+  ctx.strokeStyle = '#D4AF37';
   ctx.lineWidth = 3;
-  ctx.strokeRect(48, 48, width - 96, height - 96);
+  ctx.strokeRect(52, 52, width - 104, height - 104);
 
-  // Header maroon sanctum banner
-  ctx.fillStyle = '#650E1B';
-  ctx.fillRect(52, 52, width - 104, 340);
+  // Top Royal Maroon sanctum band
+  ctx.fillStyle = '#450609';
+  ctx.fillRect(54, 54, width - 108, 320);
 
-  // Saffron accent rule under banner
-  ctx.fillStyle = '#E87524';
-  ctx.fillRect(52, 392, width - 104, 10);
+  // Subtle Siddhivinayak header artwork when loadable
+  try {
+    const heroImg = await loadImage(CENTRAL_ASSETS.heroSiddhivinayak);
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.drawImage(heroImg, 54, 54, width - 108, 320);
+    ctx.restore();
+  } catch {
+    // Offline or headless environment without image asset access
+  }
 
-  // Header text
+  // Sacred Saffron accent divider line
+  ctx.fillStyle = '#F58220';
+  ctx.fillRect(54, 370, width - 108, 8);
+
+  // Invocation & Titles
+  ctx.fillStyle = '#D4AF37';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#C9A24D';
-  ctx.font = '600 28px "Noto Sans Devanagari", "Inter", sans-serif';
-  ctx.fillText('॥ गणपती बाप्पा मोरया ॥', width / 2, 125);
+  ctx.font = 'bold 26px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+  ctx.fillText('॥ श्री गणेशाय नमः ॥   •   ॥ गणपती बाप्पा मोरया ॥', width / 2, 128);
 
-  ctx.fillStyle = '#FFF8ED';
-  ctx.font = '700 44px "Tiro Devanagari Marathi", "Noto Sans Devanagari", serif';
-  ctx.fillText(pass.eventTitleMr, width / 2, 200);
+  ctx.fillStyle = '#FFF5DF';
+  ctx.font = 'bold 46px "Cormorant Garamond", "Noto Serif Devanagari", serif';
+  ctx.fillText(lang === 'mr' ? pass.eventTitleMr : pass.eventTitleEn, width / 2, 208);
 
-  ctx.fillStyle = '#F6EBDA';
-  ctx.font = '600 26px "Cormorant Garamond", "Inter", serif';
-  ctx.fillText(pass.eventTitleEn, width / 2, 255);
+  ctx.fillStyle = '#D4AF37';
+  ctx.font = '600 28px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+  ctx.fillText(lang === 'mr' ? pass.organizerNameMr : pass.organizerNameEn, width / 2, 264);
 
-  ctx.fillStyle = '#C9A24D';
-  ctx.font = '600 24px "Noto Sans Devanagari", "Inter", sans-serif';
-  const orgHeader = `${pass.organizerNameMr}  •  ${pass.organizerNameEn}`;
-  ctx.fillText(orgHeader, width / 2, 328);
+  const editionNum = pass.editionNumber ?? 21;
+  const editionBadgeText =
+    lang === 'mr'
+      ? `२१ वे पर्व (${pass.editionLabelMr}) • अधिकृत डिजिटल पास`
+      : `Edition ${editionNum} (${pass.editionLabelEn}) • Official Digital Pass`;
 
-  // Pass title badge
-  drawRoundedRect(ctx, width / 2 - 260, 445, 520, 68, 6);
-  ctx.fillStyle = '#F6EBDA';
+  drawRoundedRect(ctx, width / 2 - 280, 296, 560, 48, 24);
+  ctx.fillStyle = '#650E1B';
   ctx.fill();
-  ctx.strokeStyle = '#C9A24D';
+  ctx.strokeStyle = '#D4AF37';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#650E1B';
-  ctx.font = '700 30px "Noto Sans Devanagari", "Inter", sans-serif';
-  const badgeText =
-    lang === 'mr'
-      ? `अधिकृत डिजिटल पदयात्रा पास (${pass.editionLabelMr})`
-      : `OFFICIAL DIGITAL PADAYATRA PASS (${pass.editionLabelEn})`;
-  ctx.fillText(badgeText, width / 2, 489);
+  ctx.fillStyle = '#FFF5DF';
+  ctx.font = 'bold 22px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+  ctx.fillText(editionBadgeText, width / 2, 328);
 
-  // QR Code card
-  const qrDataUrl = await generateQrDataUrl(pass.qrPayload);
-  const qrImage = await loadImage(qrDataUrl);
-
-  const qrBoxSize = 460;
-  const qrX = (width - qrBoxSize) / 2;
-  const qrY = 560;
-
+  // QR Code Presentation Box
+  const qrSize = 470;
+  const qrX = (width - qrSize) / 2;
+  const qrY = 438;
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(qrX, qrY, qrBoxSize, qrBoxSize);
-  ctx.strokeStyle = '#C9A24D';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(qrX, qrY, qrBoxSize, qrBoxSize);
+  ctx.fillRect(qrX - 24, qrY - 24, qrSize + 48, qrSize + 48);
+  ctx.strokeStyle = '#D4AF37';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(qrX - 24, qrY - 24, qrSize + 48, qrSize + 48);
 
-  ctx.drawImage(qrImage, qrX + 20, qrY + 20, qrBoxSize - 40, qrBoxSize - 40);
+  const qrDataUrl = await generateQrDataUrl(pass.qrPayload);
+  const qrImg = await loadImage(qrDataUrl);
+  ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
-  // Verification caption under QR
-  ctx.fillStyle = '#5C463B';
-  ctx.font = '500 22px "Noto Sans Devanagari", "Inter", sans-serif';
+  ctx.fillStyle = '#650E1B';
+  ctx.font = '500 20px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
   ctx.fillText(
-    'प्रवेश व वितरण पडताळणीसाठी हा QR कोड स्कॅन करा  |  Scan QR for Entry Verification',
+    lang === 'mr'
+      ? 'QR कोडमध्ये कोणतीही वैयक्तिक माहिती नसून केवळ सुरक्षित पडताळणी टोकन आहे.'
+      : 'QR contains an opaque verification token only — never personal data.',
     width / 2,
-    qrY + qrBoxSize + 44
+    qrY + qrSize + 66
   );
 
-  // Participant details ledger box
+  // Participant Credential Box
   const boxX = 110;
-  const boxY = 1110;
+  const boxY = 1030;
   const boxW = width - 220;
-  const boxH = 400;
+  const boxH = 520;
+  drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 12);
+  ctx.fillStyle = '#FAF0D7';
+  ctx.fill();
+  ctx.strokeStyle = '#D4AF37';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
 
-  ctx.fillStyle = '#F6EBDA';
-  ctx.fillRect(boxX, boxY, boxW, boxH);
-  ctx.strokeStyle = '#C9A24D';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  const formattedDate =
+    pass.dateConfirmed && pass.eventDate
+      ? new Intl.DateTimeFormat(lang === 'mr' ? 'mr-IN' : 'en-IN', {
+          dateStyle: 'full',
+          timeStyle: 'short',
+          timeZone: 'Asia/Kolkata',
+        }).format(new Date(pass.eventDate))
+      : lang === 'mr'
+        ? 'अधिकृत तारीख लवकरच जाहीर होईल'
+        : 'Official date to be announced soon';
 
-  // Left-aligned labels & values inside ledger box
-  const rows: Array<{ label: string; value: string; highlight?: boolean }> = [
+  const rows: Array<{ label: string; value: string; mono?: boolean }> = [
     {
-      label: 'भक्ताचे नाव / Participant Name',
+      label: lang === 'mr' ? 'भक्ताचे नाव' : 'Participant Name',
       value: pass.participantName,
     },
     {
-      label: 'नोंदणी क्रमांक / Registration ID',
+      label: lang === 'mr' ? 'नोंदणी क्रमांक' : 'Registration ID',
       value: pass.registrationCode,
-      highlight: true,
+      mono: true,
     },
     {
-      label: 'पदयात्रा तारीख / Event Date',
-      value:
-        pass.dateConfirmed && pass.eventDate
-          ? new Intl.DateTimeFormat(lang === 'mr' ? 'mr-IN' : 'en-IN', {
-              dateStyle: 'full',
-            }).format(new Date(pass.eventDate))
-          : 'अधिकृत तारीख लवकरच जाहीर होईल / Date To Be Announced',
+      label: lang === 'mr' ? 'पदयात्रा दिनांक' : 'Padayatra Date',
+      value: formattedDate,
     },
     {
-      label: 'स्थिती / Registration Status',
+      label: lang === 'mr' ? 'मार्ग' : 'Sacred Route',
       value:
-        pass.status === 'confirmed'
-          ? 'निश्चित (Confirmed)'
-          : pass.status === 'pending'
-          ? 'प्रलंबित (Pending)'
-          : 'रद्द (Cancelled)',
+        lang === 'mr'
+          ? 'श्री सिद्धिविनायक मंदिर, ऐरोली → प्रभादेवी, दादर'
+          : 'Shri Siddhivinayak Mandir, Airoli → Prabhadevi, Dadar',
     },
   ];
 
-  rows.forEach((row, index) => {
-    const rowY = boxY + 64 + index * 92;
-    if (index > 0) {
-      ctx.strokeStyle = 'rgba(201, 162, 77, 0.45)';
-      ctx.lineWidth = 1;
+  ctx.textAlign = 'left';
+  rows.forEach((row, idx) => {
+    const rowY = boxY + 56 + idx * 116;
+    if (idx > 0) {
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(boxX + 36, rowY - 38);
-      ctx.lineTo(boxX + boxW - 36, rowY - 38);
+      ctx.moveTo(boxX + 36, rowY - 36);
+      ctx.lineTo(boxX + boxW - 36, rowY - 36);
       ctx.stroke();
     }
+    ctx.fillStyle = '#9E3E00';
+    ctx.font = 'bold 20px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(row.label, boxX + 42, rowY);
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#5C463B';
-    ctx.font = '600 20px "Noto Sans Devanagari", "Inter", sans-serif';
-    ctx.fillText(row.label, boxX + 42, rowY - 4);
-
-    ctx.fillStyle = row.highlight ? '#E87524' : '#302018';
-    ctx.font = row.highlight
-      ? '700 32px "Inter", "Noto Sans Devanagari", monospace'
-      : '700 28px "Noto Sans Devanagari", "Inter", sans-serif';
-    ctx.fillText(row.value, boxX + 42, rowY + 34);
+    ctx.fillStyle = row.mono ? '#450609' : '#160B07';
+    ctx.font = row.mono
+      ? 'bold 34px "Courier New", monospace'
+      : 'bold 30px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(row.value, boxX + 42, rowY + 42);
   });
 
-  // Footer note
+  // Footer benediction
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#5C463B';
-  ctx.font = '500 20px "Noto Sans Devanagari", "Inter", sans-serif';
-  const footerNote =
-    (lang === 'mr' ? pass.footerNoteMr : pass.footerNoteEn) ||
-    'हा पास वैयक्तिक आहे. कृपया पदयात्रेच्या दिवशी मोबाइलवर किंवा प्रिंट स्वरूपात सोबत ठेवा.';
-  ctx.fillText(footerNote, width / 2, 1590);
-
-  ctx.fillStyle = '#650E1B';
-  ctx.font = '700 24px "Tiro Devanagari Marathi", "Noto Sans Devanagari", serif';
+  ctx.fillStyle = '#450609';
+  ctx.font = '600 22px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
   ctx.fillText(
-    `${pass.organizerNameMr} — ${pass.organizerNameEn}`,
+    lang === 'mr'
+      ? 'श्रद्धा • भक्ती • सेवा • संकल्प  |  अपना फाउंडेशन, ऐरोली'
+      : 'Faith • Devotion • Service • Commitment  |  Apna Foundation, Airoli',
     width / 2,
-    1660
+    height - 96
   );
 
   return canvas;
@@ -224,23 +229,13 @@ export async function downloadDigitalPassPdf(
   pass: PassForPdf,
   lang: SupportedLanguage
 ): Promise<void> {
-  const [{ jsPDF }, canvas] = await Promise.all([
-    import('jspdf'),
-    renderPassCanvas(pass, lang),
-  ]);
-  const imgData = canvas.toDataURL('image/png', 1.0);
-
+  const canvas = await renderPassCanvas(pass, lang);
+  const imgData = canvas.toDataURL('image/jpeg', 0.94);
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a5',
   });
-
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-  pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-  pdf.save(`${pass.registrationCode}-Padayatra-Pass.pdf`);
+  pdf.addImage(imgData, 'JPEG', 0, 0, 148, 210);
+  pdf.save(`Padayatra-Pass-${pass.registrationCode}.pdf`);
 }
-
-// Re-export type compatibility helper
-export type { DigitalPassPayload };

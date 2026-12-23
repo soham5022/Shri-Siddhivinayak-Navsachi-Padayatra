@@ -13,9 +13,12 @@ export const eventConfig: PadayatraEventConfig = {
     mr: '२०२७',
   },
 
-  // Set to true and populate `confirmedDate` only once officially announced.
+  // Treated as provisional poster data until an authorized Admin approves/confirms the date.
   eventDateConfirmed: false,
-  confirmedDate: null,
+  confirmedDate: {
+    mr: 'शनिवार, १३ नोव्हेंबर २०२७ • सायं. ६:०० वा. पासून',
+    en: 'Saturday, 13 November 2027 • 6:00 PM IST onwards',
+  },
 
   // Controls the registration CTA state across Hero, Navbar, and Registration Preview.
   registrationStatus: 'coming_soon',
@@ -23,11 +26,39 @@ export const eventConfig: PadayatraEventConfig = {
   registrationMode: 'individual',
   digitalPassEnabledAfterRegistration: true,
 
-  // Schedule remains unannounced until officially confirmed.
+  // Schedule remains unapproved publicly until administrator sets schedule_confirmed = true.
   scheduleConfirmed: false,
-  scheduleItems: [],
+  scheduleItems: [
+    {
+      id: 'ganesh-pooja',
+      timeLabel: { mr: 'चरण १', en: 'Programme I' },
+      title: { mr: 'श्री गणेश पूजन', en: 'Ganesh Pooja' },
+      description: {
+        mr: 'संध्याकाळी ६:०० वा. पासून प्रारंभिक विधीवत पूजन व प्रार्थना.',
+        en: 'Sacred Ganesh Pooja ceremonies from 6:00 PM IST onwards.',
+      },
+    },
+    {
+      id: 'prasad',
+      timeLabel: { mr: 'चरण २', en: 'Programme II' },
+      title: { mr: 'प्रसाद', en: 'Prasad' },
+      description: {
+        mr: 'सर्व भाविकांसाठी पवित्र प्रसाद वितरण.',
+        en: 'Sacred Prasad distribution for assembled devotees.',
+      },
+    },
+    {
+      id: 'padayatra-arambh',
+      timeLabel: { mr: 'चरण ३', en: 'Programme III' },
+      title: { mr: 'पदयात्रा आरंभ', en: 'Padayatra Arambh' },
+      description: {
+        mr: 'श्री सिद्धिविनायक मंदिर, प्रभादेवी, दादरकडे पवित्र पायी प्रस्थान.',
+        en: 'Sacred barefoot devotional walk towards Shri Siddhivinayak Mandir, Prabhadevi, Dadar.',
+      },
+    },
+  ],
 
-  // Reference route from the previous padayatra; no invented stops or distances.
+  // Reference route from the previous padayatra; schematic until official route is confirmed.
   route: {
     isReferenceOnly: true,
     upcomingRouteConfirmed: false,
@@ -62,7 +93,7 @@ export const eventConfig: PadayatraEventConfig = {
     intermediateStops: [],
   },
 
-  // Previous year's committee members are intentionally omitted until 2027 organizers are confirmed.
+  // Organizer founder identity is supplied; additional committee members remain hidden until confirmed.
   committeeConfirmed: false,
   committeeMembers: [],
 
@@ -74,15 +105,15 @@ export const eventConfig: PadayatraEventConfig = {
 
   contact: {
     organizationName: {
-      mr: 'अपना फाउंडेशन, ऐरोली',
-      en: 'Apna Foundation, Airoli',
+      mr: 'अपना फाउंडेशन, ऐरोली आयोजित (रजि.)',
+      en: 'Apna Foundation, Airoli (Registered)',
     },
     location: {
       mr: 'ऐरोली, नवी मुंबई, महाराष्ट्र',
       en: 'Airoli, Navi Mumbai, Maharashtra',
     },
     email: null,
-    phone: null,
+    phone: '+91 8433716465',
     whatsappChannelUrl: null,
     officeAddress: null,
   },

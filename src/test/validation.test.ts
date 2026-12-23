@@ -154,4 +154,49 @@ describe('Registration Validation & Privacy Rules', () => {
 
     expect(Object.keys(errors)).toHaveLength(0);
   });
+
+  it('requires guardian details and explicit consent when participant age is under 18', () => {
+    const formWithAge = [
+      ...SAMPLE_FIELDS.slice(0, 2),
+      {
+        ...SAMPLE_FIELDS[0],
+        id: 'f-age',
+        field_key: 'age',
+        field_type: 'number' as const,
+        label_mr: 'वय',
+        label_en: 'Age',
+        validation_rules: { min: 1, max: 110 },
+      },
+    ];
+
+    const missingGuardianErrors = validateRegistrationFormClient(
+      formWithAge,
+      {
+        full_name: 'अथर्व देशमुख',
+        mobile_number: '9876543210',
+        age: '14',
+      },
+      '4825',
+      true,
+      { guardianName: '', guardianMobile: '123', guardianConsent: false }
+    );
+
+    expect(missingGuardianErrors.guardian_name).toBe('GUARDIAN_NAME_REQUIRED');
+    expect(missingGuardianErrors.guardian_mobile).toBe('GUARDIAN_MOBILE_INVALID');
+    expect(missingGuardianErrors.guardian_consent).toBe('GUARDIAN_CONSENT_REQUIRED');
+
+    const validMinorErrors = validateRegistrationFormClient(
+      formWithAge,
+      {
+        full_name: 'अथर्व देशमुख',
+        mobile_number: '9876543210',
+        age: '14',
+      },
+      '4825',
+      true,
+      { guardianName: 'राजेश देशमुख', guardianMobile: '9820112233', guardianConsent: true }
+    );
+
+    expect(Object.keys(validMinorErrors)).toHaveLength(0);
+  });
 });

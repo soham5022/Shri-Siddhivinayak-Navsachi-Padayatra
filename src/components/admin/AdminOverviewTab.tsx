@@ -31,8 +31,14 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   const localityCounts = new Map<string, number>();
   for (const p of participants) {
     if (p.status === 'cancelled') continue;
-    const age = p.age_group || unspecified;
-    ageCounts.set(age, (ageCounts.get(age) ?? 0) + 1);
+    let ageLabel = p.age_group || unspecified;
+    if (p.age != null && Number.isFinite(p.age)) {
+      if (p.age < 18) ageLabel = 'Under 18 (<18)';
+      else if (p.age <= 35) ageLabel = '18-35';
+      else if (p.age <= 55) ageLabel = '36-55';
+      else ageLabel = '56+';
+    }
+    ageCounts.set(ageLabel, (ageCounts.get(ageLabel) ?? 0) + 1);
     const loc = p.locality?.trim() || unspecified;
     localityCounts.set(loc, (localityCounts.get(loc) ?? 0) + 1);
   }

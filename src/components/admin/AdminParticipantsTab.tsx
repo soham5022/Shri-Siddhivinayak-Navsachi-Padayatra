@@ -322,6 +322,31 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                 <dd className="font-mono">{selectedParticipant.mobile_number}</dd>
               </div>
               <div className="py-2 flex justify-between">
+                <dt className="text-stone-500">{t('admin.participants.ageLabel')}</dt>
+                <dd>{selectedParticipant.age ?? selectedParticipant.age_group ?? '—'}</dd>
+              </div>
+              <div className="py-2 flex justify-between">
+                <dt className="text-stone-500">{t('admin.participants.genderLabel')}</dt>
+                <dd>{selectedParticipant.gender || '—'}</dd>
+              </div>
+              <div className="py-2 flex justify-between gap-4">
+                <dt className="text-stone-500 shrink-0">{t('admin.participants.addressLabel')}</dt>
+                <dd className="text-right">
+                  {selectedParticipant.address || selectedParticipant.locality || '—'}
+                </dd>
+              </div>
+              {selectedParticipant.is_minor && (
+                <div className="py-2 space-y-1 bg-amber-50/70 px-2">
+                  <dt className="text-xs font-semibold text-amber-900">
+                    {t('admin.participants.guardianDetails')}
+                  </dt>
+                  <dd className="text-xs text-stone-800">
+                    {selectedParticipant.guardian_name || '—'} •{' '}
+                    <span className="font-mono">{selectedParticipant.guardian_mobile || '—'}</span>
+                  </dd>
+                </div>
+              )}
+              <div className="py-2 flex justify-between">
                 <dt className="text-stone-500">{t('admin.staff.email')}</dt>
                 <dd>{selectedParticipant.email || '—'}</dd>
               </div>

@@ -20,7 +20,12 @@ export const EventProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshEvent = useCallback(async () => {
     setLoading(true);
     try {
-      const next = await fetchActivePublicEvent();
+      const next = await Promise.race([
+        fetchActivePublicEvent(),
+        new Promise<PublicEventBundle>((resolve) => {
+          window.setTimeout(() => resolve(buildFallbackBundle()), 6000);
+        }),
+      ]);
       setBundle(next);
     } finally {
       setLoading(false);

@@ -1,25 +1,29 @@
-# Pending Official Event Details (Missing Information Policy)
+# Pending Official Event Details & Assets (Provisional Gating Policy)
 
-Per project policy, **no dates, schedules, routes, committee names, phone numbers, email addresses, guidelines, FAQs, or statistics have been fabricated**. The platform keeps `padayatra-2027` safely gated (`registration_status = 'coming_soon'`, `date_confirmed = false`) and hides unconfirmed sections automatically until configured in `/admin`.
+Details from the supplied 21st Edition sample poster and previous Google Form have been pre-populated in `padayatra-2027` strictly as **provisional configuration** (`events`, `event_settings`, `registration_fields`, `event_schedule`, `route_stops`). Nothing provisional is displayed as confirmed or open to the public until approved by an authorized Administrator in `/admin`.
 
-## Required Before Opening Public Registration (Essential Readiness Gates)
+## Required Approvals Before Opening Public Registration
 
-| Item | Current Status | Where Organizer Configures It |
+| Item | Current Status | Where Organizer Approves / Configures It |
 | --- | --- | --- |
-| **Official Event Date & Start Time** | Pending (`date_confirmed = false`, `event_date = NULL`) | `/admin` -> **Event & Contact Info** (`Official Event Date Confirmed` + date/time picker) |
-| **Official Confirmed Route & Stops** | Reference start/destination endpoints only (`route_confirmed = false`) | `/admin` -> **Route & Schedule** (verify/update start, halts, destination & check `Official Route Confirmed`) |
-| **Official Helpline Phone & Email** | Pending (`contact_phone = NULL`, `contact_email = NULL`) | `/admin` -> **Event & Contact Info** (at least one of Helpline Phone or Email + Office Address / WhatsApp channel) |
-| **Bilingual Privacy Notice Confirmation** | Seeded default text present | `/admin` -> **Event & Contact Info** -> review & save final Marathi/English Privacy Notice |
+| **Event Date & Start Time Approval** | Provisional date seeded (`Saturday, 13 November 2027, 6:00 PM IST`, `date_confirmed = false`) — countdown & public date remain hidden | `/admin` → **Event & Contact Info** (verify date/time in `Asia/Kolkata` and check `Official Event Date Confirmed`) |
+| **Official Route Approval** | Endpoints seeded (`Sector 5, Airoli` → `Prabhadevi, Dadar`); `route_confirmed = false`, stops/distances hidden | `/admin` → **Route & Schedule** (add approved stops if needed and check `Official Route Confirmed`) |
+| **Programme Schedule Approval** | Outline seeded (`Ganesh Pooja`, `Prasad`, `Padayatra Arambh`, zero individual clock times); `schedule_confirmed = false` | `/admin` → **Route & Schedule** (review sequence / assign times if applicable and check `Schedule Confirmed`) |
+| **Primary Contact, Helpline & Email** | Primary supplied number seeded (`+91 8433716465`); secondary `+91 8976571622` kept **unpublished**; WhatsApp unconfirmed | `/admin` → **Event & Contact Info** (confirm WhatsApp support or secondary helpline, add official email if desired) |
+| **Privacy Notice & Registration Form Review** | Seeded with the 5 Google Form fields (`full_name`, `gender` [Male/Female], `age`, `mobile_number`, `address`) + minor guardian workflow | `/admin` → **Registration Fields** (adjust gender options, address granularity, or required toggles) |
+| **Production Super Admin & Volunteer Accounts** | Zero auth users provisioned (`0` staff accounts) | Follow [DATABASE_SETUP.md](DATABASE_SETUP.md) to bootstrap `super_admin`, then create volunteers in `/admin` → **Volunteers & Staff** |
+| **Registration & QR Dry-Run Sign-Off** | Pending (`registration_tested_at = NULL`, `qr_verification_tested_at = NULL`) | `/admin` → **Event Readiness** → complete team test and click **Mark Test Verified** |
 
-## Recommended Content Before Public Launch
+## Pending Authentic Photography & Branding Assets
 
-| Item | Current Status | Where Organizer Configures It |
+All asset slots are centralized in [src/config/assets.ts](src/config/assets.ts) and editable directly via `/admin` → **Committee & Photography** without code changes:
+
+| Asset Slot | Current Status | Notes |
 | --- | --- | --- |
-| **Programme Schedule Timings** | Empty (`schedule_confirmed = false`) | `/admin` -> **Route & Schedule** |
-| **Devotee Guidelines** | Empty | `/admin` -> **Guidelines & FAQs** |
-| **FAQs** | Empty | `/admin` -> **Guidelines & FAQs** |
-| **Organizing Committee Roster** | Foundation info present (`Apna Foundation, Airoli`), individual names pending (`committee_confirmed = false`) | `/admin` -> **Committee & Gallery** |
-| **Authentic Padayatra Gallery Photos** | Hidden (`0` photos; only real photographs allowed) | `/admin` -> **Committee & Gallery** (upload JPG/PNG/WebP <= 5 MB) |
-| **Official Announcements** | Empty (section hides automatically when none active) | `/admin` -> **Announcements** |
-| **Production Super Admin & Volunteer Accounts** | None provisioned yet (`0` auth users) | Initial SQL bootstrap in [DATABASE_SETUP.md](DATABASE_SETUP.md), then `/admin` -> **Volunteers & Staff** |
-| **Official Registration Test & QR Drill Sign-off** | Pending (`registration_tested_at = NULL`, `qr_verification_tested_at = NULL`) | `/admin` -> **Event Readiness** (click **Mark Test Verified** after team dry-run) |
+| **Official 21st Edition Invitation Poster** | `poster_published = false` (displays "Coming Soon" publicly) | Upload final approved poster image and enable **Approve & Publish Official Invitation Poster Publicly** |
+| **Founder Portrait (`Shri Anand Kamat`)** | Architectural placeholder frame | Upload authentic portrait in **Centralized Photography Slots** |
+| **Starting Temple Photo (`Sector 5, Airoli`)** | Architectural lotus frame | Upload authentic temple photo in **Centralized Photography Slots** |
+| **Destination Temple Photo (`Prabhadevi, Dadar`)** | Architectural lotus frame | Upload authentic temple photo in **Centralized Photography Slots** |
+| **Apna Foundation Official Logo** | Ornamental Kalash/Crest fallback | Upload official foundation logo in **Centralized Photography Slots** |
+| **Year-Wise Gallery Photographs** | `0` gallery rows (section stays hidden) | Upload authentic Padayatra photos with year tags (`edition_year_label`) |
+| **Organizing Committee Roster** | Pending verified names (`committee_confirmed = false`) | Add verified members in `/admin` → **Committee & Photography** |

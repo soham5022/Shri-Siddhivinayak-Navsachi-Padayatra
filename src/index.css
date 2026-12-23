@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-saffron: #E87524;
-  --color-saffron-deep: #C95B10;
+  --color-royal-maroon: #450609;
   --color-maroon: #650E1B;
-  --color-maroon-deep: #440710;
-  --color-gold: #C9A24D;
-  --color-gold-muted: #9E7C33;
-  --color-ivory: #FFF8ED;
-  --color-ivory-warm: #F6EBDA;
-  --color-brown: #302018;
-  --color-brown-muted: #5C463B;
+  --color-maroon-deep: #450609;
+  --color-gold: #D4AF37;
+  --color-gold-muted: #A68425;
+  --color-saffron: #F58220;
+  --color-saffron-deep: #B54D06;
+  --color-ivory: #FFF5DF;
+  --color-ivory-warm: #F6E4BE;
+  --color-brown: #160B07;
+  --color-brown-muted: #4D352B;
 
   --font-marathi-heading: "Tiro Devanagari Marathi", "Noto Sans Devanagari", serif;
   --font-marathi-body: "Noto Sans Devanagari", system-ui, sans-serif;
@@ -21,8 +22,8 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #FFF8ED;
-    color: #302018;
+    background-color: #FFF5DF;
+    color: #160B07;
     overflow-x: clip;
   }
 
@@ -30,10 +31,16 @@
     html {
       scroll-behavior: auto;
     }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 
   body {
     overflow-x: clip;
+    background-color: #FFF5DF;
+    color: #160B07;
     font-feature-settings: "kern" 1, "liga" 1;
   }
 
@@ -60,19 +67,33 @@
     letter-spacing: -0.01em;
   }
 
-  /* Ensure Devanagari matras and velantis never clip inside heading blocks */
   .devanagari-safe {
     padding-top: 0.08em;
     padding-bottom: 0.08em;
   }
 }
 
-/* Subtle handmade textile / temple stone grain overlay */
+/* Royal temple stone & warm parchment surface */
 .temple-paper-surface {
-  background-color: #FFF8ED;
+  background-color: #FFF5DF;
   background-image:
-    radial-gradient(circle at 18% 12%, rgba(201, 162, 77, 0.07) 0%, transparent 45%),
-    radial-gradient(circle at 84% 88%, rgba(232, 117, 36, 0.05) 0%, transparent 48%);
+    radial-gradient(circle at 16% 10%, rgba(212, 175, 55, 0.11) 0%, transparent 45%),
+    radial-gradient(circle at 86% 88%, rgba(245, 130, 32, 0.07) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(255, 245, 223, 0.96) 0%, rgba(246, 228, 190, 0.45) 100%);
+}
+
+/* Double-gold traditional manuscript frame helper */
+.temple-ornamental-frame {
+  position: relative;
+  border: 1px solid rgba(212, 175, 55, 0.68);
+}
+
+.temple-ornamental-frame::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  pointer-events: none;
 }
 
 /* Architectural fine hairline ornament */
@@ -81,16 +102,44 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(201, 162, 77, 0.55) 20%,
-    rgba(201, 162, 77, 0.85) 50%,
-    rgba(201, 162, 77, 0.55) 80%,
+    rgba(212, 175, 55, 0.55) 20%,
+    rgba(212, 175, 55, 0.92) 50%,
+    rgba(212, 175, 55, 0.55) 80%,
     transparent 100%
   );
 }
 
+@keyframes sacred-dash-flow {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-sacred-path {
+  animation: sacred-dash-flow 3.2s linear infinite;
+}
+
+@keyframes subtle-diya-drift {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-10px) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+.animate-diya-particle {
+  animation: subtle-diya-drift 6.5s ease-in-out infinite;
+}
+
 /* Custom focus outline for accessibility */
 :focus-visible {
-  outline: 2px solid #E87524;
+  outline: 2px solid #F58220;
   outline-offset: 3px;
 }
 
@@ -112,7 +161,7 @@
 
   .print-pass-container {
     box-shadow: none !important;
-    border: 2px solid #650E1B !important;
+    border: 2px solid #450609 !important;
     page-break-inside: avoid;
     margin: 0 auto !important;
     max-width: 100% !important;

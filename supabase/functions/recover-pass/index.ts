@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     const requestedEventId = typeof body?.eventId === 'string' ? body.eventId.trim() : '';
     const eventQuery = adminClient
       .from('events')
-      .select('id, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, is_published')
+      .select('id, edition_number, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, is_published')
       .eq('is_published', true);
 
     const { data: eventRow } = requestedEventId
@@ -158,14 +158,15 @@ Deno.serve(async (req: Request) => {
         passStatus: passRow.pass_status,
         issuedAt: nowIso,
         eventId: eventRow.id,
+        editionNumber: eventRow.edition_number ?? 21,
         eventTitleMr: eventRow.title_mr,
         eventTitleEn: eventRow.title_en,
         editionLabelMr: eventRow.edition_label_mr,
         editionLabelEn: eventRow.edition_label_en,
         eventDate: eventRow.event_date,
         dateConfirmed: eventRow.date_confirmed,
-        organizerNameMr: settingsRow?.organizer_name_mr ?? 'अपना फाउंडेशन, ऐरोली',
-        organizerNameEn: settingsRow?.organizer_name_en ?? 'Apna Foundation, Airoli',
+        organizerNameMr: settingsRow?.organizer_name_mr ?? 'अपना फाउंडेशन, ऐरोली आयोजित (रजि.)',
+        organizerNameEn: settingsRow?.organizer_name_en ?? 'Apna Foundation, Airoli (Registered)',
         footerNoteMr: settingsRow?.pass_footer_note_mr ?? null,
         footerNoteEn: settingsRow?.pass_footer_note_en ?? null,
       },

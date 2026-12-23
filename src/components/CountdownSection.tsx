@@ -1,100 +1,121 @@
 import React, { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CalendarCheck2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
-import type { SupportedLanguage } from '../types/padayatra';
+import { SacredDivider } from './SacredMotifs';
 
 interface TimeLeft {
   days: number;
   hours: number;
   minutes: number;
   seconds: number;
-  expired: boolean;
+  phase: 'upcoming' | 'event_day' | 'completed';
 }
+
+const EVENT_DAY_WINDOW_MS = 18 * 60 * 60 * 1000;
 
 function computeTimeLeft(targetIso: string): TimeLeft {
   const diff = new Date(targetIso).getTime() - Date.now();
-  if (Number.isNaN(diff) || diff <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
+  if (Number.isNaN(diff)) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, phase: 'upcoming' };
   }
-
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
-  return { days, hours, minutes, seconds, expired: false };
+  if (diff <= -EVENT_DAY_WINDOW_MS) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, phase: 'completed' };
+  }
+  if (diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, phase: 'event_day' };
+  }
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / (1000 * 60)) % 60),
+    seconds: Math.floor((diff / 1000) % 60),
+    phase: 'upcoming',
+  };
 }
 
 export const CountdownSection: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
-  const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
-  const { date_confirmed, event_date } = bundle.event;
+  const { event } = bundle;
+  const isMarathi = i18n.language !== 'en';
+  const targetDate = event.date_confirmed && event.event_date ? event.event_date : null;
 
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() =>
-    date_confirmed && event_date
-      ? computeTimeLeft(event_date)
-      : { days: 0, hours: 0, minutes: 0, seconds: 0, expired: false }
+    targetDate
+      ? computeTimeLeft(targetDate)
+      : { days: 0, hours: 0, minutes: 0, seconds: 0, phase: 'upcoming' }
   );
 
   useEffect(() => {
-    if (!date_confirmed || !event_date) return;
-    setTimeLeft(computeTimeLeft(event_date));
+    if (!targetDate) return;
+    setTimeLeft(computeTimeLeft(targetDate));
     const timer = window.setInterval(() => {
-      setTimeLeft(computeTimeLeft(event_date));
+      setTimeLeft(computeTimeLeft(targetDate));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [date_confirmed, event_date]);
+  }, [targetDate]);
 
-  // Strict Missing Information Policy: never render countdown unless date is officially confirmed.
-  if (!date_confirmed || !event_date) {
+  // Policy: Countdown renders publicly ONLY after event date is explicitly confirmed by admin.
+  if (!event.date_confirmed || !targetDate) {
     return null;
   }
 
-  const formattedDate = new Intl.DateTimeFormat(lang === 'mr' ? 'mr-IN' : 'en-IN', {
+  const formattedConfirmedDate = new Intl.DateTimeFormat(isMarathi ? 'mr-IN' : 'en-IN', {
     dateStyle: 'full',
-  }).format(new Date(event_date));
+    timeStyle: 'short',
+    timeZone: event.timezone || 'Asia/Kolkata',
+  }).format(new Date(targetDate));
 
-  const formatNumber = (n: number) => String(n).padStart(2, '0');
+  const units = [
+    { key: 'days', value: timeLeft.days, label: t('countdown.days') },
+    { key: 'hours', value: timeLeft.hours, label: t('countdown.hours') },
+    { key: 'minutes', value: timeLeft.minutes, label: t('countdown.minutes') },
+    { key: 'seconds', value: timeLeft.seconds, label: t('countdown.seconds') },
+  ];
 
   return (
     <section
-      aria-label={t('countdown.title')}
-      className="bg-[#440710] text-[#FFF8ED] py-8 sm:py-10 border-b border-[#C9A24D]/45"
+      id="countdown"
+      className="border-b border-[#D4AF37]/30 bg-[#450609] py-12 text-[#FFF5DF] sm:py-16"
     >
-      <div className="mx-auto max-w-5xl px-5 sm:px-8 text-center">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-[#C9A24D] mb-2">
-          <CalendarCheck2 className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
+      <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
+        <p className="inline-flex items-center gap-2 border border-[#D4AF37]/50 bg-[#650E1B] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+          <CalendarCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t('countdown.eyebrow')}</span>
-        </div>
-
-        <p className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#FFF8ED] mb-1">
-          {formattedDate}
         </p>
-        <p className="text-xs sm:text-sm text-[#FFF8ED]/75 mb-6">{t('countdown.title')}</p>
 
-        {timeLeft.expired ? (
-          <div className="inline-block border border-[#C9A24D]/60 bg-[#650E1B] px-6 py-3 text-sm sm:text-base font-medium text-[#FFF8ED]">
+        <h2 className="mt-3 font-display devanagari-safe text-2xl font-bold text-[#FFF5DF] sm:text-3xl">
+          {t('countdown.title')}
+        </h2>
+
+        <p className="mt-2 devanagari-safe text-sm text-[#D4AF37]">
+          {t('countdown.confirmedDateLabel')}: {formattedConfirmedDate} ({t('countdown.timezoneLabel')})
+        </p>
+
+        <SacredDivider className="mx-auto my-5 w-32 text-[#D4AF37]" />
+
+        {timeLeft.phase === 'completed' ? (
+          <p className="mx-auto max-w-xl border border-[#D4AF37]/45 bg-[#650E1B]/70 px-6 py-4 font-display devanagari-safe text-lg font-semibold text-[#FFF5DF]">
+            {t('countdown.completedMessage')}
+          </p>
+        ) : timeLeft.phase === 'event_day' ? (
+          <p className="mx-auto max-w-xl border border-[#F58220]/70 bg-[#650E1B]/80 px-6 py-4 font-display devanagari-safe text-lg font-semibold text-[#FFF5DF]">
             {t('countdown.startedMessage')}
-          </div>
+          </p>
         ) : (
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-5 max-w-xl mx-auto">
-            {[
-              { label: t('countdown.days'), value: formatNumber(timeLeft.days) },
-              { label: t('countdown.hours'), value: formatNumber(timeLeft.hours) },
-              { label: t('countdown.minutes'), value: formatNumber(timeLeft.minutes) },
-              { label: t('countdown.seconds'), value: formatNumber(timeLeft.seconds) },
-            ].map((slot) => (
+          <div className="mx-auto grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
+            {units.map((u) => (
               <div
-                key={slot.label}
-                className="border border-[#C9A24D]/55 bg-[#2A090F]/90 py-3 px-2 sm:py-4 sm:px-4"
+                key={u.key}
+                className="border border-[#D4AF37]/50 bg-[#650E1B]/70 px-3 py-5 text-center"
               >
-                <div className="font-display text-2xl sm:text-4xl font-semibold text-[#E87524] tabular-nums">
-                  {slot.value}
-                </div>
-                <div className="text-[11px] sm:text-xs font-medium text-[#FFF8ED]/80 mt-1">
-                  {slot.label}
-                </div>
+                <span className="block font-display text-3xl font-bold tabular-nums text-[#D4AF37] sm:text-4xl">
+                  {String(u.value).padStart(2, '0')}
+                </span>
+                <span className="mt-1.5 block devanagari-safe text-xs font-medium text-[#FFF5DF]/85 sm:text-sm">
+                  {u.label}
+                </span>
               </div>
             ))}
           </div>

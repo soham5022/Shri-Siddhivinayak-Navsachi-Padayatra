@@ -23,6 +23,12 @@ export interface FieldDefinition {
   };
 }
 
+export interface GuardianInput {
+  guardianName?: unknown;
+  guardianMobile?: unknown;
+  guardianConsent?: unknown;
+}
+
 export function normalizeIndianMobile(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   let digits = raw.replace(/[\s\-()]/g, '');
@@ -49,11 +55,19 @@ export interface ValidationFailure {
   code: string;
 }
 
+function ageToBracket(age: number): string {
+  if (age < 18) return 'under_18';
+  if (age <= 35) return '18_35';
+  if (age <= 55) return '36_55';
+  return '56_plus';
+}
+
 export function validateRegistrationSubmission(
   fields: FieldDefinition[],
   values: Record<string, unknown>,
   recoveryPin: unknown,
-  consentAccepted: unknown
+  consentAccepted: unknown,
+  guardian?: GuardianInput
 ): {
   valid: boolean;
   errors: ValidationFailure[];
@@ -62,9 +76,15 @@ export function validateRegistrationSubmission(
     mobileNumber: string;
     email: string | null;
     locality: string | null;
+    age: number | null;
     ageGroup: string | null;
     gender: string | null;
+    address: string | null;
     emergencyContact: string | null;
+    isMinor: boolean;
+    guardianName: string | null;
+    guardianMobile: string | null;
+    guardianConsent: boolean;
   };
   cleanResponses: Array<{ fieldId: string; fieldKey: string; value: string }>;
 } {
@@ -81,8 +101,10 @@ export function validateRegistrationSubmission(
   let mobileNumber = '';
   let email: string | null = null;
   let locality: string | null = null;
+  let age: number | null = null;
   let ageGroup: string | null = null;
   let gender: string | null = null;
+  let address: string | null = null;
   let emergencyContact: string | null = null;
 
   for (const field of fields) {
@@ -145,6 +167,10 @@ export function validateRegistrationSubmission(
         errors.push({ field: field.field_key, code: 'NUMBER_TOO_LARGE' });
         continue;
       }
+      if (field.field_key === 'age') {
+        age = Math.floor(num);
+        ageGroup = ageToBracket(age);
+      }
     }
 
     if (field.field_type === 'select' && Array.isArray(field.options) && field.options.length > 0) {
@@ -184,7 +210,12 @@ export function validateRegistrationSubmission(
     else if (field.field_key === 'locality') locality = strVal;
     else if (field.field_key === 'age_group') ageGroup = strVal;
     else if (field.field_key === 'gender') gender = strVal;
-    else if (field.field_key === 'emergency_contact') emergencyContact = strVal;
+    else if (field.field_key === 'address') {
+      address = strVal;
+      if (!locality) {
+        locality = strVal.split(/[\r\n,]/)[0]?.trim().slice(0, 100) || null;
+      }
+    } else if (field.field_key === 'emergency_contact') emergencyContact = strVal;
 
     cleanResponses.push({
       fieldId: field.id,
@@ -204,6 +235,28 @@ export function validateRegistrationSubmission(
     }
   }
 
+  const isMinor = age !== null && age < 18;
+  let guardianName: string | null = null;
+  let guardianMobile: string | null = null;
+  let guardianConsent = false;
+
+  if (isMinor) {
+    guardianName = typeof guardian?.guardianName === 'string' ? guardian.guardianName.trim() : '';
+    const normGuardianMob = normalizeIndianMobile(guardian?.guardianMobile);
+    guardianMobile = normGuardianMob || null;
+    guardianConsent = guardian?.guardianConsent === true;
+
+    if (!guardianName || guardianName.length < 2) {
+      errors.push({ field: 'guardian_name', code: 'GUARDIAN_NAME_REQUIRED' });
+    }
+    if (!isValidIndianMobile(normGuardianMob)) {
+      errors.push({ field: 'guardian_mobile', code: 'GUARDIAN_MOBILE_INVALID' });
+    }
+    if (!guardianConsent) {
+      errors.push({ field: 'guardian_consent', code: 'GUARDIAN_CONSENT_REQUIRED' });
+    }
+  }
+
   if (!isValidRecoveryPin(recoveryPin)) {
     errors.push({ field: 'recovery_pin', code: 'INVALID_PIN' });
   }
@@ -220,9 +273,15 @@ export function validateRegistrationSubmission(
       mobileNumber,
       email,
       locality,
+      age,
       ageGroup,
       gender,
+      address,
       emergencyContact,
+      isMinor,
+      guardianName,
+      guardianMobile,
+      guardianConsent,
     },
     cleanResponses,
   };

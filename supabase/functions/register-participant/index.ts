@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
     const requestedEventId = typeof body?.eventId === 'string' ? body.eventId.trim() : '';
     const eventQuery = adminClient
       .from('events')
-      .select('id, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, registration_status, is_published, is_archived, pass_code_prefix')
+      .select('id, edition_number, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, registration_status, is_published, is_archived, pass_code_prefix')
       .eq('is_published', true)
       .eq('is_archived', false);
 
@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
     const [{ data: settingsRow }, { data: fieldRows, error: fieldsError }] = await Promise.all([
       adminClient
         .from('event_settings')
-        .select('organizer_name_mr, organizer_name_en, registration_capacity, pass_footer_note_mr, pass_footer_note_en')
+        .select('organizer_name_mr, organizer_name_en, registration_capacity, pass_footer_note_mr, pass_footer_note_en, hero_image_url, foundation_logo_url')
         .eq('event_id', eventRow.id)
         .maybeSingle(),
       adminClient
@@ -113,7 +113,12 @@ Deno.serve(async (req: Request) => {
       fieldRows as FieldDefinition[],
       values,
       body?.recoveryPin,
-      body?.consentAccepted
+      body?.consentAccepted,
+      {
+        guardianName: body?.guardianName,
+        guardianMobile: body?.guardianMobile,
+        guardianConsent: body?.guardianConsent,
+      }
     );
 
     if (!validation.valid) {
@@ -147,9 +152,15 @@ Deno.serve(async (req: Request) => {
         mobile_number: validation.normalizedCore.mobileNumber,
         email: validation.normalizedCore.email,
         locality: validation.normalizedCore.locality,
+        age: validation.normalizedCore.age,
         age_group: validation.normalizedCore.ageGroup,
         gender: validation.normalizedCore.gender,
+        address: validation.normalizedCore.address,
         emergency_contact: validation.normalizedCore.emergencyContact,
+        is_minor: validation.normalizedCore.isMinor,
+        guardian_name: validation.normalizedCore.guardianName,
+        guardian_mobile: validation.normalizedCore.guardianMobile,
+        guardian_consent: validation.normalizedCore.guardianConsent,
         status: 'confirmed',
         consent_accepted: true,
         recovery_pin_hash: hash,
@@ -212,14 +223,15 @@ Deno.serve(async (req: Request) => {
           passStatus: 'active',
           issuedAt: insertedParticipant.created_at,
           eventId: eventRow.id,
+          editionNumber: eventRow.edition_number ?? 21,
           eventTitleMr: eventRow.title_mr,
           eventTitleEn: eventRow.title_en,
           editionLabelMr: eventRow.edition_label_mr,
           editionLabelEn: eventRow.edition_label_en,
           eventDate: eventRow.event_date,
           dateConfirmed: eventRow.date_confirmed,
-          organizerNameMr: settingsRow?.organizer_name_mr ?? 'अपना फाउंडेशन, ऐरोली',
-          organizerNameEn: settingsRow?.organizer_name_en ?? 'Apna Foundation, Airoli',
+          organizerNameMr: settingsRow?.organizer_name_mr ?? 'अपना फाउंडेशन, ऐरोली आयोजित (रजि.)',
+          organizerNameEn: settingsRow?.organizer_name_en ?? 'Apna Foundation, Airoli (Registered)',
           footerNoteMr: settingsRow?.pass_footer_note_mr ?? null,
           footerNoteEn: settingsRow?.pass_footer_note_en ?? null,
         },

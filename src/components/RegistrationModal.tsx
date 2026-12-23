@@ -1,126 +1,99 @@
 import React, { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { X, CalendarClock, Lock } from 'lucide-react';
-import { SacredKalashCrest, TempleDivider } from './SacredMotifs';
+import { X, ShieldCheck, Ticket } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
-import type { SupportedLanguage } from '../types/padayatra';
+import { LotusMedallion, TempleCornerOrnament } from './SacredMotifs';
 
-interface RegistrationModalProps {
-  isOpen: boolean;
+export interface RegistrationModalProps {
+  isOpen?: boolean;
+  open?: boolean;
   onClose: () => void;
 }
 
-export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, onClose }) => {
-  const { t, i18n } = useTranslation();
+export const RegistrationModal: React.FC<RegistrationModalProps> = ({
+  isOpen,
+  open,
+  onClose,
+}) => {
+  const { t } = useTranslation();
   const { bundle } = usePublicEvent();
-  const shouldReduceMotion = useReducedMotion();
-  const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
-  const eventYear = lang === 'mr' ? bundle.event.edition_label_mr : bundle.event.edition_label_en;
-  const isClosed = bundle.event.registration_status === 'closed';
+  const visible = Boolean(isOpen ?? open);
+  const regStatus = bundle.event.registration_status;
 
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
+    if (!visible) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible, onClose]);
 
-  const customNotice =
-    lang === 'mr' ? bundle.settings.registration_notice_mr : bundle.settings.registration_notice_en;
+  if (!visible) return null;
+
+  const isClosed = regStatus === 'closed';
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="registration-modal-title"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#160B07]/75 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="registration-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-md border border-[#D4AF37]/60 bg-[#FFF5DF] p-6 text-center shadow-xl sm:p-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <TempleCornerOrnament className="pointer-events-none absolute top-2 left-2 h-7 w-7 text-[#D4AF37]" />
+        <TempleCornerOrnament className="pointer-events-none absolute bottom-2 right-2 h-7 w-7 rotate-180 text-[#D4AF37]" />
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('common.closeModal')}
+          className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#450609] hover:text-[#9E3E00]"
         >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-            className="fixed inset-0 bg-[#1F0B0E]/75"
-            onClick={onClose}
-            aria-hidden="true"
-          />
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
 
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: 'easeOut' }}
-            className="relative z-10 w-full max-w-lg border border-[#C9A24D]/70 bg-[#FFF8ED] p-6 sm:p-8 shadow-2xl"
-          >
-            <div className="pointer-events-none absolute inset-2 border border-[#C9A24D]/30" aria-hidden="true" />
+        <LotusMedallion className="mx-auto h-14 w-14" />
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t('common.closeModal')}
-              className="absolute right-4 top-4 z-20 inline-flex h-10 w-10 items-center justify-center text-[#5C463B] hover:bg-[#F6EBDA] hover:text-[#650E1B] transition-colors cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
+        <h3
+          id="registration-modal-title"
+          className="mt-4 font-display devanagari-safe text-2xl font-bold text-[#450609]"
+        >
+          {isClosed ? t('registration.closedTitle') : t('registration.modalTitle')}
+        </h3>
 
-            <div className="relative flex flex-col items-center text-center pt-2">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-[#C9A24D]/50 bg-[#F6EBDA]">
-                <SacredKalashCrest className="h-10 w-10" />
-              </div>
+        <p className="mt-3 devanagari-safe text-sm leading-relaxed text-[#160B07]/85">
+          {isClosed ? t('registration.closedBody') : t('registration.modalBody')}
+        </p>
 
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#B44B09] mb-2">
-                {isClosed ? <Lock className="h-3.5 w-3.5" /> : <CalendarClock className="h-3.5 w-3.5" />}
-                {t('hero.badge', { year: eventYear })}
-              </span>
-
-              <h3
-                id="registration-modal-title"
-                className="font-display devanagari-safe text-2xl sm:text-3xl font-semibold text-[#650E1B] mb-3"
-              >
-                {isClosed ? t('registration.closedTitle') : t('registration.modalTitle')}
-              </h3>
-
-              <TempleDivider className="mb-5" />
-
-              <p className="text-sm sm:text-base text-[#302018] leading-relaxed mb-4">
-                {customNotice || (isClosed ? t('registration.closedBody') : t('registration.modalBody'))}
-              </p>
-
-              <p className="w-full border border-[#C9A24D]/40 bg-[#F6EBDA]/80 px-4 py-3 text-xs sm:text-sm font-medium text-[#650E1B] mb-6">
-                {t('registration.modalNote')}
-              </p>
-
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                {isClosed && (
-                  <Link
-                    to="/pass"
-                    onClick={onClose}
-                    className="min-h-[44px] inline-flex items-center px-6 py-2.5 bg-[#E87524] text-[#302018] text-sm font-semibold hover:bg-[#f08437] transition-colors"
-                  >
-                    {t('hero.passCta')}
-                  </Link>
-                )}
-
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="min-h-[44px] px-7 py-2.5 bg-[#650E1B] text-[#FFF8ED] text-sm font-medium tracking-wide border border-[#C9A24D]/60 hover:bg-[#440710] transition-colors cursor-pointer"
-                >
-                  {t('common.closeModal')}
-                </button>
-              </div>
-            </div>
-          </motion.div>
+        <div className="mt-5 flex items-center justify-center gap-2 border border-[#D4AF37]/35 bg-[#FAF0D7] px-3 py-2 text-xs text-[#650E1B]">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+          <span className="devanagari-safe">{t('registration.modalNote')}</span>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div className="mt-6 flex flex-col gap-2.5">
+          <Link
+            to="/pass"
+            onClick={onClose}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#D4AF37] bg-[#450609] px-5 py-2.5 text-sm font-semibold text-[#FFF5DF] hover:bg-[#650E1B]"
+          >
+            <Ticket className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+            <span>{t('hero.passCta')}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[44px] items-center justify-center border border-[#D4AF37]/45 px-5 py-2 text-sm font-semibold text-[#450609] hover:border-[#F58220]"
+          >
+            {t('common.closeModal')}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 };

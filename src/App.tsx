@@ -26,7 +26,7 @@ const AdminDashboardPage = lazy(() =>
 function RouteLoadingFallback() {
   const { t } = useTranslation();
   return (
-    <div className="min-h-screen bg-[#FFF8ED] flex items-center justify-center text-sm text-[#5C463B]">
+    <div className="min-h-screen bg-[#FFF5DF] flex items-center justify-center text-sm text-[#450609]">
       {t('common.loading')}
     </div>
   );

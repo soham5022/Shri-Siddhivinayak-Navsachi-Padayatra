@@ -318,7 +318,7 @@ export async function deleteEditionRow(
 
 export async function uploadEventMedia(
   eventId: string,
-  folder: 'gallery' | 'organizers',
+  folder: 'gallery' | 'organizers' | 'posters' | 'assets',
   file: File
 ): Promise<{ publicUrl: string; storagePath: string }> {
   const client = requireClient();

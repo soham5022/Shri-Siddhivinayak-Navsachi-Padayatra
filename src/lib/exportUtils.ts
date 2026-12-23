@@ -1,24 +1,30 @@
+import writeXlsxFile from 'write-excel-file/browser';
 import type { Row } from 'write-excel-file/browser';
 import type { AdminParticipantRow, RegistrationFieldConfig } from '../types/database';
 
-function escapeCsvCell(value: string): string {
-  const clean = value.replace(/\r?\n/g, ' ');
-  if (clean.includes(',') || clean.includes('"') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
+function sanitizeCsvCell(value: unknown): string {
+  const str = value == null ? '' : String(value);
+  const needsFormulaGuard = /^[=+\-@\t\r]/.test(str);
+  const safe = needsFormulaGuard ? `'${str}` : str;
+  const escaped = safe.replace(/"/g, '""');
+  return `"${escaped}"`;
 }
 
-function buildExportColumns(customFields: RegistrationFieldConfig[]) {
-  const dynamicCols = customFields.filter(
+function buildHeadersAndRows(
+  participants: AdminParticipantRow[],
+  fields: RegistrationFieldConfig[]
+): { headers: string[]; rows: Array<Array<string | number | boolean>> } {
+  const dynamicFields = fields.filter(
     (f) =>
       ![
         'full_name',
         'mobile_number',
         'email',
         'locality',
+        'age',
         'age_group',
         'gender',
+        'address',
         'emergency_contact',
       ].includes(f.field_key)
   );
@@ -27,64 +33,81 @@ function buildExportColumns(customFields: RegistrationFieldConfig[]) {
     'Registration ID',
     'Full Name',
     'Mobile Number',
-    'Email',
-    'Locality',
+    'Age',
     'Age Group',
+    'Gender',
+    'Address',
+    'Locality',
+    'Email',
+    'Is Minor',
+    'Guardian Name',
+    'Guardian Mobile',
+    'Guardian Consent',
     'Emergency Contact',
     'Status',
-    'Checked In',
+    'Pass Status',
     'Checked In At',
-    'Badge Distributed',
-    'Coupon Distributed',
+    'Badge Distributed At',
+    'Coupon Distributed At',
+    'Language',
     'Registered At',
-    ...dynamicCols.map((f) => f.label_en),
+    ...dynamicFields.map((f) => f.label_en || f.field_key),
   ];
 
-  return { headers, dynamicCols };
-}
+  const rows = participants.map((p) => {
+    const respMap = new Map<string, string>();
+    for (const r of p.responses ?? []) {
+      respMap.set(r.field_key, r.response_value);
+    }
 
-function participantToCells(
-  row: AdminParticipantRow,
-  dynamicCols: RegistrationFieldConfig[]
-): string[] {
-  const responseMap = new Map((row.responses ?? []).map((r) => [r.field_key, r.response_value]));
-  return [
-    row.registration_code,
-    row.full_name,
-    row.mobile_number,
-    row.email ?? '',
-    row.locality ?? '',
-    row.age_group ?? '',
-    row.emergency_contact ?? '',
-    row.status,
-    row.checked_in_at ? 'Yes' : 'No',
-    row.checked_in_at ? new Date(row.checked_in_at).toLocaleString() : '',
-    row.badge_distributed_at ? 'Yes' : 'No',
-    row.coupon_distributed_at ? 'Yes' : 'No',
-    new Date(row.created_at).toLocaleString(),
-    ...dynamicCols.map((col) => responseMap.get(col.field_key) ?? ''),
-  ];
+    const baseCols: Array<string | number | boolean> = [
+      p.registration_code,
+      p.full_name,
+      p.mobile_number,
+      p.age ?? respMap.get('age') ?? '',
+      p.age_group ?? '',
+      p.gender ?? respMap.get('gender') ?? '',
+      p.address ?? respMap.get('address') ?? '',
+      p.locality ?? '',
+      p.email ?? '',
+      p.is_minor ? 'Yes' : 'No',
+      p.guardian_name ?? '',
+      p.guardian_mobile ?? '',
+      p.is_minor ? (p.guardian_consent ? 'Yes' : 'No') : '',
+      p.emergency_contact ?? '',
+      p.status,
+      p.pass_status ?? 'active',
+      p.checked_in_at ?? '',
+      p.badge_distributed_at ?? '',
+      p.coupon_distributed_at ?? '',
+      p.language_preference,
+      p.created_at,
+    ];
+
+    const extraCols = dynamicFields.map((f) => respMap.get(f.field_key) ?? '');
+    return [...baseCols, ...extraCols];
+  });
+
+  return { headers, rows };
 }
 
 export function exportParticipantsCsv(
-  rows: AdminParticipantRow[],
-  customFields: RegistrationFieldConfig[],
-  filenamePrefix: string
+  participants: AdminParticipantRow[],
+  fields: RegistrationFieldConfig[],
+  passPrefix: string
 ): void {
-  const { headers, dynamicCols } = buildExportColumns(customFields);
+  const { headers, rows } = buildHeadersAndRows(participants, fields);
   const lines = [
-    headers.map(escapeCsvCell).join(','),
-    ...rows.map((r) => participantToCells(r, dynamicCols).map(escapeCsvCell).join(',')),
+    headers.map(sanitizeCsvCell).join(','),
+    ...rows.map((row) => row.map(sanitizeCsvCell).join(',')),
   ];
-
-  // UTF-8 BOM ensures Excel opens Marathi Devanagari characters properly
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
-    type: 'text/csv;charset=utf-8;',
-  });
+  const csvContent = `\uFEFF${lines.join('\r\n')}`;
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
+  const dateSlug = new Date().toISOString().slice(0, 10);
   link.href = url;
-  link.download = `${filenamePrefix}-participants.csv`;
+  link.download = `${passPrefix}-participants-${dateSlug}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -92,29 +115,23 @@ export function exportParticipantsCsv(
 }
 
 export async function exportParticipantsExcel(
-  rows: AdminParticipantRow[],
-  customFields: RegistrationFieldConfig[],
-  filenamePrefix: string
+  participants: AdminParticipantRow[],
+  fields: RegistrationFieldConfig[],
+  passPrefix: string
 ): Promise<void> {
-  const { headers, dynamicCols } = buildExportColumns(customFields);
+  const { headers, rows } = buildHeadersAndRows(participants, fields);
 
-  const headerRow: Row = headers.map((text) => ({
-    value: text,
-    fontWeight: 'bold' as const,
-    backgroundColor: '#F6EBDA',
-    color: '#650E1B',
-  }));
+  const sheetData: Row[] = [
+    headers.map((h) => ({ value: h, fontWeight: 'bold' as const })),
+    ...rows.map((row) =>
+      row.map((cell) => ({
+        value: cell === null || cell === undefined ? '' : String(cell),
+      }))
+    ),
+  ];
 
-  const dataRows: Row[] = rows.map((row) =>
-    participantToCells(row, dynamicCols).map((val) => ({
-      type: String,
-      value: val,
-    }))
-  );
-
-  const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  await writeXlsxFile([headerRow, ...dataRows], {
+  const dateSlug = new Date().toISOString().slice(0, 10);
+  await writeXlsxFile(sheetData, {
     sheet: 'Participants',
-    columns: headers.map(() => ({ width: 22 })),
-  }).toFile(`${filenamePrefix}-participants.xlsx`);
+  }).toFile(`${passPrefix}-participants-${dateSlug}.xlsx`);
 }

@@ -1,321 +1,225 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, Globe, Ticket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
-import { SacredKalashCrest } from './SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
-import type { SupportedLanguage } from '../types/padayatra';
+import { resolveEventAssets } from '../config/assets';
+import { SacredOmCrest } from './SacredMotifs';
 
-interface NavbarProps {
-  onOpenRegistrationNotice: () => void;
+export interface NavbarProps {
+  onOpenModal?: () => void;
+  onOpenRegisterNotice?: () => void;
+  onOpenRegistrationNotice?: () => void;
 }
 
-const SECTION_NAV_ITEMS = [
-  { key: 'nav.home', hash: 'home' },
-  { key: 'nav.about', hash: 'about' },
-  { key: 'nav.route', hash: 'route' },
-  { key: 'nav.schedule', hash: 'event-info' },
-  { key: 'nav.organizers', hash: 'organizers' },
-  { key: 'nav.contact', hash: 'contact' },
-] as const;
-
-export const Navbar: React.FC<NavbarProps> = ({ onOpenRegistrationNotice }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  onOpenModal,
+  onOpenRegisterNotice,
+  onOpenRegistrationNotice,
+}) => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
-  const navigate = useNavigate();
   const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const isHomePage = location.pathname === '/';
 
-  const currentLang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isMarathi = i18n.language !== 'en';
   const regStatus = bundle.event.registration_status;
+  const assets = resolveEventAssets(bundle.settings);
+  const handleTriggerModal =
+    onOpenRegistrationNotice ?? onOpenRegisterNotice ?? onOpenModal;
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 24);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen]);
-
-  const switchLanguage = (lang: SupportedLanguage) => {
-    if (lang !== currentLang) {
-      void i18n.changeLanguage(lang);
-    }
+  const toggleLanguage = () => {
+    void i18n.changeLanguage(isMarathi ? 'en' : 'mr');
   };
 
-  const scrollToSection = (hash: string) => {
-    setMobileMenuOpen(false);
-    if (location.pathname !== '/') {
-      navigate(`/#${hash}`);
-      window.setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-      }, 80);
-      return;
-    }
-    document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const navItems = [
+    { key: 'home', href: '#home', label: t('nav.home') },
+    { key: 'about', href: '#about', label: t('nav.about') },
+    { key: 'route', href: '#route', label: t('nav.route') },
+    { key: 'schedule', href: '#schedule', label: t('nav.schedule') },
+    {
+      key: 'gallery',
+      href: bundle.gallery.length > 0 ? '#gallery' : '#poster',
+      label: t('nav.gallery'),
+    },
+    { key: 'organizers', href: '#organizers', label: t('nav.organizers') },
+    { key: 'contact', href: '#contact', label: t('nav.contact') },
+  ];
 
-  const handlePrimaryCta = () => {
-    setMobileMenuOpen(false);
-    if (regStatus === 'open') {
-      navigate('/register');
-    } else {
-      onOpenRegistrationNotice();
-    }
-  };
+  const resolveHref = (hashHref: string) => (isHomePage ? hashHref : `/${hashHref}`);
 
-  const ctaLabel =
+  const registrationLabel =
     regStatus === 'open'
       ? t('nav.registrationOpenCta')
       : regStatus === 'closed'
-      ? t('nav.registrationClosedCta')
-      : t('nav.registrationCta');
-
-  const orgName =
-    (currentLang === 'mr'
-      ? bundle.settings.organizer_name_mr
-      : bundle.settings.organizer_name_en) || t('common.organizationName');
+        ? t('nav.registrationClosedCta')
+        : t('nav.register');
 
   return (
     <header
-      className={`no-print sticky top-0 z-40 w-full bg-[#FFF8ED] border-t-[3px] border-t-[#650E1B] border-b border-b-[#C9A24D]/45 transition-shadow duration-200 ${
-        scrolled ? 'shadow-md' : 'shadow-none'
+      className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+        scrolled
+          ? 'border-b border-[#D4AF37]/40 bg-[#450609]/95 shadow-sm backdrop-blur-md'
+          : 'border-b border-[#D4AF37]/20 bg-[#450609]/85 backdrop-blur-sm'
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[74px] items-center justify-between gap-3">
-          {/* Brand Lockup */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+        {/* Brand Identity */}
+        <Link
+          to="/"
+          onClick={() => setMobileOpen(false)}
+          className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+        >
+          {assets.foundationLogo ? (
+            <img
+              src={assets.foundationLogo}
+              alt={t('common.organizationName')}
+              className="h-9 w-9 shrink-0 rounded-full border border-[#D4AF37]/60 object-cover"
+            />
+          ) : (
+            <SacredOmCrest className="h-9 w-9 shrink-0 text-[#D4AF37]" />
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-display devanagari-safe text-sm font-bold text-[#FFF5DF] sm:text-base">
+              {t('common.eventTitle')}
+            </p>
+            <p className="truncate text-[11px] font-medium text-[#D4AF37]">
+              {t('common.organizationName')}
+            </p>
+          </div>
+        </Link>
+
+        {/* Desktop 8-Item Navigation */}
+        <nav aria-label="Primary navigation" className="hidden items-center gap-5 xl:flex">
+          {navItems.map((item) => (
+            <a
+              key={item.key}
+              href={resolveHref(item.href)}
+              className="devanagari-safe whitespace-nowrap text-xs font-medium tracking-wide text-[#FFF5DF]/90 transition-colors hover:text-[#D4AF37] xl:text-sm"
+            >
+              {item.label}
+            </a>
+          ))}
+
+          {regStatus === 'open' ? (
+            <Link
+              to="/register"
+              className="inline-flex min-h-[38px] items-center bg-[#F58220] px-4 py-1.5 text-xs font-bold text-[#160B07] transition-colors hover:bg-[#ff9438]"
+            >
+              {registrationLabel}
+            </Link>
+          ) : (
+            <a
+              href={resolveHref('#registration')}
+              onClick={(e) => {
+                if (isHomePage && handleTriggerModal) {
+                  e.preventDefault();
+                  handleTriggerModal();
+                }
+              }}
+              className="inline-flex min-h-[38px] items-center border border-[#D4AF37]/60 bg-[#650E1B] px-3.5 py-1.5 text-xs font-semibold text-[#FFF5DF] transition-colors hover:border-[#F58220]"
+            >
+              {registrationLabel}
+            </a>
+          )}
+        </nav>
+
+        {/* Utility Actions */}
+        <div className="flex shrink-0 items-center gap-2">
           <Link
-            to="/"
-            onClick={() => scrollToSection('home')}
-            className="flex items-center gap-2.5 sm:gap-3 min-w-0 group"
+            to="/pass"
+            className="hidden min-h-[40px] items-center gap-1.5 border border-[#D4AF37]/40 px-3 py-1.5 text-xs font-medium text-[#FFF5DF] transition-colors hover:border-[#D4AF37] hover:text-[#D4AF37] sm:inline-flex"
           >
-            <SacredKalashCrest className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 transition-transform duration-300 group-hover:scale-105" />
-            <div className="flex flex-col min-w-0">
-              <span className="font-display devanagari-safe truncate text-base sm:text-lg font-semibold text-[#650E1B] leading-tight">
-                {t('common.eventTitle')}
-              </span>
-              <span className="truncate text-[11px] sm:text-xs font-medium text-[#5C463B]">
-                {orgName}
-              </span>
-            </div>
+            <Ticket className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+            <span>{t('nav.pass')}</span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav aria-label="Primary" className="hidden lg:flex items-center lg:gap-3 xl:gap-5">
-            {SECTION_NAV_ITEMS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => scrollToSection(item.hash)}
-                className="relative py-2 text-[13px] xl:text-sm font-medium text-[#302018] hover:text-[#650E1B] transition-colors whitespace-nowrap after:absolute after:bottom-0.5 after:left-0 after:h-[1.5px] after:w-0 after:bg-[#E87524] after:transition-all after:duration-200 hover:after:w-full cursor-pointer"
-              >
-                {t(item.key)}
-              </button>
-            ))}
-            <Link
-              to="/pass"
-              className={`relative py-2 text-[13px] xl:text-sm font-medium transition-colors whitespace-nowrap after:absolute after:bottom-0.5 after:left-0 after:h-[1.5px] after:bg-[#E87524] after:transition-all after:duration-200 ${
-                location.pathname.startsWith('/pass')
-                  ? 'text-[#650E1B] after:w-full'
-                  : 'text-[#302018] hover:text-[#650E1B] after:w-0 hover:after:w-full'
-              }`}
-            >
-              {t('nav.pass')}
-            </Link>
-          </nav>
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            aria-label={isMarathi ? t('common.switchToEnglish') : t('common.switchToMarathi')}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 border border-[#D4AF37]/50 bg-[#650E1B]/80 px-3 py-1.5 text-xs font-semibold text-[#FFF5DF] transition-colors hover:border-[#F58220]"
+          >
+            <Globe className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+            <span>{isMarathi ? 'EN' : 'मराठी'}</span>
+          </button>
 
-          {/* Desktop Actions: Language Switcher & Registration CTA */}
-          <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
-            <div
-              role="group"
-              aria-label="Language selector"
-              className="inline-flex items-center border border-[#C9A24D]/60 bg-[#F6EBDA] p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => switchLanguage('mr')}
-                aria-label={t('common.switchToMarathi')}
-                aria-pressed={currentLang === 'mr'}
-                className={`min-h-[34px] px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  currentLang === 'mr'
-                    ? 'bg-[#650E1B] text-[#FFF8ED]'
-                    : 'text-[#302018] hover:text-[#650E1B]'
-                }`}
-              >
-                मराठी
-              </button>
-              <span className="text-[#C9A24D]/60 text-xs px-0.5 select-none" aria-hidden="true">
-                |
-              </span>
-              <button
-                type="button"
-                onClick={() => switchLanguage('en')}
-                aria-label={t('common.switchToEnglish')}
-                aria-pressed={currentLang === 'en'}
-                className={`min-h-[34px] px-2.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
-                  currentLang === 'en'
-                    ? 'bg-[#650E1B] text-[#FFF8ED]'
-                    : 'text-[#302018] hover:text-[#650E1B]'
-                }`}
-              >
-                EN
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handlePrimaryCta}
-              className={`inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-medium border transition-colors whitespace-nowrap cursor-pointer ${
-                regStatus === 'open'
-                  ? 'bg-[#E87524] text-[#302018] border-[#C95B10] hover:bg-[#f08437] font-semibold'
-                  : 'bg-[#650E1B] text-[#FFF8ED] border-[#C9A24D]/60 hover:bg-[#440710]'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  regStatus === 'open' ? 'bg-emerald-700' : 'bg-[#E87524]'
-                }`}
-                aria-hidden="true"
-              />
-              {ctaLabel}
-            </button>
-          </div>
-
-          {/* Mobile Controls */}
-          <div className="flex lg:hidden items-center gap-2 shrink-0">
-            <div
-              role="group"
-              aria-label="Language selector"
-              className="inline-flex items-center border border-[#C9A24D]/60 bg-[#F6EBDA] p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => switchLanguage('mr')}
-                aria-label={t('common.switchToMarathi')}
-                aria-pressed={currentLang === 'mr'}
-                className={`min-h-[36px] px-2 text-xs font-semibold transition-colors cursor-pointer ${
-                  currentLang === 'mr' ? 'bg-[#650E1B] text-[#FFF8ED]' : 'text-[#302018]'
-                }`}
-              >
-                मराठी
-              </button>
-              <span className="text-[#C9A24D]/60 text-[10px] select-none" aria-hidden="true">
-                |
-              </span>
-              <button
-                type="button"
-                onClick={() => switchLanguage('en')}
-                aria-label={t('common.switchToEnglish')}
-                aria-pressed={currentLang === 'en'}
-                className={`min-h-[36px] px-2 text-xs font-semibold transition-colors cursor-pointer ${
-                  currentLang === 'en' ? 'bg-[#650E1B] text-[#FFF8ED]' : 'text-[#302018]'
-                }`}
-              >
-                EN
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation-drawer"
-              aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
-              className="inline-flex h-11 w-11 items-center justify-center border border-[#C9A24D]/55 bg-[#FFF8ED] text-[#650E1B] hover:bg-[#F6EBDA] transition-colors cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation-drawer"
+            aria-label={mobileOpen ? t('nav.closeMenu') : t('nav.openMenu')}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-[#D4AF37]/45 text-[#FFF5DF] hover:border-[#F58220] xl:hidden"
+          >
+            {mobileOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <nav
+      {/* Responsive Drawer */}
+      {mobileOpen && (
+        <div
           id="mobile-navigation-drawer"
-          aria-label="Mobile navigation"
-          className="lg:hidden border-t border-[#C9A24D]/35 bg-[#FFF8ED] px-4 py-4 shadow-lg"
+          className="border-t border-[#D4AF37]/30 bg-[#450609] px-4 py-4 shadow-lg xl:hidden"
         >
-          <div className="flex flex-col divide-y divide-[#C9A24D]/25">
-            {SECTION_NAV_ITEMS.map((item) => (
-              <button
+          <nav aria-label="Mobile navigation" className="grid gap-1">
+            {navItems.map((item) => (
+              <a
                 key={item.key}
-                type="button"
-                onClick={() => scrollToSection(item.hash)}
-                className="flex min-h-[48px] w-full items-center justify-between py-2 text-base font-medium text-[#302018] hover:text-[#650E1B] transition-colors text-left cursor-pointer"
+                href={resolveHref(item.href)}
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[44px] items-center border-b border-[#D4AF37]/15 px-2 devanagari-safe text-sm font-medium text-[#FFF5DF] hover:text-[#D4AF37]"
               >
-                <span>{t(item.key)}</span>
-                <span className="text-xs text-[#C9A24D]" aria-hidden="true">
-                  ◆
-                </span>
-              </button>
+                {item.label}
+              </a>
             ))}
-            <button
-              type="button"
-              onClick={() => scrollToSection('guidelines')}
-              className="flex min-h-[48px] w-full items-center justify-between py-2 text-base font-medium text-[#302018] hover:text-[#650E1B] transition-colors text-left cursor-pointer"
-            >
-              <span>{t('nav.guidelines')}</span>
-              <span className="text-xs text-[#C9A24D]" aria-hidden="true">
-                ◆
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('faqs')}
-              className="flex min-h-[48px] w-full items-center justify-between py-2 text-base font-medium text-[#302018] hover:text-[#650E1B] transition-colors text-left cursor-pointer"
-            >
-              <span>{t('nav.faqs')}</span>
-              <span className="text-xs text-[#C9A24D]" aria-hidden="true">
-                ◆
-              </span>
-            </button>
             <Link
               to="/pass"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-[48px] items-center justify-between py-2 text-base font-medium text-[#650E1B] hover:text-[#B44B09] transition-colors"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center gap-2 border-b border-[#D4AF37]/15 px-2 text-sm font-medium text-[#D4AF37]"
             >
+              <Ticket className="h-4 w-4" aria-hidden="true" />
               <span>{t('nav.pass')}</span>
-              <span className="text-xs text-[#B44B09]" aria-hidden="true">
-                ◆
-              </span>
             </Link>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-[#C9A24D]/35">
-            <button
-              type="button"
-              onClick={handlePrimaryCta}
-              className={`flex w-full min-h-[48px] items-center justify-center gap-2 px-5 py-3 text-base font-medium border transition-colors cursor-pointer ${
-                regStatus === 'open'
-                  ? 'bg-[#E87524] text-[#302018] border-[#C95B10] font-semibold'
-                  : 'bg-[#650E1B] text-[#FFF8ED] border-[#C9A24D]/60'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  regStatus === 'open' ? 'bg-emerald-700' : 'bg-[#E87524]'
-                }`}
-                aria-hidden="true"
-              />
-              {ctaLabel}
-            </button>
-          </div>
-        </nav>
+            <div className="pt-3">
+              {regStatus === 'open' ? (
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[44px] w-full items-center justify-center bg-[#F58220] px-4 py-2.5 text-sm font-bold text-[#160B07]"
+                >
+                  {t('hero.openCta')}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    handleTriggerModal?.();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-center border border-[#D4AF37]/60 bg-[#650E1B] px-4 py-2.5 text-sm font-semibold text-[#FFF5DF]"
+                >
+                  {t('hero.primaryCta')}
+                </button>
+              )}
+            </div>
+          </nav>
+        </div>
       )}
     </header>
   );

@@ -1,219 +1,197 @@
 import React from 'react';
+import { motion } from 'framer-motion';
+import { MapPin, Flag, Compass, Clock, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { motion, useReducedMotion } from 'framer-motion';
-import { MapPin, Info, Compass, CheckCircle2 } from 'lucide-react';
-import { PadukaMotif, ToranBorder } from './SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
-import type { SupportedLanguage } from '../types/padayatra';
+import { resolveEventAssets } from '../config/assets';
+import { LotusMedallion, SacredDivider, TempleCornerOrnament } from './SacredMotifs';
 
 export const RouteSection: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
-  const shouldReduceMotion = useReducedMotion();
-  const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
-
+  const isMarathi = i18n.language !== 'en';
   const { settings, routeStops } = bundle;
-  const startStop = routeStops.find((s) => s.stop_role === 'start');
-  const destinationStop = routeStops.find((s) => s.stop_role === 'destination');
-  const intermediateStops = routeStops.filter((s) => s.stop_role === 'intermediate');
+  const assets = resolveEventAssets(settings);
 
-  const routeNote =
-    (lang === 'mr' ? settings.route_note_mr : settings.route_note_en) ||
-    (settings.route_confirmed ? t('route.confirmedTag') : t('route.referenceTag'));
+  const isConfirmed = settings.route_confirmed;
+  const startStop = routeStops.find((s) => s.stop_role === 'start');
+  const destStop = routeStops.find((s) => s.stop_role === 'destination');
+
+  const startName = isMarathi
+    ? startStop?.title_mr || t('route.startName')
+    : startStop?.title_en || t('route.startName');
+  const startRegion = isMarathi
+    ? startStop?.locality_mr || t('route.startRegion')
+    : startStop?.locality_en || t('route.startRegion');
+  const destName = isMarathi
+    ? destStop?.title_mr || t('route.destinationName')
+    : destStop?.title_en || t('route.destinationName');
+  const destRegion = isMarathi
+    ? destStop?.locality_mr || t('route.destinationRegion')
+    : destStop?.locality_en || t('route.destinationRegion');
+
+  const routeOverview = isMarathi ? settings.route_note_mr : settings.route_note_en;
 
   return (
     <section
       id="route"
-      className="relative bg-[#650E1B] text-[#FFF8ED] py-16 sm:py-24 border-b border-[#C9A24D]/45 overflow-hidden"
+      className="relative overflow-hidden border-y border-[#D4AF37]/30 bg-[#450609] py-16 text-[#FFF5DF] sm:py-24"
     >
-      <div className="absolute inset-x-0 top-0 opacity-75">
-        <ToranBorder />
-      </div>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-1.5 border border-[#D4AF37]/50 bg-[#650E1B] px-3.5 py-1 text-xs font-semibold text-[#D4AF37]">
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isConfirmed ? t('route.confirmedTag') : t('route.schematicBadge')}</span>
+          </span>
 
-      <div
-        className="pointer-events-none absolute inset-0 opacity-35"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 50% 25%, rgba(232, 117, 36, 0.22) 0%, transparent 58%)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-        <motion.div
-          initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
-          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="text-center max-w-3xl mx-auto mb-12 sm:mb-16"
-        >
-          <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#C9A24D] mb-2">
-            {t('route.eyebrow')}
-          </p>
-          <h2 className="font-display devanagari-safe text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#FFF8ED] mb-4">
+          <h2 className="mt-3 font-display devanagari-safe text-3xl font-bold text-[#FFF5DF] sm:text-4xl">
             {t('route.title')}
           </h2>
+          <SacredDivider className="mx-auto my-5 w-40 text-[#D4AF37]" />
+          <p className="devanagari-safe text-sm leading-relaxed text-[#FFF5DF]/85 sm:text-base">
+            {isConfirmed ? routeOverview || t('route.confirmedSubtitle') : t('route.subtitle')}
+          </p>
+        </div>
 
-          <div className="inline-flex items-center gap-2 border border-[#C9A24D]/60 bg-[#440710]/85 px-4 py-1.5 text-xs sm:text-sm font-medium text-[#C9A24D] mb-4">
-            {settings.route_confirmed ? (
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-            ) : (
-              <Compass className="h-3.5 w-3.5 text-[#E87524]" aria-hidden="true" />
-            )}
-            <span>{routeNote}</span>
+        {/* Schematic / Official Dual Temple Illustration */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-60px' }}
+          transition={{ duration: 0.55 }}
+          className="relative mt-12 grid items-center gap-6 lg:grid-cols-11"
+        >
+          {/* Starting Temple Card */}
+          <div className="relative border border-[#D4AF37]/50 bg-[#650E1B]/55 p-6 lg:col-span-4">
+            <TempleCornerOrnament className="pointer-events-none absolute top-1.5 left-1.5 h-7 w-7 text-[#D4AF37]/75" />
+            <div className="mb-4 overflow-hidden border border-[#D4AF37]/30 bg-[#160B07]/45">
+              {assets.startingTemple ? (
+                <img
+                  src={assets.startingTemple}
+                  alt={startName}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover"
+                />
+              ) : (
+                <div className="flex aspect-video w-full flex-col items-center justify-center p-4 text-center">
+                  <LotusMedallion className="h-12 w-12" />
+                  <span className="mt-2 text-[11px] uppercase tracking-wider text-[#D4AF37]/80">
+                    {t('route.startLabel')}
+                  </span>
+                </div>
+              )}
+            </div>
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#F58220]">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('route.startLabel')}</span>
+            </p>
+            <h3 className="mt-1.5 font-display devanagari-safe text-lg font-bold text-[#FFF5DF]">
+              {startName}
+            </h3>
+            <p className="mt-1 text-xs text-[#D4AF37]">{startRegion}</p>
           </div>
 
-          <p className="text-sm sm:text-base text-[#FFF8ED]/85 leading-relaxed">
-            {settings.route_confirmed ? t('route.confirmedSubtitle') : t('route.subtitle')}
-          </p>
+          {/* Animated Golden Connecting Path */}
+          <div className="flex flex-col items-center justify-center px-2 py-2 lg:col-span-3">
+            <svg
+              viewBox="0 0 220 64"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="hidden w-full lg:block"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 42 C70 10, 150 10, 208 42"
+                stroke="#D4AF37"
+                strokeWidth="2.2"
+                strokeDasharray="6 6"
+                className="padayatra-gold-dash"
+              />
+              <circle cx="12" cy="42" r="5" fill="#F58220" stroke="#D4AF37" strokeWidth="1.5" />
+              <circle cx="208" cy="42" r="5" fill="#D4AF37" stroke="#FFF5DF" strokeWidth="1.5" />
+            </svg>
+            <div className="my-2 h-10 w-0.5 border-l-2 border-dashed border-[#D4AF37] lg:hidden" />
+            <span className="border border-[#D4AF37]/40 bg-[#160B07]/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37]">
+              {t('route.journeySymbolText')}
+            </span>
+          </div>
+
+          {/* Destination Temple Card */}
+          <div className="relative border border-[#D4AF37]/50 bg-[#650E1B]/55 p-6 lg:col-span-4">
+            <TempleCornerOrnament className="pointer-events-none absolute top-1.5 right-1.5 h-7 w-7 rotate-90 text-[#D4AF37]/75" />
+            <div className="mb-4 overflow-hidden border border-[#D4AF37]/30 bg-[#160B07]/45">
+              {assets.destinationTemple ? (
+                <img
+                  src={assets.destinationTemple}
+                  alt={destName}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover"
+                />
+              ) : (
+                <div className="flex aspect-video w-full flex-col items-center justify-center p-4 text-center">
+                  <LotusMedallion className="h-12 w-12" />
+                  <span className="mt-2 text-[11px] uppercase tracking-wider text-[#D4AF37]/80">
+                    {t('route.destinationLabel')}
+                  </span>
+                </div>
+              )}
+            </div>
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('route.destinationLabel')}</span>
+            </p>
+            <h3 className="mt-1.5 font-display devanagari-safe text-lg font-bold text-[#FFF5DF]">
+              {destName}
+            </h3>
+            <p className="mt-1 text-xs text-[#D4AF37]">{destRegion}</p>
+          </div>
         </motion.div>
 
-        {startStop && destinationStop && (
-          <motion.div
-            initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
-            whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.7, delay: 0.08 }}
-            className="relative border border-[#C9A24D]/50 bg-[#4A0913]/90 p-6 sm:p-10 lg:p-12 mb-10"
-          >
-            <div className="pointer-events-none absolute inset-2.5 border border-[#C9A24D]/20" aria-hidden="true" />
-
-            <div className="relative grid grid-cols-1 md:grid-cols-11 gap-8 md:gap-4 items-center">
-              {/* Starting Point */}
-              <div className="md:col-span-4 flex flex-col items-center md:items-start text-center md:text-left">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#C9A24D] bg-[#650E1B] text-[#E87524] shadow-sm">
-                  <MapPin className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <span className="text-xs font-semibold tracking-wider uppercase text-[#C9A24D] mb-1.5">
-                  {t('route.startLabel')}
-                </span>
-                <h3 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#FFF8ED] mb-1.5">
-                  {lang === 'mr' ? startStop.title_mr : startStop.title_en}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#FFF8ED]/75">
-                  {lang === 'mr' ? startStop.locality_mr : startStop.locality_en}
-                </p>
-              </div>
-
-              {/* Illustrated Connector */}
-              <div className="md:col-span-3 flex flex-col items-center justify-center py-2">
-                <div className="flex md:hidden flex-col items-center gap-2 text-[#C9A24D]" aria-hidden="true">
-                  <span className="h-8 w-px border-l border-dashed border-[#C9A24D]/75" />
-                  <div className="flex items-center justify-center h-11 w-11 rounded-full border border-[#C9A24D]/65 bg-[#650E1B] text-[#E87524]">
-                    <PadukaMotif className="h-6 w-6" />
-                  </div>
-                  <span className="text-xs font-medium tracking-wide text-[#C9A24D]">
-                    {t('route.journeySymbolText')}
-                  </span>
-                  <span className="h-8 w-px border-l border-dashed border-[#C9A24D]/75" />
-                </div>
-
-                <div className="hidden md:flex flex-col items-center w-full" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 220 72"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-full max-w-[230px] h-auto"
-                  >
-                    <path
-                      d="M12 46 Q110 8 208 46"
-                      stroke="#C9A24D"
-                      strokeOpacity="0.35"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M12 46 Q110 8 208 46"
-                      stroke="#E87524"
-                      strokeWidth="2"
-                      strokeDasharray="4 6"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="12" cy="46" r="4" fill="#E87524" stroke="#FFF8ED" strokeWidth="1.2" />
-                    <circle cx="208" cy="46" r="4" fill="#C9A24D" stroke="#FFF8ED" strokeWidth="1.2" />
-                    <circle cx="110" cy="27" r="16" fill="#650E1B" stroke="#C9A24D" strokeWidth="1.2" />
-                  </svg>
-                  <div className="-mt-[57px] mb-5 flex items-center justify-center text-[#E87524]">
-                    <PadukaMotif className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-medium tracking-wider text-[#C9A24D]">
-                    {t('route.journeySymbolText')}
-                  </span>
-                </div>
-              </div>
-
-              {/* Destination */}
-              <div className="md:col-span-4 flex flex-col items-center md:items-end text-center md:text-right">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#C9A24D] bg-[#650E1B] text-[#C9A24D] shadow-sm">
-                  <MapPin className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <span className="text-xs font-semibold tracking-wider uppercase text-[#C9A24D] mb-1.5">
-                  {t('route.destinationLabel')}
-                </span>
-                <h3 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#FFF8ED] mb-1.5">
-                  {lang === 'mr' ? destinationStop.title_mr : destinationStop.title_en}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#FFF8ED]/75">
-                  {lang === 'mr' ? destinationStop.locality_mr : destinationStop.locality_en}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Confirmed Intermediate Stops */}
-        {intermediateStops.length > 0 && (
-          <div className="mx-auto max-w-4xl border border-[#C9A24D]/45 bg-[#4A0913]/75 px-6 py-6 mb-8">
-            <h4 className="font-display devanagari-safe text-lg font-semibold text-[#C9A24D] mb-4">
+        {/* Official Route Stops (Only rendered when organizer confirms route) */}
+        {isConfirmed && routeStops.length > 0 ? (
+          <div className="mt-12 border border-[#D4AF37]/35 bg-[#160B07]/40 p-6 sm:p-8">
+            <h3 className="font-display devanagari-safe text-xl font-bold text-[#D4AF37]">
               {t('route.stopsHeading')}
-            </h4>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {intermediateStops.map((stop, idx) => (
-                <li key={stop.id} className="flex items-start gap-2.5 text-sm border border-[#C9A24D]/25 bg-[#36060E]/60 p-3.5">
-                  <span className="font-display text-base font-semibold text-[#E87524]">
-                    {idx + 1}.
-                  </span>
-                  <div>
-                    <p className="font-medium text-[#FFF8ED]">
-                      {lang === 'mr' ? stop.title_mr : stop.title_en}
-                    </p>
-                    <p className="text-xs text-[#FFF8ED]/75">
-                      {lang === 'mr' ? stop.locality_mr : stop.locality_en}
-                    </p>
-                    {(stop.landmark_mr || stop.landmark_en) && (
-                      <p className="text-xs text-[#C9A24D] mt-0.5">
-                        {lang === 'mr' ? stop.landmark_mr : stop.landmark_en}
-                      </p>
+            </h3>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {routeStops.map((stop, idx) => (
+                <div
+                  key={stop.id}
+                  className="border border-[#D4AF37]/25 bg-[#450609]/80 p-4"
+                >
+                  <p className="text-xs font-bold text-[#F58220]">
+                    #{idx + 1}{' '}
+                    {(isMarathi ? stop.estimated_time_mr : stop.estimated_time_en)?.trim() && (
+                      <span className="ml-1 inline-flex items-center gap-1 text-[#D4AF37]">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {isMarathi ? stop.estimated_time_mr : stop.estimated_time_en}
+                      </span>
                     )}
-                    {(stop.estimated_time_mr || stop.estimated_time_en) && (
-                      <p className="text-[11px] text-[#E87524] mt-1 font-medium">
-                        {lang === 'mr' ? stop.estimated_time_mr : stop.estimated_time_en}
-                      </p>
-                    )}
-                  </div>
-                </li>
+                  </p>
+                  <p className="mt-1 font-display devanagari-safe text-base font-semibold text-[#FFF5DF]">
+                    {isMarathi ? stop.title_mr : stop.title_en}
+                  </p>
+                  {(isMarathi ? stop.landmark_mr : stop.landmark_en)?.trim() && (
+                    <p className="mt-1 devanagari-safe text-xs text-[#FFF5DF]/80">
+                      {isMarathi ? stop.landmark_mr : stop.landmark_en}
+                    </p>
+                  )}
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
-        )}
-
-        {!settings.route_confirmed && (
-          <motion.div
-            initial={shouldReduceMotion ? undefined : { opacity: 0, y: 12 }}
-            whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.6, delay: 0.12 }}
-            className="mx-auto max-w-3xl border border-[#C9A24D]/55 bg-[#36060E]/90 px-5 py-4 sm:px-7 sm:py-5 flex items-start gap-3.5"
-          >
-            <Info className="h-5 w-5 text-[#E87524] shrink-0 mt-0.5" aria-hidden="true" />
+        ) : (
+          <div className="mx-auto mt-10 flex max-w-2xl items-start gap-3 border border-[#D4AF37]/35 bg-[#160B07]/45 px-5 py-4 text-left">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#F58220]" aria-hidden="true" />
             <div>
-              <h4 className="font-display devanagari-safe text-base sm:text-lg font-semibold text-[#FFF8ED] mb-1">
+              <p className="font-display devanagari-safe text-sm font-semibold text-[#FFF5DF]">
                 {t('route.upcomingNoticeTitle')}
-              </h4>
-              <p className="text-xs sm:text-sm text-[#FFF8ED]/80 leading-relaxed">
+              </p>
+              <p className="mt-1 devanagari-safe text-xs leading-relaxed text-[#FFF5DF]/80">
                 {t('route.upcomingNoticeDescription')}
               </p>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
     </section>

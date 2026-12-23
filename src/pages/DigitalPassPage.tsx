@@ -90,13 +90,13 @@ export const DigitalPassPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFF8ED] text-[#302018]">
+    <div className="min-h-screen flex flex-col bg-[#FFF5DF] text-[#160B07]">
       <Navbar onOpenRegistrationNotice={() => setModalOpen(true)} />
 
-      <main className="flex-1 temple-paper-surface py-12 sm:py-16">
+      <main className="flex-1 temple-paper-surface pt-24 pb-12 sm:pt-28 sm:pb-16">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
           <div className="no-print text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-            <h1 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#650E1B] mb-3">
+            <h1 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#450609] mb-3">
               {t('pass.pageTitle')}
             </h1>
             <TempleDivider className="mb-4" />

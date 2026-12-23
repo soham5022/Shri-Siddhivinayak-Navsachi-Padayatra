@@ -1,192 +1,146 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { MapPin, Mail, Phone, ExternalLink } from 'lucide-react';
-import { SacredKalashCrest, ToranBorder } from './SacredMotifs';
+import { Lock, MapPin, Phone, Ticket } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
-import type { SupportedLanguage } from '../types/padayatra';
-
-const FOOTER_LINKS = [
-  { key: 'nav.home', href: '/#home' },
-  { key: 'nav.about', href: '/#about' },
-  { key: 'nav.route', href: '/#route' },
-  { key: 'nav.schedule', href: '/#event-info' },
-  { key: 'nav.guidelines', href: '/#guidelines' },
-  { key: 'nav.faqs', href: '/#faqs' },
-  { key: 'nav.organizers', href: '/#organizers' },
-] as const;
+import { resolveEventAssets } from '../config/assets';
+import { SacredDivider, SacredOmCrest } from './SacredMotifs';
 
 export const Footer: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { bundle } = usePublicEvent();
-  const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
-  const { settings, event } = bundle;
+  const isMarathi = i18n.language !== 'en';
+  const { settings } = bundle;
+  const assets = resolveEventAssets(settings);
 
-  const locationText =
-    (lang === 'mr' ? settings.contact_location_mr : settings.contact_location_en) ||
-    t('footer.locationValue');
-  const addressText =
-    lang === 'mr' ? settings.contact_address_mr : settings.contact_address_en;
-  const orgTitle =
-    (lang === 'mr' ? settings.organizer_name_mr : settings.organizer_name_en) ||
+  const organizerTitle =
+    (isMarathi ? settings.organizer_name_mr : settings.organizer_name_en)?.trim() ||
     t('footer.title');
-  const eventSubTitle =
-    `${lang === 'mr' ? event.title_mr : event.title_en} ${
-      lang === 'mr' ? event.edition_label_mr : event.edition_label_en
-    }`;
+  const primaryPhone = settings.contact_phone?.trim() || '+91 8433716465';
+  const locationText =
+    (isMarathi ? settings.contact_location_mr : settings.contact_location_en)?.trim() ||
+    t('footer.locationValue');
+
+  const quickLinks = [
+    { href: '/#home', label: t('nav.home') },
+    { href: '/#about', label: t('nav.about') },
+    { href: '/#route', label: t('nav.route') },
+    { href: '/#schedule', label: t('nav.schedule') },
+    { href: '/#organizers', label: t('nav.organizers') },
+    { href: '/#contact', label: t('nav.contact') },
+  ];
 
   return (
-    <footer
-      id="contact"
-      className="no-print relative bg-[#302018] text-[#FFF8ED] border-t-[3px] border-t-[#C9A24D]/75"
-    >
-      <div className="opacity-45">
-        <ToranBorder />
-      </div>
+    <footer className="relative border-t-2 border-[#D4AF37]/60 bg-[#450609] pt-14 pb-24 text-[#FFF5DF] md:pb-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Top Temple Invocation Banner */}
+        <div className="border-b border-[#D4AF37]/25 pb-10 text-center">
+          <p className="font-display devanagari-safe text-base font-bold tracking-[0.18em] text-[#D4AF37] sm:text-xl">
+            श्रद्धा • भक्ती • सेवा • संकल्प
+          </p>
+          <p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#FFF5DF]/80">
+            Faith • Devotion • Service • Commitment
+          </p>
+          <SacredDivider className="mx-auto my-4 w-44 text-[#D4AF37]" />
+          <p className="font-display devanagari-safe text-xl font-bold text-[#F58220] sm:text-2xl">
+            {t('footer.blessing')}
+          </p>
+        </div>
 
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10 pt-12 pb-10">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[#C9A24D]/25">
-          {/* Identity Column */}
+        <div className="grid gap-10 py-10 md:grid-cols-12">
+          {/* Identity & Privacy Summary */}
           <div className="md:col-span-5">
-            <div className="flex items-center gap-3 mb-4">
-              <SacredKalashCrest className="h-11 w-11 shrink-0" />
+            <div className="flex items-center gap-3">
+              {assets.foundationLogo ? (
+                <img
+                  src={assets.foundationLogo}
+                  alt={organizerTitle}
+                  className="h-11 w-11 border border-[#D4AF37]/50 object-contain"
+                />
+              ) : (
+                <SacredOmCrest className="h-11 w-11 text-[#D4AF37]" />
+              )}
               <div>
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#C9A24D]">
-                  {t('footer.eyebrow')}
+                <h3 className="font-display devanagari-safe text-lg font-bold text-[#FFF5DF]">
+                  {organizerTitle}
+                </h3>
+                <p className="devanagari-safe text-xs text-[#D4AF37]">
+                  {t('footer.eventSubTitle')}
                 </p>
-                <h2 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#FFF8ED]">
-                  {eventSubTitle}
-                </h2>
               </div>
             </div>
-
-            <p className="text-sm font-medium text-[#E87524] mb-2">{orgTitle}</p>
-            <p className="text-sm text-[#FFF8ED]/80 leading-relaxed max-w-md">
+            <p className="mt-4 devanagari-safe text-sm leading-relaxed text-[#FFF5DF]/80">
               {t('footer.description')}
+            </p>
+            <p className="mt-4 border-l-2 border-[#D4AF37]/60 pl-3 devanagari-safe text-xs leading-relaxed text-[#FFF5DF]/75">
+              {t('footer.privacySummary')}
             </p>
           </div>
 
-          {/* Navigation Links Column */}
+          {/* Navigation Links */}
           <div className="md:col-span-3">
-            <h3 className="font-display devanagari-safe text-lg font-semibold text-[#C9A24D] mb-4">
+            <h4 className="font-display devanagari-safe text-sm font-bold uppercase tracking-wider text-[#D4AF37]">
               {t('footer.navigationHeading')}
-            </h3>
-            <ul className="space-y-2">
-              {FOOTER_LINKS.map((link) => (
-                <li key={link.key}>
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {quickLinks.map((link) => (
+                <li key={link.href}>
                   <a
                     href={link.href}
-                    className="inline-flex min-h-[30px] items-center text-sm text-[#FFF8ED]/80 hover:text-[#E87524] transition-colors"
+                    className="devanagari-safe text-[#FFF5DF]/85 transition-colors hover:text-[#D4AF37]"
                   >
-                    {t(link.key)}
+                    {link.label}
                   </a>
                 </li>
               ))}
               <li>
                 <Link
                   to="/pass"
-                  className="inline-flex min-h-[30px] items-center text-sm text-[#C9A24D] hover:text-[#E87524] transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[#D4AF37] hover:underline"
                 >
-                  {t('nav.pass')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/login"
-                  className="inline-flex min-h-[30px] items-center text-xs text-[#FFF8ED]/55 hover:text-[#C9A24D] transition-colors"
-                >
-                  {t('common.staffLogin')}
+                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('nav.pass')}</span>
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Contact Information Area */}
+          {/* Official Contact & Staff Link */}
           <div className="md:col-span-4">
-            <h3 className="font-display devanagari-safe text-lg font-semibold text-[#C9A24D] mb-4">
+            <h4 className="font-display devanagari-safe text-sm font-bold uppercase tracking-wider text-[#D4AF37]">
               {t('footer.contactHeading')}
-            </h3>
-            <div className="space-y-3.5 text-sm">
-              <div className="flex items-start gap-3">
-                <MapPin className="h-4 w-4 text-[#E87524] shrink-0 mt-1" aria-hidden="true" />
-                <div>
-                  <p className="text-xs text-[#C9A24D]/90">{t('footer.locationLabel')}</p>
-                  <p className="text-[#FFF8ED]/90">{locationText}</p>
-                </div>
-              </div>
-
-              {addressText && (
-                <div className="pl-7 text-xs text-[#FFF8ED]/75">
-                  <p className="text-[#C9A24D]">{t('footer.addressLabel')}</p>
-                  <p>{addressText}</p>
-                </div>
-              )}
-
-              {settings.contact_phone && (
-                <div className="flex items-start gap-3">
-                  <Phone className="h-4 w-4 text-[#E87524] shrink-0 mt-1" aria-hidden="true" />
-                  <a
-                    href={`tel:${settings.contact_phone}`}
-                    className="text-[#FFF8ED]/90 hover:text-[#E87524] transition-colors"
-                  >
-                    {settings.contact_phone}
-                  </a>
-                </div>
-              )}
-
+            </h4>
+            <div className="mt-4 space-y-3 text-sm text-[#FFF5DF]/85">
+              <p className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-[#F58220]" aria-hidden="true" />
+                <a
+                  href={`tel:${primaryPhone.replace(/[^+\d]/g, '')}`}
+                  className="font-medium hover:text-[#D4AF37]"
+                >
+                  {primaryPhone}
+                </a>
+              </p>
+              <p className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F58220]" aria-hidden="true" />
+                <span className="devanagari-safe">{locationText}</span>
+              </p>
               {settings.contact_email && (
-                <div className="flex items-start gap-3">
-                  <Mail className="h-4 w-4 text-[#E87524] shrink-0 mt-1" aria-hidden="true" />
-                  <a
-                    href={`mailto:${settings.contact_email}`}
-                    className="text-[#FFF8ED]/90 hover:text-[#E87524] transition-colors"
-                  >
-                    {settings.contact_email}
-                  </a>
-                </div>
-              )}
-
-              {settings.whatsapp_url && (
-                <div className="pt-1">
-                  <a
-                    href={settings.whatsapp_url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1.5 border border-[#C9A24D]/45 bg-[#3B281E] px-3.5 py-2 text-xs font-medium text-[#C9A24D] hover:border-[#E87524] hover:text-[#FFF8ED] transition-colors"
-                  >
-                    <span>{t('footer.whatsappLabel')}</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                </div>
-              )}
-
-              {!settings.contact_phone && !settings.contact_email && (
-                <div className="flex items-start gap-3 border border-[#C9A24D]/30 bg-[#3B281E] px-4 py-3">
-                  <Phone className="h-4 w-4 text-[#C9A24D] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs text-[#C9A24D]">{t('footer.contactPendingLabel')}</p>
-                    <p className="text-sm font-medium text-[#FFF8ED]/90">
-                      {t('footer.contactPendingValue')}
-                    </p>
-                  </div>
-                </div>
+                <p className="text-xs text-[#FFF5DF]/80">{settings.contact_email}</p>
               )}
             </div>
           </div>
         </div>
 
-        {/* Bottom Copyright & Sacred Invocation */}
-        <div className="pt-8 flex flex-col items-center text-center gap-4">
-          <div className="space-y-1">
-            <p className="font-display devanagari-safe text-2xl sm:text-3xl font-semibold text-[#C9A24D]">
-              {t('footer.blessing')}
-            </p>
-            <p className="text-xs tracking-widest uppercase text-[#E87524]">
-              {t('footer.subBlessing')}
-            </p>
-          </div>
-
-          <p className="text-xs text-[#FFF8ED]/65">{t('footer.copyright')}</p>
+        {/* Bottom Copyright Bar */}
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#D4AF37]/20 pt-6 text-xs text-[#FFF5DF]/70 sm:flex-row">
+          <p className="devanagari-safe">{t('footer.copyright')}</p>
+          <Link
+            to="/login"
+            className="inline-flex min-h-[36px] items-center gap-1.5 text-[#D4AF37]/80 transition-colors hover:text-[#D4AF37]"
+          >
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('common.staffLogin')}</span>
+          </Link>
         </div>
       </div>
     </footer>
