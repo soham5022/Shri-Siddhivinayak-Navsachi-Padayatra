@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "title": "॥ Shri Siddhivinayak Navsachi Padayatra 2027 ॥ | Apna Foundation, Airoli",
+    "description": "Official portal for the upcoming Shri Siddhivinayak Navsachi Padayatra 2027 organized by Apna Foundation, Airoli, Navi Mumbai. Free individual registration opening soon."
+  },
+  "common": {
+    "organizationName": "Apna Foundation, Airoli",
+    "eventTitle": "Shri Siddhivinayak Navsachi Padayatra",
+    "eventInvocation": "॥ Ganpati Bappa Morya ॥",
+    "languageLabel": "EN",
+    "switchToEnglish": "Switch language to English",
+    "switchToMarathi": "मराठी भाषा निवडा",
+    "closeModal": "Close",
+    "comingSoonShort": "Coming Soon"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "route": "Sacred Route",
+    "schedule": "Event Info",
+    "organizers": "Organizers",
+    "contact": "Contact",
+    "registrationCta": "Registration Soon",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
+  },
+  "hero": {
+    "badge": "Upcoming Padayatra {{year}}",
+    "organizerLine": "Organized by Apna Foundation, Airoli",
+    "title": "॥ Shri Siddhivinayak Navsachi Padayatra ॥",
+    "subtitle": "A path of faith, a journey of devotion, a sacred sankalp at Bappa's feet.",
+    "primaryCta": "Registration Soon",
+    "secondaryCta": "Explore the Padayatra",
+    "scrollIndicator": "Scroll to explore",
+    "imageAlt": "Sacred temple sanctum artwork of Lord Shri Siddhivinayak in warm lamp light"
+  },
+  "about": {
+    "eyebrow": "Sacred Tradition",
+    "title": "About the Padayatra",
+    "leadParagraph": "Shri Siddhivinayak Navsachi Padayatra is a sacred pilgrimage of faith, devotion, and unity. Carrying the heartfelt longing for Shri Ganaraya's darshan, devotees walk together in quiet reverence. Every step is an offering of devotion, every moment steeped in faith, and every sankalp dedicated at the lotus feet of Bappa.",
+    "organizerParagraph": "Organized by Apna Foundation, Airoli, Navi Mumbai, the padayatra upholds serene discipline, selfless seva, and an authentic Maharashtrian devotional atmosphere. All confirmed announcements and updates for the upcoming 2027 pilgrimage will be published on this official portal.",
+    "pillars": [
+      {
+        "title": "Faith & Sankalp",
+        "description": "Every pilgrim's heartfelt vow and quiet surrender at Bappa's feet."
+      },
+      {
+        "title": "Collective Devotion",
+        "description": "A unified spiritual walk bound together in peaceful remembrance of Ganaraya."
+      },
+      {
+        "title": "Selfless Seva",
+        "description": "Thoughtfully coordinated with care and discipline by Apna Foundation, Airoli."
+      }
+    ],
+    "imageAlt": "Traditional Maharashtrian brass Samai lamp lit beside hibiscus and marigold offerings",
+    "imageCaption": "Where faith, devotion, and Maharashtrian sacred heritage meet"
+  },
+  "route": {
+    "eyebrow": "The Sacred Journey",
+    "title": "Padayatra Route",
+    "referenceTag": "Reference Route — Previous Year",
+    "subtitle": "For devotees' reference, the starting temple and sacred destination from the previous year's padayatra are shown below.",
+    "startLabel": "Starting Point",
+    "startName": "Shri Siddhivinayak Mandir, Sector 5, Airoli",
+    "startRegion": "Airoli, Navi Mumbai",
+    "destinationLabel": "Sacred Destination",
+    "destinationName": "Shri Siddhivinayak Mandir, Prabhadevi, Dadar",
+    "destinationRegion": "Prabhadevi, Mumbai",
+    "journeySymbolText": "Sacred Path",
+    "upcomingNoticeTitle": "Official 2027 Route Coming Soon",
+    "upcomingNoticeDescription": "The official route and guidance for the upcoming 2027 Padayatra will be announced here once finalized by the organizers."
+  },
+  "eventInfo": {
+    "eyebrow": "Official Overview",
+    "title": "Upcoming Event Information",
+    "subtitle": "Confirmed preliminary details for the upcoming Shri Siddhivinayak Navsachi Padayatra 2027.",
+    "items": [
+      {
+        "key": "date",
+        "label": "Padayatra Date",
+        "value": "To be announced soon"
+      },
+      {
+        "key": "schedule",
+        "label": "Event Schedule",
+        "value": "Coming soon"
+      },
+      {
+        "key": "fee",
+        "label": "Registration Fee",
+        "value": "Free of charge"
+      },
+      {
+        "key": "type",
+        "label": "Registration Type",
+        "value": "Individual"
+      },
+      {
+        "key": "pass",
+        "label": "Digital Padayatra Pass",
+        "value": "Available after registration"
+      }
+    ],
+    "honestyNote": "Note: No tentative date or countdown is displayed until the official date is confirmed."
+  },
+  "registration": {
+    "eyebrow": "Upcoming Portal",
+    "title": "One Step Closer to Bappa's Darshan",
+    "description": "Free individual registration for the upcoming Shri Siddhivinayak Navsachi Padayatra will begin soon.",
+    "steps": [
+      {
+        "number": "01",
+        "title": "Online Registration",
+        "description": "Once the portal opens, each devotee can complete a simple individual registration online."
+      },
+      {
+        "number": "02",
+        "title": "Digital QR Pass",
+        "description": "Upon confirmation, a unique participant ID and digital QR pass will be issued."
+      },
+      {
+        "number": "03",
+        "title": "Join the Padayatra",
+        "description": "Participate peacefully in the sacred walk with verified entry and organized guidance."
+      }
+    ],
+    "buttonLabel": "Registration Opening Soon",
+    "modalTitle": "Registration Opening Soon",
+    "modalBody": "Free individual online registration for the upcoming Shri Siddhivinayak Navsachi Padayatra 2027 is not open yet. As soon as the official date is announced, registration will open directly on this portal.",
+    "modalNote": "No personal information is being collected at this stage."
+  },
+  "registrationValidation": {
+    "fullNameRequired": "Please enter your full name.",
+    "fullNameMin": "Please enter a valid full name.",
+    "mobileRequired": "Please enter your mobile number.",
+    "mobileInvalid": "Please enter a valid 10-digit mobile number.",
+    "emailInvalid": "Please enter a valid email address.",
+    "ageInvalid": "Please enter a valid age.",
+    "termsRequired": "Please accept the Padayatra guidelines to proceed.",
+    "submitSuccess": "Your registration has been completed successfully.",
+    "submitError": "Something went wrong while submitting. Please try again."
+  },
+  "organizers": {
+    "eyebrow": "Stewardship & Seva",
+    "title": "Organizers",
+    "foundationTitle": "Apna Foundation, Airoli",
+    "foundationSubtitle": "Airoli, Navi Mumbai",
+    "foundationDescription": "Apna Foundation, Airoli is dedicated to community service, cultural preservation, and devotional gatherings. The foundation oversees the planning and sacred stewardship of the Shri Siddhivinayak Navsachi Padayatra.",
+    "committeeTitle": "2027 Organizing Committee",
+    "committeePendingTitle": "Committee Details Will Be Published Soon",
+    "committeePendingDescription": "Confirmed organizing committee members, designations, photographs, and official contact details for the upcoming 2027 Padayatra will be updated here once finalized.",
+    "contactMemberLabel": "Contact"
+  },
+  "gallery": {
+    "eyebrow": "Sacred Memories",
+    "title": "Glimpses of Previous Padayatras",
+    "subtitle": "Authentic moments of devotion captured along earlier pilgrimages."
+  },
+  "footer": {
+    "eyebrow": "Contact & Official Portal",
+    "title": "Apna Foundation, Airoli",
+    "eventSubTitle": "Shri Siddhivinayak Navsachi Padayatra 2027",
+    "description": "A sacred confluence of faith, devotion, and discipline. Please revisit this official portal for confirmed announcements and registration opening dates.",
+    "navigationHeading": "Navigation",
+    "contactHeading": "Contact Information",
+    "locationLabel": "Location",
+    "locationValue": "Airoli, Navi Mumbai, Maharashtra",
+    "contactPendingLabel": "Official Helpline & Email",
+    "contactPendingValue": "To be announced soon",
+    "copyright": "© 2027 Apna Foundation, Airoli. All rights reserved.",
+    "blessing": "॥ Ganpati Bappa Morya ॥",
+    "subBlessing": "Mangalmurti Morya"
+  }
+}
