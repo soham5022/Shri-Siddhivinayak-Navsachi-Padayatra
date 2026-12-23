@@ -2,6 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import { TempleDivider } from './SacredMotifs';
+import { usePublicEvent } from '../context/EventContext';
+import type { SupportedLanguage } from '../types/padayatra';
 
 interface PillarItem {
   title: string;
@@ -9,9 +11,18 @@ interface PillarItem {
 }
 
 export const AboutSection: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { bundle } = usePublicEvent();
   const shouldReduceMotion = useReducedMotion();
+  const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
   const pillars = t('about.pillars', { returnObjects: true }) as PillarItem[];
+
+  const leadParagraph =
+    (lang === 'mr' ? bundle.settings.about_lead_mr : bundle.settings.about_lead_en) ||
+    t('about.leadParagraph');
+  const bodyParagraph =
+    (lang === 'mr' ? bundle.settings.about_body_mr : bundle.settings.about_body_en) ||
+    t('about.organizerParagraph');
 
   return (
     <section id="about" className="temple-paper-surface py-16 sm:py-24 border-b border-[#C9A24D]/35">
@@ -38,18 +49,16 @@ export const AboutSection: React.FC = () => {
               <span className="h-px flex-1 max-w-[140px] bg-[#C9A24D]/60" />
             </div>
 
-            {/* Lead Devotional Prose */}
             <blockquote className="border-l-[3px] border-[#E87524] pl-5 sm:pl-6 mb-6">
               <p className="text-base sm:text-lg lg:text-[1.16rem] text-[#302018] leading-[1.85] font-medium">
-                {t('about.leadParagraph')}
+                {leadParagraph}
               </p>
             </blockquote>
 
             <p className="text-sm sm:text-base text-[#5C463B] leading-[1.8] mb-10">
-              {t('about.organizerParagraph')}
+              {bodyParagraph}
             </p>
 
-            {/* Restrained Architectural Tenets (no heavy card grids) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-7 border-t border-[#C9A24D]/45">
               {Array.isArray(pillars) &&
                 pillars.map((pillar, index) => (
@@ -78,7 +87,6 @@ export const AboutSection: React.FC = () => {
           >
             <figure className="mx-auto max-w-md lg:max-w-none">
               <div className="relative border border-[#C9A24D]/65 bg-[#F6EBDA] p-2.5 sm:p-3.5 shadow-sm">
-                {/* Inner framing hairline */}
                 <div className="border border-[#650E1B]/20 overflow-hidden bg-[#302018]">
                   <img
                     src="/images/about-devotion.jpg"

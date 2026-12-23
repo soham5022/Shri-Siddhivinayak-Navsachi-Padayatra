@@ -1,55 +1,70 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
-import { Navbar } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { AboutSection } from './components/AboutSection';
-import { RouteSection } from './components/RouteSection';
-import { EventInfoSection } from './components/EventInfoSection';
-import { RegistrationPreviewSection } from './components/RegistrationPreviewSection';
-import { OrganizersSection } from './components/OrganizersSection';
-import { GallerySection } from './components/GallerySection';
-import { Footer } from './components/Footer';
-import { RegistrationModal } from './components/RegistrationModal';
-import { eventConfig } from './config/eventConfig';
+import { AuthProvider } from './context/AuthContext';
+import { EventProvider } from './context/EventContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { HomePage } from './pages/HomePage';
+
+const RegistrationPage = lazy(() =>
+  import('./pages/RegistrationPage').then((m) => ({ default: m.RegistrationPage }))
+);
+const DigitalPassPage = lazy(() =>
+  import('./pages/DigitalPassPage').then((m) => ({ default: m.DigitalPassPage }))
+);
+const StaffLoginPage = lazy(() =>
+  import('./pages/StaffLoginPage').then((m) => ({ default: m.StaffLoginPage }))
+);
+const VolunteerPortalPage = lazy(() =>
+  import('./pages/VolunteerPortalPage').then((m) => ({ default: m.VolunteerPortalPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen bg-[#FFF8ED] flex items-center justify-center text-sm text-[#5C463B]">
+      लोड होत आहे / Loading...
+    </div>
+  );
+}
 
 export function App() {
-  const { t } = useTranslation();
-  const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
-
-  const openRegistrationNotice = () => {
-    setRegistrationModalOpen(true);
-  };
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#FFF8ED] text-[#302018]">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#650E1B] focus:text-[#FFF8ED] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:border focus:border-[#C9A24D]"
-        >
-          {t('nav.home')}
-        </a>
-
-        <Navbar onOpenRegistrationNotice={openRegistrationNotice} />
-
-        <main id="main-content" className="flex-1">
-          <HeroSection onOpenRegistrationNotice={openRegistrationNotice} />
-          <AboutSection />
-          <RouteSection />
-          <EventInfoSection />
-          <RegistrationPreviewSection onOpenRegistrationNotice={openRegistrationNotice} />
-          <OrganizersSection />
-          <GallerySection items={eventConfig.gallery} />
-        </main>
-
-        <Footer />
-
-        <RegistrationModal
-          isOpen={registrationModalOpen}
-          onClose={() => setRegistrationModalOpen(false)}
-        />
-      </div>
+      <BrowserRouter>
+        <AuthProvider>
+          <EventProvider>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/register" element={<RegistrationPage />} />
+                <Route path="/pass" element={<DigitalPassPage />} />
+                <Route path="/pass/:code" element={<DigitalPassPage />} />
+                <Route path="/login" element={<StaffLoginPage />} />
+                <Route
+                  path="/volunteer"
+                  element={
+                    <ProtectedRoute allowedRoles={['volunteer', 'admin']}>
+                      <VolunteerPortalPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </EventProvider>
+        </AuthProvider>
+      </BrowserRouter>
     </MotionConfig>
   );
 }

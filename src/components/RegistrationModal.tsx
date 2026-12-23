@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { X, CalendarClock } from 'lucide-react';
+import { X, CalendarClock, Lock } from 'lucide-react';
 import { SacredKalashCrest, TempleDivider } from './SacredMotifs';
-import { eventConfig } from '../config/eventConfig';
+import { usePublicEvent } from '../context/EventContext';
 import type { SupportedLanguage } from '../types/padayatra';
 
 interface RegistrationModalProps {
@@ -13,9 +14,11 @@ interface RegistrationModalProps {
 
 export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, onClose }) => {
   const { t, i18n } = useTranslation();
+  const { bundle } = usePublicEvent();
   const shouldReduceMotion = useReducedMotion();
   const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
-  const eventYear = eventConfig.eventYear[lang];
+  const eventYear = lang === 'mr' ? bundle.event.edition_label_mr : bundle.event.edition_label_en;
+  const isClosed = bundle.event.registration_status === 'closed';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -28,6 +31,9 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  const customNotice =
+    lang === 'mr' ? bundle.settings.registration_notice_mr : bundle.settings.registration_notice_en;
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -37,7 +43,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
           aria-modal="true"
           aria-labelledby="registration-modal-title"
         >
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -48,7 +53,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
             aria-hidden="true"
           />
 
-          {/* Dialog Panel */}
           <motion.div
             initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -56,7 +60,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
             transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: 'easeOut' }}
             className="relative z-10 w-full max-w-lg border border-[#C9A24D]/70 bg-[#FFF8ED] p-6 sm:p-8 shadow-2xl"
           >
-            {/* Inner Gold Frame */}
             <div className="pointer-events-none absolute inset-2 border border-[#C9A24D]/30" aria-hidden="true" />
 
             <button
@@ -74,7 +77,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
               </div>
 
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#E87524] mb-2">
-                <CalendarClock className="h-3.5 w-3.5" />
+                {isClosed ? <Lock className="h-3.5 w-3.5" /> : <CalendarClock className="h-3.5 w-3.5" />}
                 {t('hero.badge', { year: eventYear })}
               </span>
 
@@ -82,26 +85,38 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ isOpen, on
                 id="registration-modal-title"
                 className="font-display devanagari-safe text-2xl sm:text-3xl font-semibold text-[#650E1B] mb-3"
               >
-                {t('registration.modalTitle')}
+                {isClosed ? t('registration.closedTitle') : t('registration.modalTitle')}
               </h3>
 
               <TempleDivider className="mb-5" />
 
               <p className="text-sm sm:text-base text-[#302018] leading-relaxed mb-4">
-                {t('registration.modalBody')}
+                {customNotice || (isClosed ? t('registration.closedBody') : t('registration.modalBody'))}
               </p>
 
               <p className="w-full border border-[#C9A24D]/40 bg-[#F6EBDA]/80 px-4 py-3 text-xs sm:text-sm font-medium text-[#650E1B] mb-6">
                 {t('registration.modalNote')}
               </p>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[44px] px-7 py-2.5 bg-[#650E1B] text-[#FFF8ED] text-sm font-medium tracking-wide border border-[#C9A24D]/60 hover:bg-[#440710] transition-colors cursor-pointer"
-              >
-                {t('common.closeModal')}
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {isClosed && (
+                  <Link
+                    to="/pass"
+                    onClick={onClose}
+                    className="min-h-[44px] inline-flex items-center px-6 py-2.5 bg-[#E87524] text-[#302018] text-sm font-semibold hover:bg-[#f08437] transition-colors"
+                  >
+                    {t('hero.passCta')}
+                  </Link>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-[44px] px-7 py-2.5 bg-[#650E1B] text-[#FFF8ED] text-sm font-medium tracking-wide border border-[#C9A24D]/60 hover:bg-[#440710] transition-colors cursor-pointer"
+                >
+                  {t('common.closeModal')}
+                </button>
+              </div>
             </div>
           </motion.div>
         </div>

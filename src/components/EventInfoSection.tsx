@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Calendar, Clock, HeartHandshake, UserCheck, QrCode } from 'lucide-react';
+import { Calendar, Clock, HeartHandshake, UserCheck, QrCode, MapPin } from 'lucide-react';
 import { TempleDivider } from './SacredMotifs';
-import { eventConfig } from '../config/eventConfig';
+import { usePublicEvent } from '../context/EventContext';
 import type { SupportedLanguage } from '../types/padayatra';
 
 interface EventDetailRow {
@@ -22,20 +22,32 @@ const ROW_ICONS: Record<EventDetailRow['key'], React.FC<{ className?: string }>>
 
 export const EventInfoSection: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const { bundle } = usePublicEvent();
   const shouldReduceMotion = useReducedMotion();
   const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
   const translatedItems = t('eventInfo.items', { returnObjects: true }) as EventDetailRow[];
 
+  const { event, settings, scheduleItems } = bundle;
+  const hasSchedule = settings.schedule_confirmed && scheduleItems.length > 0;
+
+  const confirmedDateText =
+    event.date_confirmed && event.event_date
+      ? new Intl.DateTimeFormat(lang === 'mr' ? 'mr-IN' : 'en-IN', {
+          dateStyle: 'full',
+        }).format(new Date(event.event_date))
+      : null;
+
   const items = Array.isArray(translatedItems)
     ? translatedItems.map((item) => {
-        if (item.key === 'date' && eventConfig.eventDateConfirmed && eventConfig.confirmedDate) {
-          return { ...item, value: eventConfig.confirmedDate[lang] };
+        if (item.key === 'date' && confirmedDateText) {
+          return { ...item, value: confirmedDateText };
+        }
+        if (item.key === 'schedule' && hasSchedule) {
+          return { ...item, value: t('eventInfo.scheduleConfirmedText') };
         }
         return item;
       })
     : [];
-
-  const activeAnnouncements = eventConfig.announcements.filter((a) => a.active);
 
   return (
     <section
@@ -43,7 +55,6 @@ export const EventInfoSection: React.FC = () => {
       className="bg-[#FFF8ED] py-16 sm:py-24 border-b border-[#C9A24D]/35"
     >
       <div className="mx-auto max-w-5xl px-5 sm:px-8 lg:px-10">
-        {/* Heading */}
         <motion.div
           initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
           whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
@@ -63,24 +74,6 @@ export const EventInfoSection: React.FC = () => {
           </p>
         </motion.div>
 
-        {/* Active Announcements Slot (renders only when official notices exist in eventConfig) */}
-        {activeAnnouncements.length > 0 && (
-          <div className="mb-8 space-y-3">
-            {activeAnnouncements.map((notice) => (
-              <div
-                key={notice.id}
-                className="border border-[#E87524]/60 bg-[#F6EBDA] px-5 py-4"
-              >
-                <h3 className="font-display devanagari-safe text-lg font-semibold text-[#650E1B]">
-                  {notice.title[lang]}
-                </h3>
-                <p className="text-sm text-[#302018] mt-1">{notice.message[lang]}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Traditional Patrika / Ledger Layout */}
         <motion.div
           initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
           whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
@@ -114,35 +107,52 @@ export const EventInfoSection: React.FC = () => {
           </dl>
         </motion.div>
 
-        {/* Future Schedule Slot (when scheduleConfirmed is true in eventConfig) */}
-        {eventConfig.scheduleConfirmed && eventConfig.scheduleItems.length > 0 && (
-          <div className="mt-8 border border-[#C9A24D]/55 bg-[#FFF8ED] p-6 sm:p-8">
+        {/* Programme Schedule Module */}
+        <div className="mt-8 border border-[#C9A24D]/55 bg-[#FFF8ED] p-6 sm:p-8">
+          <h3 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#650E1B] mb-4 flex items-center gap-2.5">
+            <Clock className="h-5 w-5 text-[#E87524]" aria-hidden="true" />
+            <span>{t('eventInfo.scheduleTitle')}</span>
+          </h3>
+
+          {hasSchedule ? (
             <dl className="divide-y divide-[#C9A24D]/30">
-              {eventConfig.scheduleItems.map((slot) => (
+              {scheduleItems.map((slot) => (
                 <div
                   key={slot.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6"
+                  className="py-4 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6"
                 >
-                  <dt className="text-sm font-semibold text-[#E87524] sm:w-40 shrink-0">
-                    {slot.timeLabel[lang]}
+                  <dt className="text-sm font-semibold text-[#E87524] sm:w-44 shrink-0">
+                    {lang === 'mr' ? slot.time_label_mr : slot.time_label_en}
                   </dt>
-                  <dd className="text-sm sm:text-base text-[#302018]">
-                    <span className="font-semibold text-[#650E1B]">{slot.title[lang]}</span>
-                    {slot.description && (
-                      <p className="text-xs sm:text-sm text-[#5C463B] mt-0.5">
-                        {slot.description[lang]}
+                  <dd className="text-sm sm:text-base text-[#302018] flex-1">
+                    <span className="font-semibold text-[#650E1B]">
+                      {lang === 'mr' ? slot.title_mr : slot.title_en}
+                    </span>
+                    {(slot.description_mr || slot.description_en) && (
+                      <p className="text-xs sm:text-sm text-[#5C463B] mt-1">
+                        {lang === 'mr' ? slot.description_mr : slot.description_en}
+                      </p>
+                    )}
+                    {(slot.location_mr || slot.location_en) && (
+                      <p className="inline-flex items-center gap-1 text-xs text-[#9E7C33] mt-1">
+                        <MapPin className="h-3 w-3" aria-hidden="true" />
+                        <span>{lang === 'mr' ? slot.location_mr : slot.location_en}</span>
                       </p>
                     )}
                   </dd>
                 </div>
               ))}
             </dl>
-          </div>
-        )}
+          ) : (
+            <p className="text-sm text-[#5C463B]">{t('eventInfo.schedulePending')}</p>
+          )}
+        </div>
 
-        <p className="mt-5 text-center text-xs sm:text-sm text-[#5C463B]">
-          {t('eventInfo.honestyNote')}
-        </p>
+        {!event.date_confirmed && (
+          <p className="mt-5 text-center text-xs sm:text-sm text-[#5C463B]">
+            {t('eventInfo.honestyNote')}
+          </p>
+        )}
       </div>
     </section>
   );

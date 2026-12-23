@@ -1,8 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, QrCode } from 'lucide-react';
 import { TempleDivider } from './SacredMotifs';
+import { usePublicEvent } from '../context/EventContext';
 
 interface RegistrationStep {
   number: string;
@@ -18,8 +20,33 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
   onOpenRegistrationNotice,
 }) => {
   const { t } = useTranslation();
+  const { bundle } = usePublicEvent();
+  const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
   const steps = t('registration.steps', { returnObjects: true }) as RegistrationStep[];
+  const status = bundle.event.registration_status;
+
+  const description =
+    status === 'open'
+      ? t('registration.openDescription')
+      : status === 'closed'
+      ? t('registration.closedDescription')
+      : t('registration.description');
+
+  const buttonLabel =
+    status === 'open'
+      ? t('registration.openButtonLabel')
+      : status === 'closed'
+      ? t('registration.closedButtonLabel')
+      : t('registration.buttonLabel');
+
+  const handleAction = () => {
+    if (status === 'open') {
+      navigate('/register');
+    } else {
+      onOpenRegistrationNotice();
+    }
+  };
 
   return (
     <section
@@ -27,7 +54,6 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
       className="bg-[#F6EBDA] py-16 sm:py-24 border-b border-[#C9A24D]/40"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-        {/* Heading Block */}
         <motion.div
           initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
           whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
@@ -43,11 +69,10 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
           </h2>
           <TempleDivider className="mb-5" />
           <p className="text-base sm:text-lg text-[#302018] leading-relaxed">
-            {t('registration.description')}
+            {description}
           </p>
         </motion.div>
 
-        {/* Three-Step Future Journey */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-12">
           {Array.isArray(steps) &&
             steps.map((step, index) => (
@@ -77,19 +102,34 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
             ))}
         </div>
 
-        {/* Action Button */}
-        <div className="flex flex-col items-center justify-center text-center">
+        <div className="flex flex-col items-center justify-center text-center gap-4">
           <button
             type="button"
-            onClick={onOpenRegistrationNotice}
-            className="group inline-flex min-h-[50px] items-center justify-center gap-3 bg-[#650E1B] px-8 py-3.5 text-sm sm:text-base font-medium text-[#FFF8ED] border border-[#C9A24D]/70 hover:bg-[#440710] transition-colors shadow-sm cursor-pointer"
+            onClick={handleAction}
+            className={`group inline-flex min-h-[50px] items-center justify-center gap-3 px-8 py-3.5 text-sm sm:text-base font-medium border transition-colors shadow-sm cursor-pointer ${
+              status === 'open'
+                ? 'bg-[#E87524] text-[#302018] border-[#C95B10] hover:bg-[#f08437] font-semibold'
+                : 'bg-[#650E1B] text-[#FFF8ED] border-[#C9A24D]/70 hover:bg-[#440710]'
+            }`}
           >
-            <span>{t('registration.buttonLabel')}</span>
+            <span>{buttonLabel}</span>
             <ArrowRight
-              className="h-4 w-4 text-[#E87524] transition-transform duration-200 group-hover:translate-x-0.5"
+              className={`h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 ${
+                status === 'open' ? 'text-[#302018]' : 'text-[#E87524]'
+              }`}
               aria-hidden="true"
             />
           </button>
+
+          {status !== 'coming_soon' && (
+            <Link
+              to="/pass"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#650E1B] hover:text-[#E87524] underline underline-offset-4 transition-colors"
+            >
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              <span>{t('registration.recoverExistingLink')}</span>
+            </Link>
+          )}
         </div>
       </div>
     </section>

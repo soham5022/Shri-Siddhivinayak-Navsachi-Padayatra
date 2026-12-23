@@ -1,0 +1,373 @@
+export type StaffRole = 'admin' | 'volunteer';
+
+export type EditionRegistrationStatus = 'coming_soon' | 'open' | 'closed';
+
+export type ParticipantStatus = 'pending' | 'confirmed' | 'cancelled';
+
+export type PassStatus = 'active' | 'revoked';
+
+export type FieldType =
+  | 'text'
+  | 'tel'
+  | 'email'
+  | 'number'
+  | 'select'
+  | 'textarea'
+  | 'checkbox';
+
+export interface SelectOption {
+  value: string;
+  label_mr: string;
+  label_en: string;
+}
+
+export interface ValidationRules {
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  pattern?: string;
+}
+
+export interface EventEdition {
+  id: string;
+  slug: string;
+  edition_year: number;
+  edition_label_mr: string;
+  edition_label_en: string;
+  title_mr: string;
+  title_en: string;
+  tagline_mr: string;
+  tagline_en: string;
+  event_date: string | null;
+  date_confirmed: boolean;
+  registration_status: EditionRegistrationStatus;
+  is_published: boolean;
+  is_current: boolean;
+  is_archived: boolean;
+  pass_code_prefix: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventSettings {
+  id: string;
+  event_id: string;
+  about_lead_mr: string;
+  about_lead_en: string;
+  about_body_mr: string;
+  about_body_en: string;
+  organizer_name_mr: string;
+  organizer_name_en: string;
+  organizer_desc_mr: string;
+  organizer_desc_en: string;
+  route_is_reference: boolean;
+  route_confirmed: boolean;
+  route_note_mr: string;
+  route_note_en: string;
+  schedule_confirmed: boolean;
+  committee_confirmed: boolean;
+  contact_location_mr: string;
+  contact_location_en: string;
+  contact_address_mr: string | null;
+  contact_address_en: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  whatsapp_url: string | null;
+  registration_capacity: number | null;
+  registration_notice_mr: string | null;
+  registration_notice_en: string | null;
+  privacy_notice_mr: string | null;
+  privacy_notice_en: string | null;
+  badge_enabled: boolean;
+  coupon_enabled: boolean;
+  pass_footer_note_mr: string | null;
+  pass_footer_note_en: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RegistrationFieldConfig {
+  id: string;
+  event_id: string;
+  field_key: string;
+  field_type: FieldType;
+  label_mr: string;
+  label_en: string;
+  placeholder_mr: string | null;
+  placeholder_en: string | null;
+  help_text_mr: string | null;
+  help_text_en: string | null;
+  options: SelectOption[];
+  is_required: boolean;
+  is_enabled: boolean;
+  is_system: boolean;
+  validation_rules: ValidationRules;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipantRecord {
+  id: string;
+  event_id: string;
+  registration_code: string;
+  full_name: string;
+  mobile_number: string;
+  email: string | null;
+  locality: string | null;
+  age_group: string | null;
+  gender: string | null;
+  emergency_contact: string | null;
+  status: ParticipantStatus;
+  consent_accepted: boolean;
+  consent_accepted_at: string;
+  language_preference: 'mr' | 'en';
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipantResponseRecord {
+  id: string;
+  event_id: string;
+  participant_id: string;
+  field_id: string | null;
+  field_key: string;
+  response_value: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DigitalPassRecord {
+  id: string;
+  event_id: string;
+  participant_id: string;
+  registration_code: string;
+  pass_status: PassStatus;
+  reissued_count: number;
+  last_issued_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  event_id: string;
+  participant_id: string;
+  checked_in_by: string;
+  checked_in_at: string;
+  checkpoint_name: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DistributionRecord {
+  id: string;
+  event_id: string;
+  participant_id: string;
+  item_type: 'badge' | 'coupon';
+  distributed_by: string;
+  distributed_at: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AnnouncementRecord {
+  id: string;
+  event_id: string;
+  title_mr: string;
+  title_en: string;
+  message_mr: string;
+  message_en: string;
+  priority: 'normal' | 'important' | 'urgent';
+  is_active: boolean;
+  published_at: string;
+  expires_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GalleryItemRecord {
+  id: string;
+  event_id: string;
+  storage_path: string | null;
+  image_url: string;
+  alt_mr: string;
+  alt_en: string;
+  caption_mr: string | null;
+  caption_en: string | null;
+  edition_year_label: string | null;
+  is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganizerRecord {
+  id: string;
+  event_id: string;
+  name_mr: string;
+  name_en: string;
+  designation_mr: string;
+  designation_en: string;
+  photo_url: string | null;
+  photo_storage_path: string | null;
+  contact_phone: string | null;
+  is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScheduleItemRecord {
+  id: string;
+  event_id: string;
+  time_label_mr: string;
+  time_label_en: string;
+  title_mr: string;
+  title_en: string;
+  description_mr: string | null;
+  description_en: string | null;
+  location_mr: string | null;
+  location_en: string | null;
+  is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RouteStopRecord {
+  id: string;
+  event_id: string;
+  stop_role: 'start' | 'intermediate' | 'destination';
+  title_mr: string;
+  title_en: string;
+  locality_mr: string;
+  locality_en: string;
+  landmark_mr: string | null;
+  landmark_en: string | null;
+  estimated_time_mr: string | null;
+  estimated_time_en: string | null;
+  is_reference_only: boolean;
+  is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GuidelineRecord {
+  id: string;
+  event_id: string;
+  category: 'general' | 'health' | 'discipline' | 'safety';
+  title_mr: string;
+  title_en: string;
+  body_mr: string;
+  body_en: string;
+  is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FaqRecord {
+  id: string;
+  event_id: string;
+  question_mr: string;
+  question_en: string;
+  answer_mr: string;
+  answer_en: string;
+  is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffProfile {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  assigned_checkpoint: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffWithRole extends StaffProfile {
+  role: StaffRole;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  event_id: string | null;
+  actor_id: string | null;
+  actor_role: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface DigitalPassPayload {
+  registrationCode: string;
+  qrPayload: string;
+  participantName: string;
+  status: ParticipantStatus;
+  passStatus: PassStatus;
+  issuedAt: string;
+  eventId: string;
+  eventTitleMr: string;
+  eventTitleEn: string;
+  editionLabelMr: string;
+  editionLabelEn: string;
+  eventDate: string | null;
+  dateConfirmed: boolean;
+  organizerNameMr: string;
+  organizerNameEn: string;
+  footerNoteMr: string | null;
+  footerNoteEn: string | null;
+}
+
+export interface VolunteerVerificationResult {
+  participantId: string;
+  registrationCode: string;
+  fullName: string;
+  participantStatus: ParticipantStatus;
+  passStatus: PassStatus;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+  badgeEnabled: boolean;
+  badgeDistributed: boolean;
+  badgeDistributedAt: string | null;
+  couponEnabled: boolean;
+  couponDistributed: boolean;
+  couponDistributedAt: string | null;
+}
+
+export interface PublicEventBundle {
+  source: 'supabase' | 'fallback';
+  event: EventEdition;
+  settings: EventSettings;
+  routeStops: RouteStopRecord[];
+  scheduleItems: ScheduleItemRecord[];
+  announcements: AnnouncementRecord[];
+  gallery: GalleryItemRecord[];
+  organizers: OrganizerRecord[];
+  guidelines: GuidelineRecord[];
+  faqs: FaqRecord[];
+  registrationFields: RegistrationFieldConfig[];
+}
+
+export interface AdminParticipantRow extends ParticipantRecord {
+  pass_status?: PassStatus;
+  checked_in_at?: string | null;
+  badge_distributed_at?: string | null;
+  coupon_distributed_at?: string | null;
+  responses?: ParticipantResponseRecord[];
+}

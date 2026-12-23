@@ -93,3 +93,28 @@
   outline: 2px solid #E87524;
   outline-offset: 3px;
 }
+
+/* Print-friendly layout for Digital Padayatra Pass */
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-pass-container {
+    box-shadow: none !important;
+    border: 2px solid #650E1B !important;
+    page-break-inside: avoid;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+  }
+}
