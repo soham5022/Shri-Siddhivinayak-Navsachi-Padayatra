@@ -1,24 +1,13 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Home,
-  KeyRound,
-  QrCode,
-  Search,
-  Share2,
-  WifiOff,
-} from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, KeyRound, QrCode, Search, WifiOff } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { RegistrationModal } from '../components/RegistrationModal';
 import { DigitalPassCard } from '../components/DigitalPassCard';
-import { SacredDivider, TwentyOneEditionCrest } from '../components/SacredMotifs';
+import { TempleDivider } from '../components/SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
-import { crestReveal, sanctumReveal } from '../lib/motion';
 import {
   loadActivePassFromSession,
   recoverDigitalPass,
@@ -27,15 +16,9 @@ import {
 import type { DigitalPassPayload } from '../types/database';
 
 export const DigitalPassPage: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { bundle } = usePublicEvent();
-  const shouldReduceMotion = useReducedMotion();
-  const lang = i18n.language === 'en' ? 'en' : 'mr';
   const { code: routeCode } = useParams<{ code?: string }>();
-  const location = useLocation();
-  const justRegistered = Boolean(
-    (location.state as { justRegistered?: boolean } | null)?.justRegistered
-  );
   const [modalOpen, setModalOpen] = useState(false);
 
   const [activePass, setActivePass] = useState<DigitalPassPayload | null>(() => {
@@ -55,7 +38,6 @@ export const DigitalPassPage: React.FC = () => {
   const [recovering, setRecovering] = useState(false);
   const [recoverError, setRecoverError] = useState<string | null>(null);
   const [recoverSuccess, setRecoverSuccess] = useState(false);
-  const [sharedCopied, setSharedCopied] = useState(false);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -70,33 +52,6 @@ export const DigitalPassPage: React.FC = () => {
       window.removeEventListener('offline', onOffline);
     };
   }, []);
-
-  const handleShareEventInvitation = async () => {
-    // Privacy: Share ONLY the public homepage URL and event identity, never participant name/code.
-    const publicUrl = typeof window !== 'undefined' ? `${window.location.origin}/` : '';
-    const message = `${t('pass.sharePublicMessage')} ${publicUrl}`;
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({
-          title: t('common.eventTitle'),
-          text: t('pass.sharePublicMessage'),
-          url: publicUrl,
-        });
-        return;
-      } catch {
-        // Fallback to clipboard copy
-      }
-    }
-    try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(message);
-        setSharedCopied(true);
-        window.setTimeout(() => setSharedCopied(false), 2400);
-      }
-    } catch {
-      // Clipboard blocked
-    }
-  };
 
   const handleRecoverSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,10 +73,10 @@ export const DigitalPassPage: React.FC = () => {
           res.errorCode === 'RATE_LIMITED'
             ? t('pass.recoverRateLimited')
             : res.errorCode === 'NETWORK_ERROR'
-              ? t('volunteer.errors.NETWORK_ERROR')
-              : res.errorCode === 'SUPABASE_NOT_CONFIGURED'
-                ? t('registrationValidation.SUPABASE_NOT_CONFIGURED')
-                : t('pass.recoverError')
+            ? t('volunteer.errors.NETWORK_ERROR')
+            : res.errorCode === 'SUPABASE_NOT_CONFIGURED'
+            ? t('registrationValidation.SUPABASE_NOT_CONFIGURED')
+            : t('pass.recoverError')
         );
         return;
       }
@@ -135,95 +90,38 @@ export const DigitalPassPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF5DF] text-[#160B07]">
+    <div className="min-h-screen flex flex-col bg-[#FFF5DF] text-[#160B07]">
       <Navbar onOpenRegistrationNotice={() => setModalOpen(true)} />
 
-      <main className="temple-paper-surface flex-1 pt-24 pb-16 sm:pt-28 sm:pb-24">
+      <main className="flex-1 temple-paper-surface pt-24 pb-12 sm:pt-28 sm:pb-16">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-          {/* Celebratory Registration Success Experience OR Standard Header */}
-          {justRegistered && activePass ? (
-            <motion.div
-              variants={shouldReduceMotion ? undefined : sanctumReveal}
-              initial={shouldReduceMotion ? undefined : 'hidden'}
-              animate={shouldReduceMotion ? undefined : 'visible'}
-              className="no-print mx-auto mb-12 max-w-3xl border border-[#D4AF37]/75 bg-[#450609] p-7 text-center text-[#FFF5DF] shadow-lg sm:p-10"
-            >
-              <motion.div
-                variants={shouldReduceMotion ? undefined : crestReveal}
-                initial={shouldReduceMotion ? undefined : 'hidden'}
-                animate={shouldReduceMotion ? undefined : 'visible'}
-              >
-                <TwentyOneEditionCrest className="mx-auto mb-4 h-24 w-24" lang={lang} />
-              </motion.div>
-
-              <p className="font-display devanagari-safe text-sm font-semibold tracking-wide text-[#D4AF37]">
-                {t('common.eventInvocation')}
-              </p>
-              <h1 className="mt-2 font-display devanagari-safe text-3xl font-bold text-[#FFF5DF] sm:text-4xl">
-                {t('pass.welcomeTitle')}
-              </h1>
-              <p className="mx-auto mt-3 max-w-xl devanagari-safe text-sm leading-relaxed text-[#FFF5DF]/85 sm:text-base">
-                {t('pass.welcomeSubtitle')}
-              </p>
-
-              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-3 border border-[#D4AF37]/45 bg-[#650E1B]/75 px-5 py-2.5 text-sm">
-                <span className="font-semibold text-[#FFF5DF]">{activePass.participantName}</span>
-                <span className="text-[#D4AF37]">•</span>
-                <span className="font-mono font-bold tracking-wider text-[#F58220]">
-                  {activePass.registrationCode}
-                </span>
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => void handleShareEventInvitation()}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 bg-[#F58220] px-5 py-2 text-sm font-bold text-[#160B07] transition-colors hover:bg-[#ff9438]"
-                >
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
-                  <span>{sharedCopied ? t('pass.shareCopied') : t('pass.shareEventBtn')}</span>
-                </button>
-
-                <Link
-                  to="/"
-                  className="inline-flex min-h-[44px] items-center gap-2 border border-[#D4AF37]/65 px-5 py-2 text-sm font-semibold text-[#FFF5DF] transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/10"
-                >
-                  <Home className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
-                  <span>{t('common.backToHome')}</span>
-                </Link>
-              </div>
-            </motion.div>
-          ) : (
-            <div className="no-print mx-auto mb-10 max-w-2xl text-center sm:mb-12">
-              <h1 className="mb-3 font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl">
-                {t('pass.pageTitle')}
-              </h1>
-              <SacredDivider className="mx-auto mb-4 w-36 text-[#D4AF37]" />
-              <p className="devanagari-safe text-sm text-[#160B07]/85 sm:text-base">
-                {t('pass.pageSubtitle')}
-              </p>
-            </div>
-          )}
+          <div className="no-print text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+            <h1 className="font-display devanagari-safe text-3xl sm:text-4xl font-semibold text-[#450609] mb-3">
+              {t('pass.pageTitle')}
+            </h1>
+            <TempleDivider className="mb-4" />
+            <p className="text-sm sm:text-base text-[#5C463B]">{t('pass.pageSubtitle')}</p>
+          </div>
 
           {!isOnline && (
             <div
               role="alert"
-              className="no-print mx-auto mb-6 flex max-w-2xl items-center gap-2 border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+              className="no-print mb-6 flex items-center gap-2 border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950 max-w-2xl mx-auto"
             >
               <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('common.offlineBanner')}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Active Digital Pass Display */}
             <div className="lg:col-span-7">
               {recoverSuccess && (
                 <div
                   role="status"
-                  className="no-print mx-auto mb-5 flex max-w-lg items-start gap-2.5 border border-emerald-800/35 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                  className="no-print mb-5 flex items-start gap-2.5 border border-emerald-800/35 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 max-w-lg mx-auto"
                 >
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                  <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{t('pass.recoverSuccess')}</span>
                 </div>
               )}
@@ -231,18 +129,18 @@ export const DigitalPassPage: React.FC = () => {
               {activePass ? (
                 <DigitalPassCard pass={activePass} />
               ) : (
-                <div className="no-print mx-auto max-w-lg border border-dashed border-[#D4AF37]/75 bg-[#FAF0D7]/65 p-8 text-center sm:p-10">
-                  <QrCode className="mx-auto mb-3 h-10 w-10 text-[#450609]/70" aria-hidden="true" />
-                  <h2 className="mb-2 font-display devanagari-safe text-xl font-bold text-[#450609]">
+                <div className="no-print border border-dashed border-[#C9A24D]/75 bg-[#F6EBDA]/65 p-8 sm:p-10 text-center max-w-lg mx-auto">
+                  <QrCode className="mx-auto h-10 w-10 text-[#650E1B]/70 mb-3" aria-hidden="true" />
+                  <h2 className="font-display devanagari-safe text-xl font-semibold text-[#650E1B] mb-2">
                     {t('pass.noPassTitle')}
                   </h2>
-                  <p className="mb-5 devanagari-safe text-sm leading-relaxed text-[#160B07]/80">
+                  <p className="text-sm text-[#5C463B] mb-5 leading-relaxed">
                     {t('pass.noPassDescription')}
                   </p>
                   {bundle.event.registration_status === 'open' && (
                     <Link
                       to="/register"
-                      className="inline-flex min-h-[44px] items-center justify-center border border-[#D4AF37]/60 bg-[#450609] px-6 py-2.5 text-sm font-semibold text-[#FFF5DF] hover:bg-[#650E1B]"
+                      className="inline-flex min-h-[44px] items-center justify-center bg-[#650E1B] px-6 py-2.5 text-sm font-medium text-[#FFF8ED] border border-[#C9A24D]/60 hover:bg-[#440710]"
                     >
                       {t('pass.newRegistrationBtn')}
                     </Link>
@@ -253,32 +151,32 @@ export const DigitalPassPage: React.FC = () => {
 
             {/* Secure Pass Recovery Panel */}
             <div className="no-print lg:col-span-5">
-              <div className="border border-[#D4AF37]/70 bg-[#FFF5DF] p-6 shadow-xs sm:p-7">
-                <div className="mb-2 flex items-center gap-2.5">
-                  <KeyRound className="h-5 w-5 text-[#F58220]" aria-hidden="true" />
-                  <h2 className="font-display devanagari-safe text-xl font-bold text-[#450609] sm:text-2xl">
+              <div className="border border-[#C9A24D]/70 bg-[#FFF8ED] p-6 sm:p-7 shadow-xs">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <KeyRound className="h-5 w-5 text-[#E87524]" aria-hidden="true" />
+                  <h2 className="font-display devanagari-safe text-xl sm:text-2xl font-semibold text-[#650E1B]">
                     {t('pass.recoverHeading')}
                   </h2>
                 </div>
 
-                <p className="mb-5 devanagari-safe text-xs leading-relaxed text-[#160B07]/80 sm:text-sm">
+                <p className="text-xs sm:text-sm text-[#5C463B] leading-relaxed mb-5">
                   {t('pass.recoverDescription')}
                 </p>
 
                 {/* Verification Mode Switch */}
                 <div
                   role="tablist"
-                  className="mb-5 grid grid-cols-2 border border-[#D4AF37]/60 bg-[#FAF0D7] p-0.5"
+                  className="grid grid-cols-2 border border-[#C9A24D]/60 bg-[#F6EBDA] p-0.5 mb-5"
                 >
                   <button
                     type="button"
                     role="tab"
                     aria-selected={verifyMode === 'code'}
                     onClick={() => setVerifyMode('code')}
-                    className={`cursor-pointer py-2 text-xs font-semibold transition-colors ${
+                    className={`py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       verifyMode === 'code'
-                        ? 'bg-[#450609] text-[#FFF5DF]'
-                        : 'text-[#160B07] hover:text-[#450609]'
+                        ? 'bg-[#650E1B] text-[#FFF8ED]'
+                        : 'text-[#302018] hover:text-[#650E1B]'
                     }`}
                   >
                     {t('pass.verifyByCode')}
@@ -288,32 +186,29 @@ export const DigitalPassPage: React.FC = () => {
                     role="tab"
                     aria-selected={verifyMode === 'name'}
                     onClick={() => setVerifyMode('name')}
-                    className={`cursor-pointer py-2 text-xs font-semibold transition-colors ${
+                    className={`py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       verifyMode === 'name'
-                        ? 'bg-[#450609] text-[#FFF5DF]'
-                        : 'text-[#160B07] hover:text-[#450609]'
+                        ? 'bg-[#650E1B] text-[#FFF8ED]'
+                        : 'text-[#302018] hover:text-[#650E1B]'
                     }`}
                   >
                     {t('pass.verifyByName')}
                   </button>
                 </div>
 
-                <form onSubmit={(e) => void handleRecoverSubmit(e)} className="space-y-4">
+                <form onSubmit={handleRecoverSubmit} className="space-y-4">
                   {recoverError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2 border border-red-800/35 bg-red-50 px-3.5 py-2.5 text-xs text-red-900 sm:text-sm"
+                      className="flex items-start gap-2 border border-red-800/35 bg-red-50 px-3.5 py-2.5 text-xs sm:text-sm text-red-900"
                     >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+                      <AlertCircle className="h-4 w-4 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{recoverError}</span>
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label
-                      htmlFor="rec-mobile"
-                      className="block devanagari-safe text-xs font-semibold text-[#450609] sm:text-sm"
-                    >
+                    <label htmlFor="rec-mobile" className="block text-xs sm:text-sm font-semibold text-[#302018]">
                       {t('pass.mobileLabel')}
                     </label>
                     <input
@@ -324,16 +219,13 @@ export const DigitalPassPage: React.FC = () => {
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
                       placeholder="9876543210"
-                      className="min-h-[44px] w-full border border-[#D4AF37] bg-white px-3 py-2 text-sm text-[#160B07]"
+                      className="w-full min-h-[42px] border border-[#C9A24D] bg-white px-3 py-2 text-sm text-[#302018]"
                     />
                   </div>
 
                   {verifyMode === 'code' ? (
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="rec-code"
-                        className="block devanagari-safe text-xs font-semibold text-[#450609] sm:text-sm"
-                      >
+                      <label htmlFor="rec-code" className="block text-xs sm:text-sm font-semibold text-[#302018]">
                         {t('pass.regCodeLabel')}
                       </label>
                       <input
@@ -343,15 +235,12 @@ export const DigitalPassPage: React.FC = () => {
                         value={registrationCode}
                         onChange={(e) => setRegistrationCode(e.target.value.toUpperCase())}
                         placeholder="SSNP-2027-A7K3M9"
-                        className="min-h-[44px] w-full border border-[#D4AF37] bg-white px-3 py-2 font-mono text-sm uppercase text-[#160B07]"
+                        className="w-full min-h-[42px] border border-[#C9A24D] bg-white px-3 py-2 font-mono text-sm uppercase text-[#302018]"
                       />
                     </div>
                   ) : (
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="rec-name"
-                        className="block devanagari-safe text-xs font-semibold text-[#450609] sm:text-sm"
-                      >
+                      <label htmlFor="rec-name" className="block text-xs sm:text-sm font-semibold text-[#302018]">
                         {t('pass.fullNameLabel')}
                       </label>
                       <input
@@ -360,16 +249,13 @@ export const DigitalPassPage: React.FC = () => {
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="min-h-[44px] w-full border border-[#D4AF37] bg-white px-3 py-2 text-sm text-[#160B07]"
+                        className="w-full min-h-[42px] border border-[#C9A24D] bg-white px-3 py-2 text-sm text-[#302018]"
                       />
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label
-                      htmlFor="rec-pin"
-                      className="block devanagari-safe text-xs font-semibold text-[#450609] sm:text-sm"
-                    >
+                    <label htmlFor="rec-pin" className="block text-xs sm:text-sm font-semibold text-[#302018]">
                       {t('pass.pinLabel')}
                     </label>
                     <input
@@ -381,16 +267,16 @@ export const DigitalPassPage: React.FC = () => {
                       value={recoveryPin}
                       onChange={(e) => setRecoveryPin(e.target.value.replace(/\D/g, ''))}
                       placeholder="••••"
-                      className="min-h-[44px] w-full border border-[#D4AF37] bg-white px-3 py-2 text-sm tracking-widest text-[#160B07]"
+                      className="w-full min-h-[42px] border border-[#C9A24D] bg-white px-3 py-2 text-sm tracking-widest text-[#302018]"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={recovering}
-                    className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 border border-[#D4AF37]/70 bg-[#450609] px-5 py-2.5 text-sm font-semibold text-[#FFF5DF] transition-colors hover:bg-[#650E1B] disabled:opacity-60"
+                    className="w-full inline-flex min-h-[46px] items-center justify-center gap-2 bg-[#650E1B] px-5 py-2.5 text-sm font-semibold text-[#FFF8ED] border border-[#C9A24D]/70 hover:bg-[#440710] disabled:opacity-60 transition-colors cursor-pointer"
                   >
-                    <Search className="h-4 w-4 text-[#F58220]" aria-hidden="true" />
+                    <Search className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
                     <span>{recovering ? t('pass.recoveringBtn') : t('pass.recoverBtn')}</span>
                   </button>
                 </form>

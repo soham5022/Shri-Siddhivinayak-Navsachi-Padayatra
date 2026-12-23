@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { OpeningDoorway } from '../components/OpeningDoorway';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
@@ -18,22 +18,9 @@ import { FaqsSection } from '../components/FaqsSection';
 import { Footer } from '../components/Footer';
 import { MobileStickyCta } from '../components/MobileStickyCta';
 import { RegistrationModal } from '../components/RegistrationModal';
-import { usePublicEvent } from '../context/EventContext';
-import { resolveEventAssets } from '../config/assets';
 
 export const HomePage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
-  const { bundle } = usePublicEvent();
-
-  // Keep dynamic social sharing meta image synced with configured Admin asset
-  useEffect(() => {
-    const shareImg = resolveEventAssets(bundle.settings).socialShareImage;
-    if (!shareImg || typeof document === 'undefined') return;
-    const ogImg = document.querySelector('meta[property="og:image"]');
-    const twImg = document.querySelector('meta[name="twitter:image"]');
-    if (ogImg) ogImg.setAttribute('content', shareImg);
-    if (twImg) twImg.setAttribute('content', shareImg);
-  }, [bundle.settings]);
 
   return (
     <div className="min-h-screen bg-[#FFF5DF] text-[#160B07]">
@@ -47,16 +34,16 @@ export const HomePage: React.FC = () => {
           onOpenModal={() => setModalOpen(true)}
           onOpenRegisterNotice={() => setModalOpen(true)}
         />
-        <CountdownSection />
         <LegacySection />
+        <CountdownSection />
         <AnnouncementsSection />
         <AboutSection />
         <RouteSection />
         <EventInfoSection />
         <PosterSection />
+        <RegistrationPreviewSection onOpenRegistrationNotice={() => setModalOpen(true)} />
         <GallerySection />
         <OrganizersSection />
-        <RegistrationPreviewSection onOpenRegistrationNotice={() => setModalOpen(true)} />
         <ContactSevaSection />
         <GuidelinesSection />
         <FaqsSection />

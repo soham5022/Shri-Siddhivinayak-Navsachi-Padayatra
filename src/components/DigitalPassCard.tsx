@@ -80,17 +80,13 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
             aria-hidden="true"
           />
-          <div className="relative z-10 flex flex-col items-center">
-            <div className="mb-3 flex items-center justify-center gap-3">
+          <div className="relative z-10">
+            <div className="mb-2 flex items-center justify-center gap-3">
               <SacredKalashCrest className="h-8 w-8 shrink-0 text-[#D4AF37]" />
               <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
                 {t('common.eventInvocation')}
               </span>
-              <TwentyOneEditionCrest
-                className="h-14 w-14 shrink-0"
-                label={crestLabel}
-                lang={lang}
-              />
+              <TwentyOneEditionCrest className="h-9 w-9 shrink-0" label={crestLabel} />
             </div>
 
             <h2 className="font-display devanagari-safe text-xl font-bold text-[#FFF5DF] sm:text-2xl">
@@ -103,7 +99,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
         </div>
 
         {/* Invitation Inner Frame Body */}
-        <div className="relative p-6 sm:p-8">
+        <div className="relative p-6 sm:p-7">
           <TempleCornerOrnament className="pointer-events-none absolute top-2 left-2 h-7 w-7 text-[#D4AF37]/80" />
           <TempleCornerOrnament className="pointer-events-none absolute top-2 right-2 h-7 w-7 rotate-90 text-[#D4AF37]/80" />
           <TempleCornerOrnament className="pointer-events-none absolute bottom-2 right-2 h-7 w-7 rotate-180 text-[#D4AF37]/80" />
@@ -113,22 +109,22 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
             <span className="inline-flex items-center gap-1.5 border border-[#D4AF37] bg-[#FAF0D7] px-3.5 py-1 text-xs font-semibold text-[#450609]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#F58220]" aria-hidden="true" />
               <span>
-                {t('pass.badgeLabel')} ({lang === 'mr' ? 'वर्ष २१ वे' : '21st Edition'})
+                {t('pass.badgeLabel')} ({lang === 'mr' ? pass.editionLabelMr : pass.editionLabelEn})
               </span>
             </span>
           </div>
 
-          {/* High-Contrast Opaque Cryptographic QR Block */}
+          {/* Opaque Cryptographic QR Block */}
           <div className="mb-6 flex flex-col items-center">
-            <div className="border-2 border-[#D4AF37] bg-white p-4 shadow-xs">
+            <div className="border-2 border-[#D4AF37] bg-white p-3 shadow-xs">
               {qrImageUrl ? (
                 <img
                   src={qrImageUrl}
                   alt={t('pass.qrAlt', { code: pass.registrationCode })}
-                  className="h-48 w-48 object-contain sm:h-52 sm:w-52"
+                  className="h-44 w-44 object-contain sm:h-48 sm:w-48"
                 />
               ) : (
-                <div className="flex h-48 w-48 items-center justify-center text-xs text-[#650E1B] sm:h-52 sm:w-52">
+                <div className="flex h-44 w-44 items-center justify-center text-xs text-[#650E1B] sm:h-48 sm:w-48">
                   {t('common.loading')}
                 </div>
               )}

@@ -104,8 +104,8 @@ export async function renderPassCanvas(
   const editionNum = pass.editionNumber ?? 21;
   const editionBadgeText =
     lang === 'mr'
-      ? `वर्ष ${editionNum === 21 ? '२१ वे' : editionNum} (${pass.editionLabelMr}) • अधिकृत डिजिटल पास`
-      : `21st Edition (${pass.editionLabelEn}) • Official Digital Pass`;
+      ? `२१ वे पर्व (${pass.editionLabelMr}) • अधिकृत डिजिटल पास`
+      : `Edition ${editionNum} (${pass.editionLabelEn}) • Official Digital Pass`;
 
   drawRoundedRect(ctx, width / 2 - 280, 296, 560, 48, 24);
   ctx.fillStyle = '#650E1B';

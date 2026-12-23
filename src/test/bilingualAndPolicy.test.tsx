@@ -18,9 +18,7 @@ vi.mock('../context/EventContext', () => ({
 
 import { HomePage } from '../pages/HomePage';
 import { RegistrationPage } from '../pages/RegistrationPage';
-import { DigitalPassPage } from '../pages/DigitalPassPage';
 import { CountdownSection } from '../components/CountdownSection';
-import { AdminAppearanceTab } from '../components/admin/AdminAppearanceTab';
 
 describe('Bilingual Marathi-English & Missing Information Policy', () => {
   beforeEach(async () => {
@@ -177,7 +175,7 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
     );
 
     expect(screen.getByText(/NAVI MUMBAI'S BIGGEST PADYATRA UTSAV/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/21 Years\. One Faith\. One Divine Journey\./i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/21 Years\. One Faith\. One Divine Journey\./i)).toBeInTheDocument();
     expect(screen.getByText(/Shri Anand Kamat/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\+91 8433716465/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/\+91 8976571622/)).toBeNull();
@@ -204,87 +202,5 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
     expect(screen.getByRole('link', { name: /Download Poster/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Message on WhatsApp/i })).toBeInTheDocument();
     expect(screen.getByText(/\+91 8976571622/)).toBeInTheDocument();
-  });
-
-  it('renders Registration Success reveal screen in Marathi and English with public-only event share', async () => {
-    window.sessionStorage.setItem(
-      'padayatra_active_pass',
-      JSON.stringify({
-        registrationCode: 'SSNP-2027-SUCC99',
-        qrPayload: 'SSNP1:' + 'a'.repeat(64),
-        participantName: 'प्रणव कुलकर्णी',
-        status: 'confirmed',
-        passStatus: 'active',
-        issuedAt: '2027-01-01T00:00:00.000Z',
-        eventId: 'ev-2027',
-        editionNumber: 21,
-        eventTitleMr: 'श्री सिद्धिविनायक नवसाची पदयात्रा',
-        eventTitleEn: 'Shri Siddhivinayak Navsachi Padayatra',
-        editionLabelMr: '२०२७',
-        editionLabelEn: '2027',
-        eventDate: null,
-        dateConfirmed: false,
-        organizerNameMr: 'अपना फाउंडेशन, ऐरोली',
-        organizerNameEn: 'Apna Foundation, Airoli',
-        footerNoteMr: null,
-        footerNoteEn: null,
-      })
-    );
-
-    await i18n.changeLanguage('mr');
-    const { rerender } = render(
-      <MemoryRouter
-        initialEntries={[
-          { pathname: '/pass/SSNP-2027-SUCC99', state: { justRegistered: true } },
-        ]}
-      >
-        <Routes>
-          <Route path="/pass/:code" element={<DigitalPassPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText('आपली नोंदणी यशस्वी झाली आहे!')).toBeInTheDocument();
-    expect(screen.getAllByText('प्रणव कुलकर्णी').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('SSNP-2027-SUCC99').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /निमंत्रण शेअर करा/i })).toBeInTheDocument();
-
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
-    rerender(
-      <MemoryRouter
-        initialEntries={[
-          { pathname: '/pass/SSNP-2027-SUCC99', state: { justRegistered: true } },
-        ]}
-      >
-        <Routes>
-          <Route path="/pass/:code" element={<DigitalPassPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText('Your Divine Journey Begins Here.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Share Event Invitation/i })).toBeInTheDocument();
-    window.sessionStorage.removeItem('padayatra_active_pass');
-  });
-
-  it('renders Admin Website Appearance controls with focal point selector and section toggles', async () => {
-    await i18n.changeLanguage('en');
-    const fallback = buildFallbackBundle();
-
-    render(
-      <AdminAppearanceTab
-        event={fallback.event}
-        settings={fallback.settings}
-        onRefresh={async () => {}}
-        onOpenGallery={() => {}}
-      />
-    );
-
-    expect(screen.getByText(/Website Appearance & Visual Identity/i)).toBeInTheDocument();
-    expect(screen.getByText(/Hero Image Focal Point/i)).toBeInTheDocument();
-    expect(screen.getByText(/Show 21st Edition commemorative emblem/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Manage Year-Wise Gallery Photos/i })).toBeInTheDocument();
   });
 });

@@ -43,7 +43,6 @@
   "hero": {
     "badge": "Upcoming Padayatra {{year}}",
     "editionBadge": "21st Edition",
-    "conceptLine": "21 Years. One Faith. One Divine Journey.",
     "organizerLine": "Organized by Apna Foundation, Airoli",
     "title": "Shri Siddhivinayak Navsachi Padayatra",
     "editionSubtitle": "21 Years of Faith, Devotion & Divine Blessings",
@@ -62,22 +61,12 @@
     "scrollIndicator": "Scroll to explore",
     "imageAlt": "Sacred temple sanctum artwork of Lord Shri Siddhivinayak in warm lamp light"
   },
-  "chapters": {
-    "ch1": "CHAPTER 01 — THE DIVINE INVITATION",
-    "ch2": "CHAPTER 02 — 21 YEARS OF DEVOTION",
-    "ch3": "CHAPTER 03 — THE SACRED JOURNEY",
-    "ch4": "CHAPTER 04 — THE PROGRAMME",
-    "ch5": "CHAPTER 05 — MOMENTS OF FAITH",
-    "ch6": "CHAPTER 06 — THE PEOPLE BEHIND THE JOURNEY",
-    "ch7": "CHAPTER 07 — JOIN THE PADYATRA",
-    "ch8": "CHAPTER 08 — GANPATI BAPPA MORYA"
-  },
   "legacy": {
     "eyebrow": "21st Grand Edition",
     "title": "21 Years. One Faith. One Divine Journey.",
     "lead": "An unbroken pilgrimage woven through devotion, community, unity, and heartfelt spiritual commitment — bringing devotees together in quiet reverence toward Shri Siddhivinayak.",
     "emblemNumeral": "21",
-    "emblemSub": "21st Edition",
+    "emblemSub": "EDITION",
     "pillars": [
       {
         "title": "Unbroken Faith",
@@ -263,9 +252,6 @@
     "guardianMobileLabel": "Guardian Mobile Number",
     "guardianMobilePlaceholder": "10-digit mobile number",
     "guardianConsentLabel": "As the parent or legal guardian, I consent to this minor participant joining the Padayatra and allow registration verification.",
-    "step1Title": "01 • Devotee Information",
-    "step2Title": "02 • Security PIN & Guardian Details",
-    "step3Title": "03 • Privacy & Sacred Confirmation",
     "submitBtn": "Complete Registration & Get QR Pass",
     "submittingBtn": "Submitting registration...",
     "requiredMark": "Required"
@@ -341,11 +327,6 @@
     "recoverRateLimited": "Too many verification attempts. Please wait 15 minutes before trying again.",
     "recoverNetworkError": "Network connection failed. Please check your internet connection.",
     "recoverSuccess": "Ownership verified! A fresh security QR pass has been issued (any prior screenshots are invalidated).",
-    "welcomeTitle": "Your Divine Journey Begins Here.",
-    "welcomeSubtitle": "Your official commemorative Digital Padayatra Pass is ready below for viewing, printing, and download.",
-    "shareEventBtn": "Share Event Invitation",
-    "shareCopied": "Invitation Link Copied",
-    "sharePublicMessage": "॥ Shri Siddhivinayak Navsachi Padayatra — 21st Edition ॥ Organized by Apna Foundation, Airoli.",
     "noPassTitle": "No Active Pass Loaded",
     "noPassDescription": "Register as a devotee or use the Pass Recovery form to retrieve your Digital QR Pass.",
     "newRegistrationBtn": "Go to Registration"
@@ -509,32 +490,9 @@
       "route_schedule": "Route & Schedule",
       "announcements": "Announcements",
       "media_committee": "Committee & Gallery",
-      "appearance": "Website Appearance",
       "guidelines_faqs": "Guidelines & FAQs",
       "staff": "Volunteers & Staff",
       "audit": "Audit Logs"
-    },
-    "appearance": {
-      "title": "Website Appearance & Visual Identity",
-      "subtitle": "Manage hero photography, focal framing, logo, official poster, edition emblem, copy, and section visibility without editing code.",
-      "heroCopySection": "1. Hero Headlines, Promotional Tagline & 21st Edition Emblem",
-      "assetsSection": "2. Brand Photography Slots & Hero Focal Point",
-      "visibilitySection": "3. Public Section Visibility Controls",
-      "focalLabel": "Hero Image Focal Point",
-      "slotPooja": "Pooja & Aarti Photography (Optional Slot)",
-      "slotDevotees": "Devotees & Saffron Flags Photography (Optional Slot)",
-      "toggleDoorway": "Show brief opening invocation curtain on first visit",
-      "toggleEmblem": "Show 21st Edition commemorative emblem",
-      "toggleLegacy": "Show Chapter 02 — 21 Years of Devotion",
-      "toggleAbout": "Show About Padayatra narrative & temple photography",
-      "toggleRoute": "Show Chapter 03 — The Sacred Journey",
-      "toggleProgramme": "Show Chapter 04 — The Programme",
-      "togglePoster": "Show Chapter 05 — Official Invitation Poster",
-      "toggleOrganizers": "Show Chapter 06 — Organizers & Leadership",
-      "toggleContact": "Show Chapter 07 — Contact & Seva",
-      "toggleGuidelines": "Show Chapter 08 — Guidelines",
-      "toggleFaqs": "Show Chapter 08 — FAQs",
-      "openGalleryBtn": "Manage Year-Wise Gallery Photos"
     },
     "overview": {
       "selectedEdition": "Selected Edition Overview",

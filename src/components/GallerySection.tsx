@@ -55,7 +55,7 @@ export const GallerySection: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleNext, handlePrev, lightboxIndex]);
 
-  // Policy: Hide empty photography showcase gracefully until authentic photos arrive.
+  // Policy: Hide gallery section gracefully until organizer supplies authentic photos.
   if (!gallery || gallery.length === 0) {
     return null;
   }
@@ -65,10 +65,9 @@ export const GallerySection: React.FC = () => {
 
   return (
     <section id="gallery" className="relative bg-[#FAF0D7] py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
-          <p className="chapter-kicker text-[#9E3E00]">{t('chapters.ch5')}</p>
-          <p className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-[#9E3E00]">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9E3E00]">
             {t('gallery.eyebrow')}
           </p>
           <h2 className="mt-2 font-display devanagari-safe text-3xl font-bold text-[#450609] sm:text-4xl">
@@ -89,7 +88,7 @@ export const GallerySection: React.FC = () => {
                 setSelectedYear('ALL');
                 setLightboxIndex(null);
               }}
-              className={`min-h-[40px] cursor-pointer border px-4 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] border px-4 py-1.5 text-xs font-semibold transition-colors ${
                 selectedYear === 'ALL'
                   ? 'border-[#450609] bg-[#450609] text-[#FFF5DF]'
                   : 'border-[#D4AF37]/60 bg-[#FFF5DF] text-[#450609] hover:border-[#F58220]'
@@ -105,7 +104,7 @@ export const GallerySection: React.FC = () => {
                   setSelectedYear(year);
                   setLightboxIndex(null);
                 }}
-                className={`min-h-[40px] cursor-pointer border px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-[40px] border px-4 py-1.5 text-xs font-semibold transition-colors ${
                   selectedYear === year
                     ? 'border-[#450609] bg-[#450609] text-[#FFF5DF]'
                     : 'border-[#D4AF37]/60 bg-[#FFF5DF] text-[#450609] hover:border-[#F58220]'
@@ -117,33 +116,28 @@ export const GallerySection: React.FC = () => {
           </div>
         )}
 
-        {/* Asymmetric Editorial Photo Rhythm (Lead wide hero feature + varied column crops) */}
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Editorial Masonry Grid */}
+        <div className="mt-10 columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
           {filteredItems.map((item, idx) => {
             const caption = isMarathi
-              ? item.caption_mr || item.caption_en || item.alt_mr
-              : item.caption_en || item.caption_mr || item.alt_en;
-            const isLead = idx === 0 && filteredItems.length > 2;
+              ? item.caption_mr || item.caption_en
+              : item.caption_en || item.caption_mr;
             return (
               <figure
                 key={item.id}
-                className={`overflow-hidden border border-[#D4AF37]/50 bg-[#FFF5DF] p-2.5 ${
-                  isLead ? 'sm:col-span-2 lg:col-span-2' : ''
-                }`}
+                className="break-inside-avoid overflow-hidden border border-[#D4AF37]/50 bg-[#FFF5DF] p-2.5"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
-                  className="block w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-[#F58220]"
+                  className="block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-[#F58220]"
                   aria-label={caption || t('gallery.title')}
                 >
                   <img
                     src={item.image_url}
                     alt={caption || t('gallery.title')}
                     loading="lazy"
-                    className={`w-full object-cover transition-transform duration-500 hover:scale-[1.02] ${
-                      isLead ? 'aspect-[16/10]' : idx % 2 === 1 ? 'aspect-[4/5]' : 'aspect-[4/3]'
-                    }`}
+                    className="w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
                   />
                 </button>
                 {(caption || item.edition_year_label) && (
@@ -164,7 +158,7 @@ export const GallerySection: React.FC = () => {
         </div>
       </div>
 
-      {/* Fullscreen Touch-Swipe Lightbox */}
+      {/* Touch-Swipe Lightbox Modal */}
       {activePhoto && (
         <div
           className="fixed inset-0 z-50 flex flex-col justify-between bg-[#160B07]/95 p-4"

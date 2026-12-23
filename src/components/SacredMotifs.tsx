@@ -183,126 +183,85 @@ export const TwentyOneEditionCrest: React.FC<{
   className?: string;
   label?: string;
   subLabel?: string;
-  lang?: 'mr' | 'en';
-}> = ({ className = 'w-32 h-32', label, subLabel, lang }) => {
-  const isMarathi = lang ? lang === 'mr' : label ? /[\u0966-\u096F]/.test(label) : true;
-  const centerNumeral = label ?? (isMarathi ? '२१' : '21');
-  const resolvedSubLabel = subLabel ?? (isMarathi ? 'वर्ष २१ वे' : '21st Edition');
-  const uid = React.useId().replace(/:/g, '');
-
-  return (
-    <svg
-      viewBox="0 0 220 220"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label={resolvedSubLabel}
+}> = ({ className = 'w-32 h-32', label = '२१', subLabel }) => (
+  <svg
+    viewBox="0 0 180 180"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* Royal Maroon ceremonial backdrop */}
+    <circle cx="90" cy="90" r="82" fill="#450609" />
+    {/* Temple Gold concentric rings */}
+    <circle cx="90" cy="90" r="78" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7" />
+    <circle
+      cx="90"
+      cy="90"
+      r="72"
+      stroke="#F58220"
+      strokeWidth="1"
+      strokeDasharray="4 4"
+      strokeOpacity="0.75"
+    />
+    <circle cx="90" cy="90" r="64" stroke="#D4AF37" strokeWidth="1.75" />
+    {/* Scalloped 12-petal aura */}
+    <path
+      d="M90 16L95 26L106 20L107 31L119 29L116 40L128 42L121 51L132 58L122 64L130 74L118 76"
+      stroke="#D4AF37"
+      strokeWidth="1"
+      strokeOpacity="0.4"
+      strokeLinecap="round"
+    />
+    {/* Crown Lotus at top */}
+    <path
+      d="M90 22C94 29 97 34 90 42C83 34 86 29 90 22Z"
+      fill="#F58220"
+      stroke="#D4AF37"
+      strokeWidth="1.2"
+    />
+    <path
+      d="M90 42C82 39 76 34 76 28C82 29 87 33 90 42Z"
+      fill="#D4AF37"
+      fillOpacity="0.55"
+    />
+    <path
+      d="M90 42C98 39 104 34 104 28C98 29 93 33 90 42Z"
+      fill="#D4AF37"
+      fillOpacity="0.55"
+    />
+    {/* Edition numeral */}
+    <text
+      x="90"
+      y={subLabel ? '99' : '106'}
+      textAnchor="middle"
+      fill="#FFF5DF"
+      fontSize="44"
+      fontWeight="700"
+      fontFamily="Georgia, 'Noto Serif Devanagari', serif"
     >
-      <defs>
-        <linearGradient id={`gold-rim-${uid}`} x1="20" y1="20" x2="200" y2="200" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#E6C667" />
-          <stop offset="50%" stopColor="#D4AF37" />
-          <stop offset="100%" stopColor="#A68425" />
-        </linearGradient>
-        <path id={`bottom-arc-${uid}`} d="M 48 134 A 66 66 0 0 0 172 134" />
-      </defs>
-
-      {/* Outer antique gold scalloped lotus petals */}
-      <g stroke={`url(#gold-rim-${uid})`} strokeWidth="1.2" opacity="0.62">
-        {Array.from({ length: 16 }).map((_, idx) => (
-          <path
-            key={idx}
-            d="M110 8 Q116 18 110 28 Q104 18 110 8Z"
-            fill="#D4AF37"
-            fillOpacity={idx % 2 === 0 ? '0.24' : '0.1'}
-            transform={`rotate(${idx * 22.5} 110 110)`}
-          />
-        ))}
-      </g>
-
-      {/* Royal Maroon sanctuary disc */}
-      <circle cx="110" cy="110" r="84" fill="#450609" />
-      <circle cx="110" cy="110" r="84" stroke={`url(#gold-rim-${uid})`} strokeWidth="2.4" />
-      <circle
-        cx="110"
-        cy="110"
-        r="77"
-        stroke="#F58220"
-        strokeWidth="1"
-        strokeDasharray="3 4"
-        strokeOpacity="0.82"
-      />
-      <circle cx="110" cy="110" r="70" stroke="#D4AF37" strokeWidth="1.5" />
-      <circle cx="110" cy="110" r="56" stroke="#D4AF37" strokeWidth="0.7" strokeOpacity="0.45" />
-
-      {/* Crown sacred lotus & tilak diya apex */}
-      <path
-        d="M110 22C115 31 118 38 110 47C102 38 105 31 110 22Z"
-        fill="#F58220"
-        stroke="#FFF5DF"
-        strokeOpacity="0.5"
-        strokeWidth="0.8"
-      />
-      <path
-        d="M110 47C100 44 92 38 92 31C99 32 106 37 110 47Z"
-        fill="#D4AF37"
-        fillOpacity="0.75"
-      />
-      <path
-        d="M110 47C120 44 128 38 128 31C121 32 114 37 110 47Z"
-        fill="#D4AF37"
-        fillOpacity="0.75"
-      />
-
-      {/* Symmetrical flanking traditional kalash scrollwork */}
-      <circle cx="48" cy="110" r="2.2" fill="#D4AF37" />
-      <circle cx="172" cy="110" r="2.2" fill="#D4AF37" />
-      <path d="M56 110H68M152 110H164" stroke="#D4AF37" strokeWidth="1" strokeOpacity="0.65" />
-
-      {/* Prominent 21 Numeral */}
+      {label}
+    </text>
+    {subLabel && (
       <text
-        x="110"
-        y="120"
+        x="90"
+        y="124"
         textAnchor="middle"
-        fill="#FFF5DF"
-        fontSize="56"
-        fontWeight="700"
-        fontFamily="'Cormorant Garamond', 'Noto Serif Devanagari', Georgia, serif"
+        fill="#D4AF37"
+        fontSize="11"
+        fontWeight="600"
+        letterSpacing="1.6"
+        fontFamily="'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif"
       >
-        {centerNumeral}
+        {subLabel}
       </text>
-
-      {/* Horizontal subtle antique gold ribbon */}
-      <rect
-        x="44"
-        y="132"
-        width="132"
-        height="28"
-        rx="2"
-        fill="#650E1B"
-        stroke="#D4AF37"
-        strokeWidth="1.2"
-      />
-      <text
-        x="110"
-        y="151"
-        textAnchor="middle"
-        fill="#FFF5DF"
-        fontSize={isMarathi ? '14.5' : '13'}
-        fontWeight="700"
-        letterSpacing={isMarathi ? '0.6' : '1.4'}
-        fontFamily="'Noto Sans Devanagari', 'Inter', sans-serif"
-      >
-        {resolvedSubLabel}
-      </text>
-
-      {/* Bottom triple kalash finial dots */}
-      <circle cx="110" cy="176" r="3" fill="#F58220" />
-      <circle cx="96" cy="173" r="1.6" fill="#D4AF37" />
-      <circle cx="124" cy="173" r="1.6" fill="#D4AF37" />
-    </svg>
-  );
-};
+    )}
+    {/* Bottom saffron & gold kalash accent */}
+    <circle cx="90" cy="146" r="3" fill="#F58220" />
+    <circle cx="77" cy="143" r="1.5" fill="#D4AF37" />
+    <circle cx="103" cy="143" r="1.5" fill="#D4AF37" />
+  </svg>
+);
 
 export const TempleCornerOrnament: React.FC<{ className?: string }> = ({
   className = 'w-10 h-10 text-[#D4AF37]',

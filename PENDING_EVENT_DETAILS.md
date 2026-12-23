@@ -16,12 +16,11 @@ Details from the supplied 21st Edition sample poster and previous Google Form ha
 
 ## Pending Authentic Photography & Branding Assets
 
-All asset slots are centralized in [src/config/assets.ts](src/config/assets.ts) and editable directly via `/admin` → **Website Appearance** or **Committee & Gallery** without code changes:
+All asset slots are centralized in [src/config/assets.ts](src/config/assets.ts) and editable directly via `/admin` → **Committee & Photography** without code changes:
 
 | Asset Slot | Current Status | Notes |
 | --- | --- | --- |
 | **Official 21st Edition Invitation Poster** | `poster_published = false` (displays "Coming Soon" publicly) | Upload final approved poster image and enable **Approve & Publish Official Invitation Poster Publicly** |
-| **Hero / Pooja / Devotee Photography Slots** | Hero default active (`hero_focal_point = 'right'`); Pooja & Devotee accent slots optional (`NULL`) | Replace Hero or add authentic Pooja/Aarti & Devotee Saffron Flag photos in **Website Appearance** |
 | **Founder Portrait (`Shri Anand Kamat`)** | Architectural placeholder frame | Upload authentic portrait in **Centralized Photography Slots** |
 | **Starting Temple Photo (`Sector 5, Airoli`)** | Architectural lotus frame | Upload authentic temple photo in **Centralized Photography Slots** |
 | **Destination Temple Photo (`Prabhadevi, Dadar`)** | Architectural lotus frame | Upload authentic temple photo in **Centralized Photography Slots** |
