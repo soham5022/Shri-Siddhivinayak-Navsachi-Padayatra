@@ -65,28 +65,28 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   return (
     <section
       id="home"
-      className="relative flex min-h-[92vh] items-center justify-center overflow-hidden bg-[#450609] pt-24 pb-14 text-[#FFF5DF] sm:pt-28 sm:pb-20"
+      className="relative flex min-h-[92vh] items-center justify-center overflow-hidden bg-black pt-24 pb-14 text-[#FFF5DF] sm:pt-28 sm:pb-20"
     >
-      {/* Authentic Sanctum Backdrop Image + Warm Maroon Scrim */}
+      {/* Authentic Sanctum Backdrop Image + Clear Black-Transparent Scrim */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <img
           src={assets.heroSiddhivinayak}
           alt={t('hero.imageAlt')}
           fetchPriority="high"
-          className="h-full w-full object-cover object-center opacity-40"
+          className="h-full w-full object-cover object-[76%_center] opacity-90 sm:object-[72%_center]"
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(69,6,9,0.88) 0%, rgba(69,6,9,0.68) 45%, rgba(22,11,7,0.94) 100%)',
+              'linear-gradient(180deg, rgba(0,0,0,0.60) 0%, rgba(0,0,0,0.34) 46%, rgba(0,0,0,0.80) 100%)',
           }}
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 50% 35%, rgba(245,130,32,0.16) 0%, rgba(212,175,55,0.06) 40%, transparent 72%)',
+              'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.52) 100%)',
           }}
         />
       </div>
@@ -152,7 +152,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </p>
 
           {/* Journey Endpoints & Confirmed Date Bar */}
-          <div className="mt-7 grid w-full max-w-3xl gap-3 border border-[#D4AF37]/35 bg-[#160B07]/60 px-4 py-3.5 text-left sm:grid-cols-2 sm:px-6">
+          <div className="mt-7 grid w-full max-w-3xl gap-3 border border-[#D4AF37]/45 bg-black/60 px-4 py-3.5 text-left backdrop-blur-xs sm:grid-cols-2 sm:px-6">
             <div className="flex items-start gap-2.5">
               <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#F58220]" aria-hidden="true" />
               <div>
