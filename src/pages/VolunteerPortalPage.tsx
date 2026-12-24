@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { QrCameraScanner } from '../components/QrCameraScanner';
 import { SacredKalashCrest } from '../components/SacredMotifs';
+import { SeoHead } from '../components/SeoHead';
 import { useAuth } from '../context/AuthContext';
 import {
   fetchMyVolunteerActivity,
@@ -173,6 +174,7 @@ export const VolunteerPortalPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FFF8ED] text-[#302018] flex flex-col">
+      <SeoHead noindex canonicalPath="/volunteer" />
       {/* Compact Staff Header */}
       <header className="sticky top-0 z-30 bg-[#650E1B] text-[#FFF8ED] border-b-2 border-[#C9A24D] px-4 py-3">
         <div className="mx-auto max-w-4xl flex flex-wrap items-center justify-between gap-3">
@@ -513,6 +515,10 @@ export const VolunteerPortalPage: React.FC = () => {
             </button>
           </section>
         )}
+
+        <p className="mt-4 text-center devanagari-safe text-xs text-[#650E1B]/80">
+          {t('volunteer.spiritualOpennessNote')}
+        </p>
       </main>
     </div>
   );

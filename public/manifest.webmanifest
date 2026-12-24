@@ -1,0 +1,20 @@
+{
+  "name": "श्री सिद्धिविनायक नवसाची पदयात्रा — अपना फाउंडेशन, ऐरोली",
+  "short_name": "नवसाची पदयात्रा",
+  "description": "अपना फाउंडेशन, ऐरोली आयोजित (रजि.) श्री सिद्धिविनायक नवसाची पदयात्रा — २१ वर्षांची श्रद्धा, भक्ती आणि परंपरा.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#450609",
+  "background_color": "#FFF5DF",
+  "lang": "mr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

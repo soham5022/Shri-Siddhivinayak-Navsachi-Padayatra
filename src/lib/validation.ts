@@ -37,10 +37,19 @@ export function isSensitiveFieldDefinition(key: string, labelMr = '', labelEn = 
   );
 }
 
+export function isValidParticipantFullName(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes('@') || EMAIL_REGEX.test(trimmed)) return false;
+  if (/^https?:\/\//i.test(trimmed)) return false;
+  return true;
+}
+
 export interface FieldValidationError {
   field: string;
   code:
     | 'FIELD_REQUIRED'
+    | 'INVALID_FULL_NAME'
     | 'INVALID_MOBILE'
     | 'INVALID_EMAIL'
     | 'INVALID_NUMBER'
@@ -129,7 +138,7 @@ export function validateRegistrationFormClient(
       }
     }
 
-    if (field.field_type === 'select' && field.options.length > 0) {
+    if ((field.field_type === 'select' || field.field_type === 'radio') && field.options.length > 0) {
       if (!field.options.some((o) => o.value === str)) {
         errors[field.field_key] = 'INVALID_OPTION';
         continue;
@@ -144,6 +153,11 @@ export function validateRegistrationFormClient(
     }
     if (str.length > maxLen) {
       errors[field.field_key] = 'TOO_LONG';
+      continue;
+    }
+
+    if (field.field_key === 'full_name' && !isValidParticipantFullName(str)) {
+      errors[field.field_key] = 'INVALID_FULL_NAME';
       continue;
     }
 

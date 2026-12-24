@@ -11,6 +11,27 @@ dist-ssr/
 .env.*
 !.env.example
 
+# Secret credentials & Service Account keys
+*service-account*.json
+*-service-account*.json
+service-account*.json
+*.pem
+*.key
+
+# Build & lint caches
+.vite/
+.cache/
+.eslintcache
+coverage/
+*.tsbuildinfo
+
+# Test exports & database backups
+backups/
+exports/
+*-export*.csv
+*-export*.xlsx
+ssnp_backup_*.sql
+
 # Logs
 logs/
 *.log

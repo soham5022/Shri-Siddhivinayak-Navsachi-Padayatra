@@ -20,6 +20,7 @@ export async function performVolunteerScanAction(params: {
   qrPayload?: string;
   registrationCode?: string;
   checkpointName?: string;
+  scanMode?: 'live' | 'test';
   accessToken: string;
 }) {
   return invokeEdgeFunction<{
@@ -33,6 +34,7 @@ export async function performVolunteerScanAction(params: {
       qrPayload: params.qrPayload,
       registrationCode: params.registrationCode,
       checkpointName: params.checkpointName,
+      scanMode: params.scanMode ?? 'live',
     },
     params.accessToken
   );
@@ -48,17 +50,20 @@ export async function fetchMyVolunteerActivity(eventId: string, userId: string) 
       .from('attendance')
       .select('id', { count: 'exact', head: true })
       .eq('event_id', eventId)
+      .eq('record_environment', 'live')
       .eq('checked_in_by', userId),
     supabase
       .from('distributions')
       .select('id', { count: 'exact', head: true })
       .eq('event_id', eventId)
+      .eq('record_environment', 'live')
       .eq('distributed_by', userId)
       .eq('item_type', 'badge'),
     supabase
       .from('distributions')
       .select('id', { count: 'exact', head: true })
       .eq('event_id', eventId)
+      .eq('record_environment', 'live')
       .eq('distributed_by', userId)
       .eq('item_type', 'coupon'),
   ]);

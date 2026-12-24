@@ -199,4 +199,75 @@ describe('Registration Validation & Privacy Rules', () => {
 
     expect(Object.keys(validMinorErrors)).toHaveLength(0);
   });
+
+  it('validates all 5 inspected Google Form registration fields including radio gender options', () => {
+    const form2026Fields: RegistrationFieldConfig[] = [
+      SAMPLE_FIELDS[0],
+      {
+        ...SAMPLE_FIELDS[0],
+        id: 'f-gender',
+        field_key: 'gender',
+        field_type: 'radio',
+        label_mr: 'लिंग',
+        label_en: 'GENDER',
+        options: [
+          { value: 'male', label_mr: 'पुरुष', label_en: 'MALE' },
+          { value: 'female', label_mr: 'स्त्री', label_en: 'Female' },
+        ],
+        is_required: true,
+        is_system: false,
+      },
+      {
+        ...SAMPLE_FIELDS[0],
+        id: 'f-age',
+        field_key: 'age',
+        field_type: 'number',
+        label_mr: 'वय',
+        label_en: 'AGE',
+        validation_rules: { min: 1, max: 110 },
+        is_required: true,
+        is_system: false,
+      },
+      SAMPLE_FIELDS[1],
+      {
+        ...SAMPLE_FIELDS[0],
+        id: 'f-address',
+        field_key: 'address',
+        field_type: 'textarea',
+        label_mr: 'पत्ता',
+        label_en: 'ADDRESS',
+        validation_rules: { minLength: 5, maxLength: 300 },
+        is_required: true,
+        is_system: false,
+      },
+    ];
+
+    const invalidRadio = validateRegistrationFormClient(
+      form2026Fields,
+      {
+        full_name: 'Soham Magar',
+        gender: 'other_unlisted',
+        age: '26',
+        mobile_number: '9876543210',
+        address: 'Sector 5, Airoli, Navi Mumbai',
+      },
+      '4825',
+      true
+    );
+    expect(invalidRadio.gender).toBe('INVALID_OPTION');
+
+    const validSubmission = validateRegistrationFormClient(
+      form2026Fields,
+      {
+        full_name: 'Soham Magar',
+        gender: 'male',
+        age: '26',
+        mobile_number: '9876543210',
+        address: 'Sector 5, Airoli, Navi Mumbai',
+      },
+      '4825',
+      true
+    );
+    expect(Object.keys(validSubmission)).toHaveLength(0);
+  });
 });

@@ -106,7 +106,11 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
 
     mockBundle = {
       ...buildFallbackBundle(),
-      event: { ...buildFallbackBundle().event, registration_status: 'open' },
+      event: {
+        ...buildFallbackBundle().event,
+        registration_mode: 'LIVE',
+        registration_status: 'open',
+      },
       registrationFields: [
         {
           id: 'f1',
@@ -148,6 +152,29 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
           created_at: '',
           updated_at: '',
         },
+        {
+          id: 'f3',
+          event_id: mockBundle.event.id,
+          field_key: 'gender',
+          field_type: 'radio',
+          label_mr: 'लिंग',
+          label_en: 'GENDER',
+          placeholder_mr: null,
+          placeholder_en: null,
+          help_text_mr: null,
+          help_text_en: null,
+          options: [
+            { value: 'male', label_mr: 'पुरुष', label_en: 'MALE' },
+            { value: 'female', label_mr: 'स्त्री', label_en: 'Female' },
+          ],
+          is_required: true,
+          is_enabled: true,
+          is_system: false,
+          validation_rules: {},
+          display_order: 3,
+          created_at: '',
+          updated_at: '',
+        },
       ],
     };
 
@@ -159,12 +186,16 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
       </MemoryRouter>
     );
 
+    expect(screen.getByText(/Free Individual Registration/i)).toBeInTheDocument();
+    expect(screen.getByText(/GANPATI BAPPA MORYA!!/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ganesh Pooja, Prasad & Padayatra Arambh/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Full Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Mobile Number/i)).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: /GENDER/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Complete Registration/i })).toBeInTheDocument();
   });
 
-  it('displays 21st edition branding, founder lockup, primary contact, and gates unapproved poster and secondary phone', async () => {
+  it('displays 28.1 km reference route, Google Maps corridor, expandable map preview, founder portrait, and primary contact', async () => {
     await i18n.changeLanguage('en');
     mockBundle = buildFallbackBundle();
 
@@ -176,7 +207,21 @@ describe('Bilingual Marathi-English & Missing Information Policy', () => {
 
     expect(screen.getByText(/NAVI MUMBAI'S BIGGEST PADYATRA UTSAV/i)).toBeInTheDocument();
     expect(screen.getByText(/21 Years\. One Faith\. One Divine Journey\./i)).toBeInTheDocument();
+    expect(screen.getByText(/28\.1 Kilometres of Faith/i)).toBeInTheDocument();
+    expect(screen.getByText(/Approx\. 6 hours 24 minutes/i)).toBeInTheDocument();
+    expect(screen.getByText(/Eastern Express Highway corridor/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View route in Google Maps/i })).toBeInTheDocument();
+
+    const expandMapBtn = screen.getByRole('button', { name: /Expand Reference Route Map/i });
+    fireEvent.click(expandMapBtn);
+    expect(screen.getByAltText(/Reference Google Maps walking route/i)).toBeInTheDocument();
+
     expect(screen.getByText(/Shri Anand Kamat/i)).toBeInTheDocument();
+    expect(screen.getByText(/Founder & President/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/Shri Anand Kamat/i)).toHaveAttribute(
+      'src',
+      '/images/anand-kamat-founder.webp'
+    );
     expect(screen.getAllByText(/\+91 8433716465/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/\+91 8976571622/)).toBeNull();
     expect(screen.getByText(/Official Invitation Poster Coming Soon/i)).toBeInTheDocument();

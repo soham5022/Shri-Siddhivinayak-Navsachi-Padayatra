@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarCheck2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
+import { formatEventDateDisplay } from '../lib/dateUtils';
 import { SacredDivider } from './SacredMotifs';
 
 interface TimeLeft {
@@ -61,11 +62,11 @@ export const CountdownSection: React.FC = () => {
     return null;
   }
 
-  const formattedConfirmedDate = new Intl.DateTimeFormat(isMarathi ? 'mr-IN' : 'en-IN', {
-    dateStyle: 'full',
-    timeStyle: 'short',
-    timeZone: event.timezone || 'Asia/Kolkata',
-  }).format(new Date(targetDate));
+  const formattedSchedule = formatEventDateDisplay(
+    targetDate,
+    isMarathi ? 'mr' : 'en',
+    event.timezone || 'Asia/Kolkata'
+  );
 
   const units = [
     { key: 'days', value: timeLeft.days, label: t('countdown.days') },
@@ -90,7 +91,8 @@ export const CountdownSection: React.FC = () => {
         </h2>
 
         <p className="mt-2 devanagari-safe text-sm text-[#D4AF37]">
-          {t('countdown.confirmedDateLabel')}: {formattedConfirmedDate} ({t('countdown.timezoneLabel')})
+          {t('countdown.confirmedDateLabel')}:{' '}
+          {formattedSchedule ? formattedSchedule.combinedText : ''}
         </p>
 
         <SacredDivider className="mx-auto my-5 w-32 text-[#D4AF37]" />

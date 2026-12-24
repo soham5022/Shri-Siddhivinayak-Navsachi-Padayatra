@@ -7,6 +7,7 @@ import { Footer } from '../components/Footer';
 import { RegistrationModal } from '../components/RegistrationModal';
 import { DigitalPassCard } from '../components/DigitalPassCard';
 import { TempleDivider } from '../components/SacredMotifs';
+import { SeoHead } from '../components/SeoHead';
 import { usePublicEvent } from '../context/EventContext';
 import {
   loadActivePassFromSession,
@@ -91,6 +92,11 @@ export const DigitalPassPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF5DF] text-[#160B07]">
+      <SeoHead
+        title={`${t('pass.pageTitle')} — ${bundle.event.title_mr}`}
+        description={t('pass.pageSubtitle')}
+        canonicalPath="/pass"
+      />
       <Navbar onOpenRegistrationNotice={() => setModalOpen(true)} />
 
       <main className="flex-1 temple-paper-surface pt-24 pb-12 sm:pt-28 sm:pb-16">
@@ -137,7 +143,8 @@ export const DigitalPassPage: React.FC = () => {
                   <p className="text-sm text-[#5C463B] mb-5 leading-relaxed">
                     {t('pass.noPassDescription')}
                   </p>
-                  {bundle.event.registration_status === 'open' && (
+                  {bundle.event.registration_status === 'open' &&
+                    (bundle.event.registration_mode ?? 'CLOSED') === 'LIVE' && (
                     <Link
                       to="/register"
                       className="inline-flex min-h-[44px] items-center justify-center bg-[#650E1B] px-6 py-2.5 text-sm font-medium text-[#FFF8ED] border border-[#C9A24D]/60 hover:bg-[#440710]"

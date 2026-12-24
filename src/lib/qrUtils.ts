@@ -3,11 +3,11 @@ import QRCode from 'qrcode';
 export async function generateQrDataUrl(qrPayload: string): Promise<string> {
   return QRCode.toDataURL(qrPayload, {
     errorCorrectionLevel: 'M',
-    margin: 2,
+    margin: 4,
     width: 420,
     color: {
-      dark: '#1F0B0E',
-      light: '#FFF8ED',
+      dark: '#160B07',
+      light: '#FFFFFF',
     },
   });
 }

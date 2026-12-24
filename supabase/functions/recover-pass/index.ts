@@ -35,6 +35,23 @@ Deno.serve(async (req: Request) => {
     });
 
     const body = await req.json();
+    const sandboxMode = body?.sandboxMode === true;
+
+    if (sandboxMode) {
+      const authHeader = req.headers.get('Authorization') ?? '';
+      const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!jwt) return jsonResponse({ errorCode: 'UNAUTHORIZED' }, 401);
+      const { data: uRes, error: uErr } = await adminClient.auth.getUser(jwt);
+      if (uErr || !uRes?.user) return jsonResponse({ errorCode: 'UNAUTHORIZED' }, 401);
+      const [{ data: rRow }, { data: pRow }] = await Promise.all([
+        adminClient.from('user_roles').select('role').eq('user_id', uRes.user.id).maybeSingle(),
+        adminClient.from('profiles').select('is_active').eq('id', uRes.user.id).maybeSingle(),
+      ]);
+      if (!rRow || !['super_admin', 'event_admin'].includes(rRow.role) || !pRow?.is_active) {
+        return jsonResponse({ errorCode: 'FORBIDDEN' }, 403);
+      }
+    }
+
     const mobile = normalizeIndianMobile(body?.mobileNumber);
     const recoveryPin = typeof body?.recoveryPin === 'string' ? body.recoveryPin.trim() : '';
     const registrationCodeInput =
@@ -68,10 +85,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const requestedEventId = typeof body?.eventId === 'string' ? body.eventId.trim() : '';
-    const eventQuery = adminClient
+    let eventQuery = adminClient
       .from('events')
-      .select('id, edition_number, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, is_published')
-      .eq('is_published', true);
+      .select('id, edition_number, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, is_published');
+
+    if (!sandboxMode) {
+      eventQuery = eventQuery.eq('is_published', true);
+    }
 
     const { data: eventRow } = requestedEventId
       ? await eventQuery.eq('id', requestedEventId).maybeSingle()
@@ -83,8 +103,9 @@ Deno.serve(async (req: Request) => {
 
     const { data: participant } = await adminClient
       .from('participants')
-      .select('id, event_id, registration_code, full_name, status, recovery_pin_hash, recovery_pin_salt, created_at')
+      .select('id, event_id, registration_code, full_name, status, record_environment, recovery_pin_hash, recovery_pin_salt, created_at')
       .eq('event_id', eventRow.id)
+      .eq('record_environment', sandboxMode ? 'test' : 'live')
       .eq('mobile_number', mobile)
       .neq('status', 'cancelled')
       .maybeSingle();
@@ -149,11 +170,25 @@ Deno.serve(async (req: Request) => {
       details: { registration_code: participant.registration_code },
     });
 
+    let resolvedFullName = participant.full_name;
+    if (resolvedFullName.includes('@')) {
+      const { data: respNameRow } = await adminClient
+        .from('participant_responses')
+        .select('response_value')
+        .eq('participant_id', participant.id)
+        .eq('field_key', 'full_name')
+        .maybeSingle();
+      if (respNameRow?.response_value && !respNameRow.response_value.includes('@')) {
+        resolvedFullName = respNameRow.response_value;
+      }
+    }
+
     return jsonResponse({
       pass: {
         registrationCode: participant.registration_code,
+        recordEnvironment: participant.record_environment ?? (sandboxMode ? 'test' : 'live'),
         qrPayload: buildQrPayload(freshToken),
-        participantName: participant.full_name,
+        participantName: resolvedFullName,
         status: participant.status,
         passStatus: passRow.pass_status,
         issuedAt: nowIso,

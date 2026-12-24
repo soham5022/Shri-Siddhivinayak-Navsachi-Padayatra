@@ -6,6 +6,10 @@ export function isAdminRole(role: StaffRole | null | undefined): boolean {
 
 export type EditionRegistrationStatus = 'coming_soon' | 'open' | 'closed';
 
+export type RegistrationMode = 'CLOSED' | 'TEST' | 'LIVE';
+
+export type RecordEnvironment = 'live' | 'test';
+
 export type ParticipantStatus = 'pending' | 'confirmed' | 'cancelled';
 
 export type PassStatus = 'active' | 'revoked';
@@ -16,6 +20,7 @@ export type FieldType =
   | 'email'
   | 'number'
   | 'select'
+  | 'radio'
   | 'textarea'
   | 'checkbox';
 
@@ -49,6 +54,7 @@ export interface EventEdition {
   timezone?: string;
   event_date: string | null;
   date_confirmed: boolean;
+  registration_mode?: RegistrationMode;
   registration_status: EditionRegistrationStatus;
   is_published: boolean;
   is_current: boolean;
@@ -74,6 +80,19 @@ export interface EventSettings {
   route_confirmed: boolean;
   route_note_mr: string;
   route_note_en: string;
+  route_distance_km?: number | null;
+  route_duration_mr?: string | null;
+  route_duration_en?: string | null;
+  route_map_image_url?: string | null;
+  google_maps_url?: string | null;
+  gsheet_enabled?: boolean;
+  gsheet_spreadsheet_id?: string | null;
+  gsheet_worksheet_name?: string | null;
+  gsheet_summary_worksheet?: string | null;
+  gsheet_test_spreadsheet_id?: string | null;
+  gsheet_test_worksheet_name?: string | null;
+  gsheet_test_summary_worksheet?: string | null;
+  gsheet_last_sync_at?: string | null;
   schedule_confirmed: boolean;
   committee_confirmed: boolean;
   contact_location_mr: string;
@@ -108,11 +127,18 @@ export interface EventSettings {
   poster_storage_path?: string | null;
   poster_published?: boolean;
   hero_image_url?: string | null;
+  hero_focal_point?: string | null;
   about_image_url?: string | null;
+  pooja_image_url?: string | null;
+  devotees_image_url?: string | null;
   start_temple_image_url?: string | null;
   destination_temple_image_url?: string | null;
   foundation_logo_url?: string | null;
   social_share_image_url?: string | null;
+  section_visibility?: Record<string, boolean> | null;
+  data_retention_days?: number;
+  data_retention_note_mr?: string | null;
+  data_retention_note_en?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -141,6 +167,7 @@ export interface RegistrationFieldConfig {
 export interface ParticipantRecord {
   id: string;
   event_id: string;
+  record_environment?: RecordEnvironment;
   registration_code: string;
   full_name: string;
   mobile_number: string;
@@ -227,16 +254,40 @@ export interface AnnouncementRecord {
   updated_at: string;
 }
 
+export interface GalleryAlbumRecord {
+  id: string;
+  event_id: string;
+  event_year: number | null;
+  year_label: string | null;
+  title_mr: string;
+  title_en: string;
+  description_mr: string | null;
+  description_en: string | null;
+  cover_photo_id: string | null;
+  display_order: number;
+  is_published: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface GalleryItemRecord {
   id: string;
   event_id: string;
+  album_id?: string | null;
+  event_year?: number | null;
   storage_path: string | null;
+  thumbnail_storage_path?: string | null;
+  storage_bucket?: 'padayatra-media' | 'padayatra-gallery-private';
   image_url: string;
+  thumbnail_url?: string | null;
   alt_mr: string;
   alt_en: string;
   caption_mr: string | null;
   caption_en: string | null;
   edition_year_label: string | null;
+  is_featured?: boolean;
+  aspect_ratio?: number | null;
   is_published: boolean;
   display_order: number;
   created_at: string;
@@ -351,6 +402,7 @@ export interface AuditLogRecord {
 
 export interface DigitalPassPayload {
   registrationCode: string;
+  recordEnvironment?: RecordEnvironment;
   qrPayload: string;
   participantName: string;
   status: ParticipantStatus;
@@ -373,6 +425,7 @@ export interface DigitalPassPayload {
 export interface VolunteerVerificationResult {
   participantId: string;
   registrationCode: string;
+  recordEnvironment?: RecordEnvironment;
   fullName: string;
   participantStatus: ParticipantStatus;
   passStatus: PassStatus;
@@ -393,11 +446,50 @@ export interface PublicEventBundle {
   routeStops: RouteStopRecord[];
   scheduleItems: ScheduleItemRecord[];
   announcements: AnnouncementRecord[];
+  galleryAlbums: GalleryAlbumRecord[];
   gallery: GalleryItemRecord[];
   organizers: OrganizerRecord[];
   guidelines: GuidelineRecord[];
   faqs: FaqRecord[];
   registrationFields: RegistrationFieldConfig[];
+}
+
+export type SheetSyncOperationType =
+  | 'upsert_registration'
+  | 'update_status'
+  | 'update_attendance'
+  | 'update_distribution'
+  | 'anonymize_delete';
+
+export type SheetSyncStatus = 'pending' | 'processing' | 'synced' | 'failed' | 'skipped';
+
+export interface SheetSyncJobRecord {
+  id: string;
+  event_id: string;
+  record_environment?: RecordEnvironment;
+  target_worksheet?: string;
+  participant_id: string | null;
+  registration_code: string;
+  operation_type: SheetSyncOperationType;
+  sync_status: SheetSyncStatus;
+  attempt_count: number;
+  last_error: string | null;
+  next_retry_at: string;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface SheetSyncSummary {
+  connected: boolean;
+  gsheetEnabled: boolean;
+  spreadsheetId: string | null;
+  worksheetName: string;
+  summaryWorksheet: string;
+  lastSyncAt: string | null;
+  syncedCount: number;
+  pendingCount: number;
+  failedCount: number;
+  recentJobs: SheetSyncJobRecord[];
 }
 
 export interface AdminParticipantRow extends ParticipantRecord {

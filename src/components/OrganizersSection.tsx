@@ -45,14 +45,16 @@ export const OrganizersSection: React.FC = () => {
               <TempleCornerOrnament className="pointer-events-none absolute top-2 right-2 h-8 w-8 rotate-90 text-[#D4AF37]/80" />
 
               <div className="flex flex-col items-center text-center">
-                {/* Official Founder Portrait Slot */}
-                <div className="relative h-44 w-36 overflow-hidden border-2 border-[#D4AF37]/70 bg-[#650E1B]">
+                {/* Official Founder Portrait Slot (Preserves 202x233 proportions without distortion or AI face modification) */}
+                <div className="relative w-[202px] max-w-full aspect-[202/233] overflow-hidden border-2 border-[#D4AF37]/80 bg-[#650E1B] shadow-md">
                   {assets.founderPortrait ? (
                     <img
                       src={assets.founderPortrait}
                       alt={founderName}
+                      width={202}
+                      height={233}
                       loading="lazy"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain object-top"
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center">

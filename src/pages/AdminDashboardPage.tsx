@@ -5,9 +5,12 @@ import {
   Calendar,
   ClipboardCheck,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
+  FlaskConical,
   Globe,
   Image,
+  Images,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -27,9 +30,12 @@ import { AdminReadinessTab } from '../components/admin/AdminReadinessTab';
 import { AdminParticipantsTab } from '../components/admin/AdminParticipantsTab';
 import { AdminEditionsTab } from '../components/admin/AdminEditionsTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
+import { AdminGoogleSheetsTab } from '../components/admin/AdminGoogleSheetsTab';
+import { AdminTestingCentreTab } from '../components/admin/AdminTestingCentreTab';
 import { AdminFormBuilderTab } from '../components/admin/AdminFormBuilderTab';
 import { AdminRouteScheduleTab } from '../components/admin/AdminRouteScheduleTab';
 import { AdminAnnouncementsGuidelinesTab } from '../components/admin/AdminAnnouncementsGuidelinesTab';
+import { AdminGalleryTab } from '../components/admin/AdminGalleryTab';
 import { AdminMediaCommitteeTab } from '../components/admin/AdminMediaCommitteeTab';
 import { AdminStaffAuditTab } from '../components/admin/AdminStaffAuditTab';
 import { useAuth } from '../context/AuthContext';
@@ -40,7 +46,9 @@ import {
   fetchAuditLogs,
   fetchEditionContent,
   fetchEventSettings,
+  fetchGalleryAlbums,
   fetchParticipantsWithOperations,
+  fetchSheetSyncSummary,
   fetchStaffList,
 } from '../services/adminService';
 import type {
@@ -50,12 +58,14 @@ import type {
   EventEdition,
   EventSettings,
   FaqRecord,
+  GalleryAlbumRecord,
   GalleryItemRecord,
   GuidelineRecord,
   OrganizerRecord,
   RegistrationFieldConfig,
   RouteStopRecord,
   ScheduleItemRecord,
+  SheetSyncSummary,
   StaffWithRole,
 } from '../types/database';
 
@@ -65,9 +75,12 @@ type AdminTabId =
   | 'participants'
   | 'editions'
   | 'settings'
+  | 'sheets'
+  | 'testing_centre'
   | 'form'
   | 'route_schedule'
   | 'announcements'
+  | 'gallery'
   | 'media_committee'
   | 'guidelines_faqs'
   | 'staff'
@@ -79,9 +92,12 @@ const NAV_TABS: Array<{ id: AdminTabId; icon: React.FC<{ className?: string }> }
   { id: 'participants', icon: Users },
   { id: 'editions', icon: Calendar },
   { id: 'settings', icon: Settings },
+  { id: 'sheets', icon: FileSpreadsheet },
+  { id: 'testing_centre', icon: FlaskConical },
   { id: 'form', icon: ListChecks },
   { id: 'route_schedule', icon: Map },
   { id: 'announcements', icon: Megaphone },
+  { id: 'gallery', icon: Images },
   { id: 'media_committee', icon: Image },
   { id: 'guidelines_faqs', icon: FileText },
   { id: 'staff', icon: ShieldCheck },
@@ -105,16 +121,20 @@ export const AdminDashboardPage: React.FC = () => {
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [settings, setSettings] = useState<EventSettings | null>(null);
   const [participants, setParticipants] = useState<AdminParticipantRow[]>([]);
+  const [testParticipants, setTestParticipants] = useState<AdminParticipantRow[]>([]);
   const [fields, setFields] = useState<RegistrationFieldConfig[]>([]);
   const [routeStops, setRouteStops] = useState<RouteStopRecord[]>([]);
   const [scheduleItems, setScheduleItems] = useState<ScheduleItemRecord[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
+  const [galleryAlbums, setGalleryAlbums] = useState<GalleryAlbumRecord[]>([]);
   const [gallery, setGallery] = useState<GalleryItemRecord[]>([]);
   const [organizers, setOrganizers] = useState<OrganizerRecord[]>([]);
   const [guidelines, setGuidelines] = useState<GuidelineRecord[]>([]);
   const [faqs, setFaqs] = useState<FaqRecord[]>([]);
   const [staff, setStaff] = useState<StaffWithRole[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [sheetSyncSummary, setSheetSyncSummary] = useState<SheetSyncSummary | null>(null);
+  const [testSheetSyncSummary, setTestSheetSyncSummary] = useState<SheetSyncSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -136,9 +156,11 @@ export const AdminDashboardPage: React.FC = () => {
       const [
         evSettings,
         partOps,
+        testPartOps,
         stops,
         sched,
         notices,
+        albums,
         gal,
         orgs,
         guides,
@@ -147,10 +169,12 @@ export const AdminDashboardPage: React.FC = () => {
         logs,
       ] = await Promise.all([
         fetchEventSettings(eventId),
-        fetchParticipantsWithOperations(eventId),
+        fetchParticipantsWithOperations(eventId, 'live'),
+        fetchParticipantsWithOperations(eventId, 'test'),
         fetchEditionContent<RouteStopRecord>('route_stops', eventId),
         fetchEditionContent<ScheduleItemRecord>('event_schedule', eventId),
         fetchEditionContent<AnnouncementRecord>('announcements', eventId, 'published_at'),
+        fetchGalleryAlbums(eventId),
         fetchEditionContent<GalleryItemRecord>('gallery', eventId),
         fetchEditionContent<OrganizerRecord>('organizers', eventId),
         fetchEditionContent<GuidelineRecord>('guidelines', eventId),
@@ -161,16 +185,26 @@ export const AdminDashboardPage: React.FC = () => {
 
       setSettings(evSettings);
       setParticipants(partOps.participants);
+      setTestParticipants(testPartOps.participants);
       setFields(partOps.fields);
       setRouteStops(stops);
       setScheduleItems(sched);
       setAnnouncements(notices);
+      setGalleryAlbums(albums);
       setGallery(gal);
       setOrganizers(orgs);
       setGuidelines(guides);
       setFaqs(faqList);
       setStaff(staffList);
       setAuditLogs(logs);
+      const [syncSummary, testSyncSummary] = evSettings
+        ? await Promise.all([
+            fetchSheetSyncSummary(eventId, evSettings, 'live').catch(() => null),
+            fetchSheetSyncSummary(eventId, evSettings, 'test').catch(() => null),
+          ])
+        : [null, null];
+      setSheetSyncSummary(syncSummary);
+      setTestSheetSyncSummary(testSyncSummary);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Failed to load edition workspace');
     } finally {
@@ -331,6 +365,13 @@ export const AdminDashboardPage: React.FC = () => {
 
         <div className="p-3 border-t border-[#C9A24D]/30 space-y-2 text-xs">
           <Link
+            to="/admin/settings/registration"
+            className="flex items-center gap-2 px-3 py-2 bg-[#650E1B] border border-[#E87524]/40 text-[#FFF8ED] hover:bg-[#440710]"
+          >
+            <FlaskConical className="h-4 w-4 text-[#E87524]" aria-hidden="true" />
+            <span>{t('admin.sandbox.controlLink')}</span>
+          </Link>
+          <Link
             to="/volunteer"
             className="flex items-center gap-2 px-3 py-2 bg-[#440710] text-[#C9A24D] hover:text-white"
           >
@@ -430,6 +471,8 @@ export const AdminDashboardPage: React.FC = () => {
               event={currentEvent}
               participants={participants}
               auditLogs={auditLogs}
+              sheetSyncSummary={sheetSyncSummary}
+              onOpenSheetsSettings={() => setActiveTab('sheets')}
             />
           ) : activeTab === 'readiness' ? (
             <AdminReadinessTab
@@ -461,6 +504,24 @@ export const AdminDashboardPage: React.FC = () => {
               event={currentEvent}
               settings={settings}
               canOpenRegistration={readiness.canOpenRegistration}
+              onRefresh={refreshAll}
+            />
+          ) : activeTab === 'sheets' ? (
+            <AdminGoogleSheetsTab
+              eventId={currentEvent.id}
+              settings={settings}
+              summary={sheetSyncSummary}
+              accessToken={session?.access_token ?? ''}
+              onRefresh={refreshAll}
+            />
+          ) : activeTab === 'testing_centre' ? (
+            <AdminTestingCentreTab
+              event={currentEvent}
+              settings={settings}
+              fields={fields}
+              testParticipants={testParticipants}
+              testSheetSummary={testSheetSyncSummary}
+              accessToken={session?.access_token ?? ''}
               onRefresh={refreshAll}
             />
           ) : activeTab === 'form' ? (
@@ -495,12 +556,21 @@ export const AdminDashboardPage: React.FC = () => {
               faqs={faqs}
               onRefresh={refreshAll}
             />
+          ) : activeTab === 'gallery' ? (
+            <AdminGalleryTab
+              eventId={currentEvent.id}
+              editionYear={currentEvent.edition_year}
+              albums={galleryAlbums}
+              gallery={gallery}
+              onRefresh={refreshAll}
+            />
           ) : activeTab === 'media_committee' ? (
             <AdminMediaCommitteeTab
               eventId={currentEvent.id}
               settings={settings}
               gallery={gallery}
               organizers={organizers}
+              onOpenGalleryTab={() => setActiveTab('gallery')}
               onRefresh={refreshAll}
             />
           ) : activeTab === 'staff' ? (

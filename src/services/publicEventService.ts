@@ -6,6 +6,7 @@ import type {
   EventEdition,
   EventSettings,
   FaqRecord,
+  GalleryAlbumRecord,
   GalleryItemRecord,
   GuidelineRecord,
   OrganizerRecord,
@@ -38,6 +39,7 @@ export function buildFallbackBundle(): PublicEventBundle {
     timezone: 'Asia/Kolkata',
     event_date: '2027-11-13T18:00:00+05:30',
     date_confirmed: eventConfig.eventDateConfirmed,
+    registration_mode: 'CLOSED',
     registration_status: eventConfig.registrationStatus,
     is_published: true,
     is_current: true,
@@ -68,14 +70,30 @@ export function buildFallbackBundle(): PublicEventBundle {
     founder_name_mr: 'श्री. आनंद कामत',
     founder_name_en: 'Shri Anand Kamat',
     founder_role_mr: 'संस्थापक / अध्यक्ष',
-    founder_role_en: 'Founder / President',
+    founder_role_en: 'Founder & President',
     founder_photo_url: null,
     founder_photo_storage_path: null,
     founder_published: true,
     route_is_reference: eventConfig.route.isReferenceOnly,
     route_confirmed: eventConfig.route.upcomingRouteConfirmed,
-    route_note_mr: eventConfig.route.referenceYearNote.mr,
-    route_note_en: eventConfig.route.referenceYearNote.en,
+    route_note_mr:
+      'संकेतासाठी Google Maps वर आधारित सुमारे २८.१ किमी (सुमारे ६ तास २४ मिनिटे पायी अंदाज) मार्ग. हे अंदाजित भौगोलिक संदर्भ आहेत; अधिकृत वेळा व अंतिम मार्ग आयोजकांच्या मंजुरीनंतर जाहीर होतील.',
+    route_note_en:
+      'Approximate 28.1 km reference walking path (approx. 6 hours 24 minutes Google Maps walking estimate). Geographic corridor landmarks are map references only, not guaranteed event timings or rest stops.',
+    route_distance_km: 28.1,
+    route_duration_mr: 'सुमारे ६ तास २४ मिनिटे (Google Maps पायी अंदाज)',
+    route_duration_en: 'Approx. 6 hours 24 minutes (Google Maps walking estimate)',
+    route_map_image_url: null,
+    google_maps_url:
+      'https://www.google.com/maps/dir/?api=1&origin=Shri+Siddhivinayak+Mandir,+Sector+5,+Airoli,+Navi+Mumbai&destination=Shree+Siddhivinayak+Ganapati+Temple,+Prabhadevi,+Mumbai&travelmode=walking',
+    gsheet_enabled: false,
+    gsheet_spreadsheet_id: null,
+    gsheet_worksheet_name: 'Registrations',
+    gsheet_summary_worksheet: 'Event Summary',
+    gsheet_test_spreadsheet_id: null,
+    gsheet_test_worksheet_name: 'TEST_Registrations',
+    gsheet_test_summary_worksheet: 'TEST_Event Summary',
+    gsheet_last_sync_at: null,
     schedule_confirmed: eventConfig.scheduleConfirmed,
     committee_confirmed: eventConfig.committeeConfirmed,
     contact_location_mr: eventConfig.contact.location.mr,
@@ -104,6 +122,9 @@ export function buildFallbackBundle(): PublicEventBundle {
       'नोंदणी केलेली माहिती केवळ पदयात्रेच्या नियोजनासाठी व डिजिटल पास पडताळणीसाठी वापरली जाईल. आधार क्रमांक किंवा अनावश्यक संवेदनशील माहिती संकलित केली जात नाही.',
     privacy_notice_en:
       'Registration details are used solely for Padayatra coordination and digital pass verification. Aadhaar numbers or unnecessary sensitive data are never collected.',
+    data_retention_days: 365,
+    data_retention_note_mr: null,
+    data_retention_note_en: null,
     badge_enabled: true,
     coupon_enabled: true,
     pass_footer_note_mr: null,
@@ -178,7 +199,7 @@ export function buildFallbackBundle(): PublicEventBundle {
       id: 'fallback-gender',
       event_id: eventId,
       field_key: 'gender',
-      field_type: 'select',
+      field_type: 'radio',
       label_mr: 'लिंग',
       label_en: 'Gender',
       placeholder_mr: 'लिंग निवडा',
@@ -266,6 +287,7 @@ export function buildFallbackBundle(): PublicEventBundle {
     routeStops,
     scheduleItems: [],
     announcements: [],
+    galleryAlbums: [],
     gallery: [],
     organizers: [],
     guidelines: [],
@@ -318,6 +340,7 @@ export async function fetchActivePublicEvent(slug?: string): Promise<PublicEvent
       routeRes,
       scheduleRes,
       announcementsRes,
+      galleryAlbumsRes,
       galleryRes,
       organizersRes,
       guidelinesRes,
@@ -343,6 +366,12 @@ export async function fetchActivePublicEvent(slug?: string): Promise<PublicEvent
         .eq('event_id', eid)
         .eq('is_active', true)
         .order('published_at', { ascending: false }),
+      supabase
+        .from('gallery_albums')
+        .select('*')
+        .eq('event_id', eid)
+        .eq('is_published', true)
+        .order('display_order', { ascending: true }),
       supabase
         .from('gallery')
         .select('*')
@@ -387,6 +416,7 @@ export async function fetchActivePublicEvent(slug?: string): Promise<PublicEvent
       routeStops: (routeRes.data as RouteStopRecord[] | null) ?? [],
       scheduleItems: (scheduleRes.data as ScheduleItemRecord[] | null) ?? [],
       announcements: (announcementsRes.data as AnnouncementRecord[] | null) ?? [],
+      galleryAlbums: (galleryAlbumsRes.data as GalleryAlbumRecord[] | null) ?? [],
       gallery: (galleryRes.data as GalleryItemRecord[] | null) ?? [],
       organizers: (organizersRes.data as OrganizerRecord[] | null) ?? [],
       guidelines: (guidelinesRes.data as GuidelineRecord[] | null) ?? [],
@@ -408,8 +438,15 @@ export async function submitPublicRegistration(params: {
   guardianName?: string;
   guardianMobile?: string;
   guardianConsent?: boolean;
+  sandboxMode?: boolean;
+  accessToken?: string;
 }) {
-  return invokeEdgeFunction<{ pass: DigitalPassPayload }>('register-participant', params);
+  const { accessToken, ...payload } = params;
+  return invokeEdgeFunction<{ pass: DigitalPassPayload }>(
+    'register-participant',
+    payload,
+    accessToken
+  );
 }
 
 export async function recoverDigitalPass(params: {
@@ -418,8 +455,11 @@ export async function recoverDigitalPass(params: {
   recoveryPin: string;
   registrationCode?: string;
   fullName?: string;
+  sandboxMode?: boolean;
+  accessToken?: string;
 }) {
-  return invokeEdgeFunction<{ pass: DigitalPassPayload }>('recover-pass', params);
+  const { accessToken, ...payload } = params;
+  return invokeEdgeFunction<{ pass: DigitalPassPayload }>('recover-pass', payload, accessToken);
 }
 
 export function saveActivePassToSession(pass: DigitalPassPayload): void {

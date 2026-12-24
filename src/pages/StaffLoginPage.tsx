@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Lock, ShieldAlert } from 'lucide-react';
 import { SacredKalashCrest } from '../components/SacredMotifs';
+import { SeoHead } from '../components/SeoHead';
 import { useAuth } from '../context/AuthContext';
 import type { SupportedLanguage } from '../types/padayatra';
 
@@ -46,6 +47,7 @@ export const StaffLoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F6EBDA] text-[#302018] flex flex-col justify-center px-4 py-12">
+      <SeoHead noindex canonicalPath="/login" />
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <Link

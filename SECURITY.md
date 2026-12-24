@@ -1,38 +1,36 @@
-# Security Architecture & Verification Report
+# Security & Privacy Architecture Report (`v1.0.0-rc.1`)
 
-## 1. Zero Frontend Secrets
-- Only `VITE_SUPABASE_URL` and the public Supabase publishable/anon key are read by Vite (`import.meta.env`).
-- Verified via automated filesystem scan (`src/test/qrAndSecurity.test.ts`): zero references to `SUPABASE_SERVICE_ROLE_KEY` or `service_role` exist anywhere in `src/`.
-- All privileged operations (`register-participant`, `recover-pass`, `volunteer-scan`, `admin-manage-users`) run exclusively inside Supabase Edge Functions.
+## 1. Zero Frontend Secrets & Strict Environment Isolation
+- Vite reads only `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_PUBLIC_SITE_URL`.
+- Verified via automated test ([src/test/qrAndSecurity.test.ts](src/test/qrAndSecurity.test.ts)): zero `service_role` or Google private-key references exist in `src/`.
+- Google Sheets API v4 OAuth2 RS256 token minting and service-account credentials remain strictly isolated in server-side Deno Edge secrets (`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `SHEET_SYNC_WORKER_SECRET`).
 
-## 2. Role-Based Access Control (DB + Edge + UI)
-Three distinct staff roles are enforced at **PostgreSQL RLS**, **Edge Function middleware**, and **React Router guards**:
+## 2. Role-Based Access Control (PostgreSQL RLS + Edge Middleware + Router Guards)
 
 | Capability | Public / Anon | `volunteer` | `event_admin` | `super_admin` |
 | --- | --- | --- | --- | --- |
-| Read published edition public content | Yes | Yes | Yes | Yes |
-| Register devotee (when edition is `open`) | Edge Fn only | Edge Fn only | Edge Fn only | Edge Fn only |
-| Recover own pass via Mobile + PIN | Edge Fn only | Edge Fn only | Edge Fn only | Edge Fn only |
-| Verify QR / Check-In / Badge / Coupon | Denied (`401`) | Edge Fn (`volunteer-scan`) | Edge Fn | Edge Fn |
-| Direct SELECT on `participants` / `digital_passes` PII | Denied (`RLS`) | Denied (`RLS`) | Allowed | Allowed |
-| Export CSV / Excel participant data | Denied | Denied | Allowed | Allowed |
-| Configure Edition Settings / Forms / Route / Content | Denied | Denied | Allowed | Allowed |
-| Create / deactivate `volunteer` accounts | Denied | Denied (`403`) | Allowed (`admin-manage-users`) | Allowed |
-| Create / modify `event_admin` or `super_admin` accounts | Denied | Denied (`403`) | Denied (`403`) | Allowed (`admin-manage-users`) |
-| Create, clone, archive, or delete annual editions | Denied | Denied | Denied (`RLS`) | Allowed (`RLS`) |
+| Read published public content & published gallery photos/albums | Yes | Yes | Yes | Yes |
+| Read `padayatra-gallery-private` draft photos | Denied | Denied | Yes | Yes |
+| Register devotee (`/register` when `LIVE`) | Edge Fn only | Edge Fn only | Edge Fn only | Edge Fn only |
+| Recover own pass (Mobile + PIN + Code/Name) | Edge Fn only | Edge Fn only | Edge Fn only | Edge Fn only |
+| Verify QR / Check-In / Badge / Coupon (`/volunteer`) | Denied (`401`) | Edge Fn (`volunteer-scan`) | Edge Fn | Edge Fn |
+| Direct SELECT/EXPORT on `participants` / `digital_passes` PII | Denied (`RLS`) | Denied (`RLS`) | Yes | Yes |
+| Configure Edition Settings, Gallery, Sheets, Form Builder | Denied | Denied | Yes | Yes |
+| Manage **TEST Sandbox** (`/admin/settings/registration`) | Denied (`401`/`403`) | Denied (`403`) | Yes | Yes |
+| Create / deactivate `volunteer` accounts | Denied | Denied (`403`) | Yes | Yes |
+| Create / modify `event_admin` or `super_admin` accounts | Denied | Denied (`403`) | Denied (`403`) | Yes |
+| Create, clone, archive, or delete annual editions | Denied | Denied | Denied (`RLS`) | Yes |
 
-## 3. Privacy & Data Minimization
-- **No Devotee Accounts:** Devotees register freely without login credentials.
-- **No Aadhaar / Sensitive Government IDs:** Blocked dynamically in `AdminFormBuilderTab`, client `validation.ts`, Edge Function `register-participant`, and PostgreSQL `CHECK` constraint `chk_no_sensitive_field_key`.
-- **Zero PII Inside QR Codes:** QR encodes only `SSNP1:<64-char random hex>`. `digital_passes` stores only `SHA-256(token)` (`token_hash`).
-- **Volunteer Data Minimization:** `volunteer-scan` returns only `participantId`, `registrationCode`, `fullName`, `participantStatus`, `passStatus`, and check-in/distribution booleans—never mobile number, email, address, or emergency contact.
-- **Cryptographic Token Rotation on Recovery:** Successful `recover-pass` (requiring mobile number + salted SHA-256 recovery PIN + registration code or exact name) issues a new 256-bit token and replaces `token_hash`, immediately invalidating previously captured screenshots.
+## 3. Data Minimization, Autofill Hardening & Privacy Compliance
+- **Dedicated Privacy Page (`/privacy`):** Bilingual privacy commitments + configurable retention period (`event_settings.data_retention_days`, default `365` days).
+- **No Devotee Accounts & Zero Sensitive Government IDs:** Prohibited dynamically across Admin UI (`AdminFormBuilderTab`), client validation (`validation.ts`), Edge validation (`_shared/validation.ts`), and PostgreSQL constraint `chk_no_sensitive_field_key`.
+- **Password Manager Autofill & Full Name Integrity:** Semantic `name="full_name"` / `autoComplete="name"`, masked numeric Recovery PIN (`autoComplete="one-time-code"`), and `INVALID_FULL_NAME` rejection prevent saved emails from entering `participants.full_name`.
+- **Zero PII Inside QR Codes & Token Rotation:** QR codes encode opaque `SSNP1:<64-char hex>`; DB stores `SHA-256` hash (`token_hash`); successful PIN recovery rotates tokens immediately.
+- **PWA Service Worker Isolation (`public/sw.js`):** Explicitly bypasses `/admin`, `/volunteer`, `/login`, `/register`, `/pass`, Supabase REST/Auth/Edge endpoints, and all non-GET mutations — zero participant PII cached locally and zero offline duplicate check-in risk.
+- **Exif Stripping & Gallery Isolation:** Client image optimizer strips camera EXIF GPS metadata before uploading; unpublished drafts stay locked inside private Storage bucket `padayatra-gallery-private`.
 
-## 4. Event Readiness & Activation Safeguard
-- Both the Admin UI (`evaluateEventReadiness`) and PostgreSQL trigger `trg_enforce_event_readiness` (`005_roles_and_readiness.sql`) prevent `registration_status` from transitioning to `'open'` unless the edition is published, unarchived, and has confirmed date/time, confirmed route + start/destination endpoints, bilingual organizer branding, contact details, bilingual privacy notice, and required `full_name` & `mobile_number` registration fields.
-
-## 5. Abuse Protection & Immutability
-- Database-backed IP rate limiting (`app_private` / `check_rate_limit`) and honeypot rejection in `register-participant` and `recover-pass`.
-- Uniqueness constraints prevent duplicate active registrations per `(event_id, mobile_number)`, duplicate attendance check-ins per `participant_id`, and duplicate distributions per `(participant_id, item_type)`.
-- `audit_logs` permits `INSERT` only (`UPDATE` and `DELETE` are blocked by RLS).
-- Supabase Security Advisor check after migration `005` reported **0 security lints** (`lints: []`).
+## 4. Abuse Protection, Formula Defense & Advisors
+- IP rate limiting + honeypot rejection in `register-participant` (`v6`) and `recover-pass` (`v4`).
+- `sheet_sync_jobs` + `google-sheets-sync` scrub PII from logs and escape spreadsheet formula prefixes (`=`, `+`, `-`, `@`).
+- Sandbox test passes carry permanent `'test'` `record_environment`, separate `TEST-SSNP-YYYY-*` sequences, immutable DB environment triggers (`trg_prevent_participant_env_change`), and automatic rejection on live scanners (`403 TEST_PASS_REJECTED_ON_PRODUCTION`).
+- Supabase Security Advisor check: `0` table/RLS warnings; `1` Auth Dashboard setting advisory (`auth_leaked_password_protection`, WARN — enable HaveIBeenPwned check before launch).

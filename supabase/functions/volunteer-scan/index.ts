@@ -50,6 +50,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
+    const scanMode = body?.scanMode === 'test' ? 'test' : 'live';
+
+    if (scanMode === 'test' && !['super_admin', 'event_admin'].includes(roleRow.role)) {
+      return jsonResponse({ errorCode: 'FORBIDDEN' }, 403);
+    }
+
     const action = (body?.action ?? 'verify') as VolunteerAction;
     if (!['verify', 'checkin', 'distribute_badge', 'distribute_coupon'].includes(action)) {
       return jsonResponse({ errorCode: 'INVALID_ACTION' }, 400);
@@ -70,6 +76,7 @@ Deno.serve(async (req: Request) => {
       participant_id: string;
       registration_code: string;
       pass_status: string;
+      record_environment: 'live' | 'test';
     } | null = null;
 
     if (qrInput) {
@@ -80,17 +87,17 @@ Deno.serve(async (req: Request) => {
       const tokenHash = await sha256Hex(token);
       const { data } = await adminClient
         .from('digital_passes')
-        .select('id, event_id, participant_id, registration_code, pass_status')
+        .select('id, event_id, participant_id, registration_code, pass_status, record_environment')
         .eq('token_hash', tokenHash)
         .maybeSingle();
-      passRow = data;
+      passRow = data as typeof passRow;
     } else if (manualCode) {
       const { data } = await adminClient
         .from('digital_passes')
-        .select('id, event_id, participant_id, registration_code, pass_status')
+        .select('id, event_id, participant_id, registration_code, pass_status, record_environment')
         .eq('registration_code', manualCode)
         .maybeSingle();
-      passRow = data;
+      passRow = data as typeof passRow;
     } else {
       return jsonResponse({ errorCode: 'SCAN_INPUT_REQUIRED' }, 400);
     }
@@ -103,11 +110,18 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ errorCode: 'WRONG_EDITION_PASS' }, 409);
     }
 
+    if (scanMode === 'live' && passRow.record_environment === 'test') {
+      return jsonResponse({ errorCode: 'TEST_PASS_REJECTED_ON_PRODUCTION' }, 403);
+    }
+    if (scanMode === 'test' && passRow.record_environment !== 'test') {
+      return jsonResponse({ errorCode: 'PRODUCTION_PASS_REJECTED_IN_SANDBOX' }, 403);
+    }
+
     const [{ data: participant }, { data: settings }, { data: existingAttendance }, { data: existingDist }] =
       await Promise.all([
         adminClient
           .from('participants')
-          .select('id, full_name, registration_code, status')
+          .select('id, full_name, registration_code, status, record_environment')
           .eq('id', passRow.participant_id)
           .single(),
         adminClient
@@ -140,6 +154,7 @@ Deno.serve(async (req: Request) => {
     }) => ({
       participantId: participant.id,
       registrationCode: participant.registration_code,
+      recordEnvironment: passRow!.record_environment,
       fullName: participant.full_name,
       participantStatus: participant.status,
       passStatus: passRow!.pass_status,
@@ -182,6 +197,7 @@ Deno.serve(async (req: Request) => {
         .insert({
           event_id: eventId,
           participant_id: participant.id,
+          record_environment: passRow.record_environment,
           checked_in_by: staffUserId,
           checkpoint_name: checkpoint,
         })
@@ -207,6 +223,18 @@ Deno.serve(async (req: Request) => {
         entity_id: participant.id,
         details: { registration_code: participant.registration_code, checkpoint },
       });
+
+      const dispatchSync = fetch(`${supabaseUrl}/functions/v1/google-sheets-sync`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'process_queue', eventId }),
+      }).catch(() => undefined);
+      const edgeRuntime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+        .EdgeRuntime;
+      if (edgeRuntime?.waitUntil) edgeRuntime.waitUntil(dispatchSync);
 
       return jsonResponse({
         actionCompleted: 'checkin',
@@ -235,6 +263,7 @@ Deno.serve(async (req: Request) => {
       .insert({
         event_id: eventId,
         participant_id: participant.id,
+        record_environment: passRow.record_environment,
         item_type: itemType,
         distributed_by: staffUserId,
       })
@@ -260,6 +289,18 @@ Deno.serve(async (req: Request) => {
       entity_id: participant.id,
       details: { registration_code: participant.registration_code, item_type: itemType },
     });
+
+    const dispatchSync = fetch(`${supabaseUrl}/functions/v1/google-sheets-sync`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'process_queue', eventId }),
+    }).catch(() => undefined);
+    const edgeRuntime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+      .EdgeRuntime;
+    if (edgeRuntime?.waitUntil) edgeRuntime.waitUntil(dispatchSync);
 
     return jsonResponse({
       actionCompleted: action,

@@ -24,7 +24,14 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
   const steps = t('registration.steps', { returnObjects: true }) as RegistrationStep[];
-  const status = bundle.event.registration_status;
+  const isPublicLiveOpen =
+    bundle.event.registration_status === 'open' &&
+    (bundle.event.registration_mode ?? 'CLOSED') === 'LIVE';
+  const status = isPublicLiveOpen
+    ? 'open'
+    : bundle.event.registration_status === 'closed'
+      ? 'closed'
+      : 'coming_soon';
 
   const description =
     status === 'open'

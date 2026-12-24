@@ -13,6 +13,12 @@ const RegistrationPage = lazy(() =>
 const DigitalPassPage = lazy(() =>
   import('./pages/DigitalPassPage').then((m) => ({ default: m.DigitalPassPage }))
 );
+const GalleryPage = lazy(() =>
+  import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
 const StaffLoginPage = lazy(() =>
   import('./pages/StaffLoginPage').then((m) => ({ default: m.StaffLoginPage }))
 );
@@ -21,6 +27,16 @@ const VolunteerPortalPage = lazy(() =>
 );
 const AdminDashboardPage = lazy(() =>
   import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminRegistrationControlPage = lazy(() =>
+  import('./pages/AdminRegistrationControlPage').then((m) => ({
+    default: m.AdminRegistrationControlPage,
+  }))
+);
+const AdminTestRegistrationPage = lazy(() =>
+  import('./pages/AdminTestRegistrationPage').then((m) => ({
+    default: m.AdminTestRegistrationPage,
+  }))
 );
 
 function RouteLoadingFallback() {
@@ -42,6 +58,8 @@ export function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/register" element={<RegistrationPage />} />
+                <Route path="/gallery" element={<GalleryPage />} />
+                <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/pass" element={<DigitalPassPage />} />
                 <Route path="/pass/:code" element={<DigitalPassPage />} />
                 <Route path="/login" element={<StaffLoginPage />} />
@@ -58,6 +76,22 @@ export function App() {
                   element={
                     <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
                       <AdminDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/settings/registration"
+                  element={
+                    <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
+                      <AdminRegistrationControlPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/testing/registration"
+                  element={
+                    <ProtectedRoute allowedRoles={['event_admin', 'super_admin']}>
+                      <AdminTestRegistrationPage />
                     </ProtectedRoute>
                   }
                 />

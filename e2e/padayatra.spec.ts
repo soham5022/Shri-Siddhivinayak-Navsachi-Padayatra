@@ -10,14 +10,15 @@ test.describe('Shri Siddhivinayak Navsachi Padayatra E2E', () => {
       'सिद्धिविनायक नवसाची पदयात्रा'
     );
 
-    // No countdown timer shown because official date is not yet confirmed
-    await expect(page.locator('#countdown')).toHaveCount(0);
-
-    // Registration remains disabled/coming soon on homepage CTA
+    // Registration remains disabled/coming soon on homepage CTA until organizer opens LIVE
     await expect(page.locator('body')).toContainText('नोंदणी लवकरच सुरू');
 
-    // No empty fake gallery showcase rendered
-    await expect(page.locator('#gallery')).toHaveCount(0);
+    // Never render unauthenticated stock placeholder photos in gallery
+    const galleryImgs = page.locator('#gallery img');
+    if ((await galleryImgs.count()) > 0) {
+      expect(await galleryImgs.first().getAttribute('src')).toContain('supabase.co/storage');
+    }
+    expect(await page.locator('body').innerText()).not.toContain('Asia/Kolkata');
   });
 
   test('switches between Marathi and English and persists across reload', async ({ page }) => {
@@ -75,15 +76,41 @@ test.describe('Shri Siddhivinayak Navsachi Padayatra E2E', () => {
     await expect(page.locator('#rec-mobile')).toBeVisible();
   });
 
-  test('redirects unauthenticated visitors away from /admin and /volunteer to /login', async ({
+  test('redirects unauthenticated visitors away from /admin, sandbox routes, and /volunteer to /login', async ({
     page,
   }) => {
     await page.goto('/admin');
     await page.waitForURL('**/login');
     await expect(page.locator('#staff-email')).toBeVisible();
 
+    await page.goto('/admin/settings/registration');
+    await page.waitForURL('**/login');
+    await expect(page.locator('#staff-email')).toBeVisible();
+
+    await page.goto('/admin/testing/registration');
+    await page.waitForURL('**/login');
+    await expect(page.locator('#staff-email')).toBeVisible();
+
+    await page.goto('/register?test=1');
+    await expect(page.locator('main')).toContainText(/लवकरच सुरू|Opening Soon/i, {
+      timeout: 10000,
+    });
+    await expect(page.locator('input#reg-recovery-pin')).toHaveCount(0);
+
     await page.goto('/volunteer');
     await page.waitForURL('**/login');
     await expect(page.locator('#staff-password')).toBeVisible();
+  });
+
+  test('renders dedicated /privacy route in Marathi and English without horizontal overflow', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/गोपनीयता धोरण|Privacy Policy/i);
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(hasOverflow).toBe(false);
   });
 });

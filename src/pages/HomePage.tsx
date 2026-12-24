@@ -18,12 +18,18 @@ import { FaqsSection } from '../components/FaqsSection';
 import { Footer } from '../components/Footer';
 import { MobileStickyCta } from '../components/MobileStickyCta';
 import { RegistrationModal } from '../components/RegistrationModal';
+import { SeoHead } from '../components/SeoHead';
+import { isSectionVisible } from '../config/assets';
+import { usePublicEvent } from '../context/EventContext';
 
 export const HomePage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
+  const { bundle } = usePublicEvent();
+  const { settings } = bundle;
 
   return (
     <div className="min-h-screen bg-[#FFF5DF] text-[#160B07]">
+      <SeoHead canonicalPath="/" includeEventStructuredData />
       <OpeningDoorway />
       <Navbar
         onOpenModal={() => setModalOpen(true)}
@@ -34,19 +40,21 @@ export const HomePage: React.FC = () => {
           onOpenModal={() => setModalOpen(true)}
           onOpenRegisterNotice={() => setModalOpen(true)}
         />
-        <LegacySection />
-        <CountdownSection />
-        <AnnouncementsSection />
-        <AboutSection />
-        <RouteSection />
-        <EventInfoSection />
-        <PosterSection />
-        <RegistrationPreviewSection onOpenRegistrationNotice={() => setModalOpen(true)} />
-        <GallerySection />
-        <OrganizersSection />
-        <ContactSevaSection />
-        <GuidelinesSection />
-        <FaqsSection />
+        {isSectionVisible(settings, 'legacy') && <LegacySection />}
+        {isSectionVisible(settings, 'countdown') && <CountdownSection />}
+        {isSectionVisible(settings, 'announcements') && <AnnouncementsSection />}
+        {isSectionVisible(settings, 'about') && <AboutSection />}
+        {isSectionVisible(settings, 'route') && <RouteSection />}
+        {isSectionVisible(settings, 'eventInfo') && <EventInfoSection />}
+        {isSectionVisible(settings, 'poster') && <PosterSection />}
+        {isSectionVisible(settings, 'registrationPreview') && (
+          <RegistrationPreviewSection onOpenRegistrationNotice={() => setModalOpen(true)} />
+        )}
+        {isSectionVisible(settings, 'gallery') && <GallerySection />}
+        {isSectionVisible(settings, 'organizers') && <OrganizersSection />}
+        {isSectionVisible(settings, 'contact') && <ContactSevaSection />}
+        {isSectionVisible(settings, 'guidelines') && <GuidelinesSection />}
+        {isSectionVisible(settings, 'faqs') && <FaqsSection />}
       </main>
       <Footer />
       <MobileStickyCta />

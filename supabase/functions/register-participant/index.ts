@@ -34,16 +34,46 @@ Deno.serve(async (req: Request) => {
     });
 
     const body = await req.json();
+    const sandboxMode = body?.sandboxMode === true;
+    const recordEnv = sandboxMode ? 'test' : 'live';
 
     // Anti-bot honeypot check
     if (typeof body?.honeypot === 'string' && body.honeypot.trim().length > 0) {
       return jsonResponse({ errorCode: 'SUBMISSION_REJECTED' }, 400);
     }
 
+    let actorId: string | null = null;
+    let actorRole: string = 'public';
+
+    if (sandboxMode) {
+      const authHeader = req.headers.get('Authorization') ?? '';
+      const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!jwt) {
+        return jsonResponse({ errorCode: 'UNAUTHORIZED' }, 401);
+      }
+      const { data: userRes, error: userErr } = await adminClient.auth.getUser(jwt);
+      if (userErr || !userRes?.user) {
+        return jsonResponse({ errorCode: 'UNAUTHORIZED' }, 401);
+      }
+      actorId = userRes.user.id;
+      const [{ data: roleRow }, { data: profileRow }] = await Promise.all([
+        adminClient.from('user_roles').select('role').eq('user_id', actorId).maybeSingle(),
+        adminClient.from('profiles').select('is_active').eq('id', actorId).maybeSingle(),
+      ]);
+      if (
+        !roleRow ||
+        !['super_admin', 'event_admin'].includes(roleRow.role) ||
+        !profileRow?.is_active
+      ) {
+        return jsonResponse({ errorCode: 'FORBIDDEN' }, 403);
+      }
+      actorRole = roleRow.role;
+    }
+
     const ipHash = await getClientIpHash(req);
     const { data: rateData, error: rateError } = await adminClient.rpc('check_rate_limit', {
-      p_bucket_key: `reg:${ipHash}`,
-      p_max_hits: 8,
+      p_bucket_key: `${sandboxMode ? 'reg_test' : 'reg'}:${ipHash}`,
+      p_max_hits: sandboxMode ? 60 : 8,
       p_window_seconds: 900,
     });
 
@@ -58,11 +88,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const requestedEventId = typeof body?.eventId === 'string' ? body.eventId.trim() : '';
-    const eventQuery = adminClient
+    let eventQuery = adminClient
       .from('events')
-      .select('id, edition_number, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, registration_status, is_published, is_archived, pass_code_prefix')
-      .eq('is_published', true)
-      .eq('is_archived', false);
+      .select('id, edition_number, title_mr, title_en, edition_label_mr, edition_label_en, event_date, date_confirmed, registration_mode, registration_status, is_published, is_archived, pass_code_prefix');
+
+    if (!sandboxMode) {
+      eventQuery = eventQuery.eq('is_published', true).eq('is_archived', false);
+    }
 
     const { data: eventRow, error: eventError } = requestedEventId
       ? await eventQuery.eq('id', requestedEventId).maybeSingle()
@@ -72,8 +104,22 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ errorCode: 'EVENT_NOT_AVAILABLE' }, 404);
     }
 
-    if (eventRow.registration_status !== 'open') {
-      return jsonResponse({ errorCode: 'REGISTRATION_CLOSED', status: eventRow.registration_status }, 403);
+    if (sandboxMode) {
+      if (eventRow.registration_mode !== 'TEST') {
+        return jsonResponse(
+          { errorCode: 'SANDBOX_TEST_MODE_REQUIRED', mode: eventRow.registration_mode },
+          403
+        );
+      }
+    } else if (eventRow.registration_mode !== 'LIVE' || eventRow.registration_status !== 'open') {
+      return jsonResponse(
+        {
+          errorCode: 'REGISTRATION_CLOSED',
+          mode: eventRow.registration_mode,
+          status: eventRow.registration_status,
+        },
+        403
+      );
     }
 
     const [{ data: settingsRow }, { data: fieldRows, error: fieldsError }] = await Promise.all([
@@ -94,11 +140,12 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ errorCode: 'FORM_SCHEMA_ERROR' }, 500);
     }
 
-    if (settingsRow?.registration_capacity && settingsRow.registration_capacity > 0) {
+    if (!sandboxMode && settingsRow?.registration_capacity && settingsRow.registration_capacity > 0) {
       const { count } = await adminClient
         .from('participants')
         .select('id', { count: 'exact', head: true })
         .eq('event_id', eventRow.id)
+        .eq('record_environment', 'live')
         .neq('status', 'cancelled');
 
       if (typeof count === 'number' && count >= settingsRow.registration_capacity) {
@@ -125,11 +172,12 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ errorCode: 'VALIDATION_FAILED', errors: validation.errors }, 400);
     }
 
-    // Check duplicate active registration within this annual edition
+    // Check duplicate active registration within this annual edition AND environment
     const { data: existingParticipant } = await adminClient
       .from('participants')
       .select('id')
       .eq('event_id', eventRow.id)
+      .eq('record_environment', recordEnv)
       .eq('mobile_number', validation.normalizedCore.mobileNumber)
       .neq('status', 'cancelled')
       .maybeSingle();
@@ -141,12 +189,20 @@ Deno.serve(async (req: Request) => {
     const { salt, hash } = await hashRecoveryPin(String(body.recoveryPin));
     const rawToken = generateSecureToken(32);
     const tokenHash = await sha256Hex(rawToken);
-    const registrationCode = generateRegistrationCode(eventRow.pass_code_prefix);
+    const { data: seqCode, error: seqErr } = await adminClient.rpc('next_registration_code', {
+      p_event_id: eventRow.id,
+      p_environment: recordEnv,
+    });
+    const registrationCode =
+      !seqErr && typeof seqCode === 'string' && seqCode
+        ? seqCode
+        : `${recordEnv === 'test' ? 'TEST-' : ''}${generateRegistrationCode(eventRow.pass_code_prefix)}`;
 
     const { data: insertedParticipant, error: insertError } = await adminClient
       .from('participants')
       .insert({
         event_id: eventRow.id,
+        record_environment: recordEnv,
         registration_code: registrationCode,
         full_name: validation.normalizedCore.fullName,
         mobile_number: validation.normalizedCore.mobileNumber,
@@ -168,7 +224,7 @@ Deno.serve(async (req: Request) => {
         language_preference: languagePref,
         registered_ip_hash: ipHash,
       })
-      .select('id, registration_code, full_name, status, created_at')
+      .select('id, registration_code, full_name, status, record_environment, created_at')
       .single();
 
     if (insertError || !insertedParticipant) {
@@ -193,6 +249,7 @@ Deno.serve(async (req: Request) => {
     const { error: passError } = await adminClient.from('digital_passes').insert({
       event_id: eventRow.id,
       participant_id: insertedParticipant.id,
+      record_environment: recordEnv,
       registration_code: insertedParticipant.registration_code,
       token_hash: tokenHash,
       pass_status: 'active',
@@ -205,18 +262,38 @@ Deno.serve(async (req: Request) => {
 
     await adminClient.from('audit_logs').insert({
       event_id: eventRow.id,
-      actor_id: null,
-      actor_role: 'public',
-      action: 'participant_registered',
+      actor_id: actorId,
+      actor_role: actorRole,
+      action: sandboxMode ? 'sandbox_test_participant_registered' : 'participant_registered',
       entity_type: 'participants',
       entity_id: insertedParticipant.id,
-      details: { registration_code: insertedParticipant.registration_code },
+      details: {
+        registration_code: insertedParticipant.registration_code,
+        record_environment: recordEnv,
+      },
     });
+
+    // Non-blocking background dispatch for Google Sheets outbox sync (never fails registration)
+    const dispatchSync = fetch(`${supabaseUrl}/functions/v1/google-sheets-sync`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'process_queue', eventId: eventRow.id }),
+    }).catch(() => undefined);
+
+    const edgeRuntime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+      .EdgeRuntime;
+    if (edgeRuntime?.waitUntil) {
+      edgeRuntime.waitUntil(dispatchSync);
+    }
 
     return jsonResponse(
       {
         pass: {
           registrationCode: insertedParticipant.registration_code,
+          recordEnvironment: recordEnv,
           qrPayload: buildQrPayload(rawToken),
           participantName: insertedParticipant.full_name,
           status: insertedParticipant.status,

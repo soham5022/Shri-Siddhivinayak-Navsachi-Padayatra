@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { isAdminRole, type StaffProfile, type StaffRole } from '../types/database';
@@ -38,6 +38,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
 
+  const mountedRef = useRef(true);
+  const hadSessionRef = useRef(false);
+  const currentUserIdRef = useRef<string | null>(null);
+  const authSyncSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const loadRoleAndProfile = useCallback(async (userId: string) => {
     if (!supabase) return;
 
@@ -46,9 +58,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
     ]);
 
+    if (!mountedRef.current) return;
     setProfile((profileRes.data as StaffProfile | null) ?? null);
     setRole(parseRole(roleRes.data?.role));
   }, []);
+
+  const syncSessionState = useCallback(
+    async (nextSession: Session | null, event?: string) => {
+      const seq = ++authSyncSeqRef.current;
+      hadSessionRef.current = Boolean(nextSession);
+
+      if (nextSession?.user) {
+        const nextUserId = nextSession.user.id;
+        const isSameActiveUser =
+          currentUserIdRef.current === nextUserId && event === 'TOKEN_REFRESHED';
+
+        setSession(nextSession);
+        setSessionExpired(false);
+
+        if (isSameActiveUser) {
+          return;
+        }
+
+        currentUserIdRef.current = nextUserId;
+        setLoading(true);
+        try {
+          await loadRoleAndProfile(nextUserId);
+        } finally {
+          if (mountedRef.current && authSyncSeqRef.current === seq) {
+            setLoading(false);
+          }
+        }
+      } else {
+        currentUserIdRef.current = null;
+        setSession(null);
+        setProfile(null);
+        setRole(null);
+        if (mountedRef.current && authSyncSeqRef.current === seq) {
+          setLoading(false);
+        }
+      }
+    },
+    [loadRoleAndProfile]
+  );
 
   const refreshAuth = useCallback(async () => {
     if (!supabase) {
@@ -56,25 +108,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    const seq = ++authSyncSeqRef.current;
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.getSession();
+      if (!mountedRef.current || authSyncSeqRef.current !== seq) return;
+
       if (error) {
+        hadSessionRef.current = false;
+        currentUserIdRef.current = null;
         setSession(null);
         setProfile(null);
         setRole(null);
         return;
       }
-      setSession(data.session ?? null);
-      if (data.session?.user) {
+
+      const nextSession = data.session ?? null;
+      hadSessionRef.current = Boolean(nextSession);
+      currentUserIdRef.current = nextSession?.user?.id ?? null;
+      setSession(nextSession);
+
+      if (nextSession?.user) {
         setSessionExpired(false);
-        await loadRoleAndProfile(data.session.user.id);
+        await loadRoleAndProfile(nextSession.user.id);
       } else {
         setProfile(null);
         setRole(null);
       }
     } finally {
-      setLoading(false);
+      if (mountedRef.current && authSyncSeqRef.current === seq) {
+        setLoading(false);
+      }
     }
   }, [loadRoleAndProfile]);
 
@@ -89,23 +153,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'SIGNED_OUT' && session) {
+      if (event === 'INITIAL_SESSION') {
+        return;
+      }
+      if (event === 'SIGNED_OUT' && hadSessionRef.current) {
         setSessionExpired(true);
       }
-      setSession(nextSession);
-      if (nextSession?.user) {
-        setSessionExpired(false);
-        void loadRoleAndProfile(nextSession.user.id);
-      } else {
-        setProfile(null);
-        setRole(null);
-      }
+      void syncSessionState(nextSession, event);
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [loadRoleAndProfile, refreshAuth, session]);
+  }, [refreshAuth, syncSessionState]);
 
   const signIn = async (email: string, password: string): Promise<{ error: string | null }> => {
     if (!supabase) {
@@ -118,15 +178,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) {
       return { error: error.message };
     }
-    setSessionExpired(false);
-    if (data.user) {
-      await loadRoleAndProfile(data.user.id);
-    }
+    await syncSessionState(data.session ?? null, 'SIGNED_IN');
     return { error: null };
   };
 
   const signOut = async () => {
     if (!supabase) return;
+    hadSessionRef.current = false;
+    currentUserIdRef.current = null;
     setSessionExpired(false);
     await supabase.auth.signOut();
     setSession(null);

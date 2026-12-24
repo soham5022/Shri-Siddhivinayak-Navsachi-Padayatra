@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   deleteEditionRow,
@@ -27,6 +27,14 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
   const lang = i18n.language === 'en' ? 'en' : 'mr';
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [routeMeta, setRouteMeta] = useState({
+    route_distance_km: settings.route_distance_km != null ? String(settings.route_distance_km) : '28.1',
+    route_duration_mr: settings.route_duration_mr ?? '६ तास २४ मिनिटे',
+    route_duration_en: settings.route_duration_en ?? '6 hours 24 minutes',
+    google_maps_url:
+      settings.google_maps_url ??
+      'https://www.google.com/maps/dir/?api=1&origin=Shri+Siddhivinayak+Temple,+Sector+5,+Airoli,+Navi+Mumbai&destination=Shree+Siddhivinayak+Temple,+Prabhadevi,+Mumbai&travelmode=walking',
+  });
 
   const [newStop, setNewStop] = useState({
     stop_role: 'intermediate' as 'start' | 'intermediate' | 'destination',
@@ -59,6 +67,26 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
     setErrorMsg(null);
     try {
       await upsertEventSettings(eventId, { [key]: value });
+      await onRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('admin.saveError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveRouteReferenceMeta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const distNum = routeMeta.route_distance_km.trim() ? Number(routeMeta.route_distance_km) : null;
+      await upsertEventSettings(eventId, {
+        route_distance_km: distNum && !Number.isNaN(distNum) ? distNum : null,
+        route_duration_mr: routeMeta.route_duration_mr.trim() || null,
+        route_duration_en: routeMeta.route_duration_en.trim() || null,
+        google_maps_url: routeMeta.google_maps_url.trim() || null,
+      });
       await onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('admin.saveError'));
@@ -189,6 +217,69 @@ export const AdminRouteScheduleTab: React.FC<AdminRouteScheduleTabProps> = ({
             </label>
           </div>
         </div>
+
+        {/* Editable Reference Distance, Walking Duration & Google Maps Link */}
+        <form
+          onSubmit={(e) => void handleSaveRouteReferenceMeta(e)}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 bg-stone-50 border border-stone-200 p-3.5"
+        >
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+              {t('admin.routeSchedule.distanceLabel')}
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              value={routeMeta.route_distance_km}
+              onChange={(e) => setRouteMeta({ ...routeMeta, route_distance_km: e.target.value })}
+              className="w-full min-h-[36px] border border-stone-300 px-2.5 text-xs bg-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+              {t('admin.routeSchedule.durationMrLabel')}
+            </label>
+            <input
+              type="text"
+              value={routeMeta.route_duration_mr}
+              onChange={(e) => setRouteMeta({ ...routeMeta, route_duration_mr: e.target.value })}
+              className="w-full min-h-[36px] border border-stone-300 px-2.5 text-xs bg-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+              {t('admin.routeSchedule.durationEnLabel')}
+            </label>
+            <input
+              type="text"
+              value={routeMeta.route_duration_en}
+              onChange={(e) => setRouteMeta({ ...routeMeta, route_duration_en: e.target.value })}
+              className="w-full min-h-[36px] border border-stone-300 px-2.5 text-xs bg-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+              {t('admin.routeSchedule.googleMapsUrlLabel')}
+            </label>
+            <input
+              type="url"
+              value={routeMeta.google_maps_url}
+              onChange={(e) => setRouteMeta({ ...routeMeta, google_maps_url: e.target.value })}
+              className="w-full min-h-[36px] border border-stone-300 px-2.5 text-xs bg-white"
+            />
+          </div>
+          <div className="md:col-span-2 lg:col-span-4 flex justify-end">
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 bg-[#650E1B] px-3.5 py-1.5 text-xs font-semibold text-[#FFF8ED] hover:bg-[#440710] cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5 text-[#E87524]" aria-hidden="true" />
+              <span>{t('admin.routeSchedule.saveRouteBtn')}</span>
+            </button>
+          </div>
+        </form>
 
         <div className="divide-y divide-stone-100 border border-stone-200">
           {routeStops.length === 0 ? (

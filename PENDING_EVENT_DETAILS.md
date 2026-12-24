@@ -1,29 +1,30 @@
-# Pending Official Event Details & Assets (Provisional Gating Policy)
+# Pending Official Event Details & Assets (Provisional Gating Status)
 
-Details from the supplied 21st Edition sample poster and previous Google Form have been pre-populated in `padayatra-2027` strictly as **provisional configuration** (`events`, `event_settings`, `registration_fields`, `event_schedule`, `route_stops`). Nothing provisional is displayed as confirmed or open to the public until approved by an authorized Administrator in `/admin`.
+> Last synced with live Supabase project `vrxxuncjzqnoeiknqwpf` (`2026-12-24`). Public registration remains strictly **`CLOSED`** (`registration_status = 'coming_soon'`) until the organizer explicitly approves **LIVE** opening in `/admin/settings/registration`.
 
-## Required Approvals Before Opening Public Registration
+## 1. Current Live Event Configuration (`padayatra-2027`)
 
-| Item | Current Status | Where Organizer Approves / Configures It |
+| Item | Current Live Status | Organizer Action / Where Managed |
 | --- | --- | --- |
-| **Event Date & Start Time Approval** | Provisional date seeded (`Saturday, 13 November 2027, 6:00 PM IST`, `date_confirmed = false`) — countdown & public date remain hidden | `/admin` → **Event & Contact Info** (verify date/time in `Asia/Kolkata` and check `Official Event Date Confirmed`) |
-| **Official Route Approval** | Endpoints seeded (`Sector 5, Airoli` → `Prabhadevi, Dadar`); `route_confirmed = false`, stops/distances hidden | `/admin` → **Route & Schedule** (add approved stops if needed and check `Official Route Confirmed`) |
-| **Programme Schedule Approval** | Outline seeded (`Ganesh Pooja`, `Prasad`, `Padayatra Arambh`, zero individual clock times); `schedule_confirmed = false` | `/admin` → **Route & Schedule** (review sequence / assign times if applicable and check `Schedule Confirmed`) |
-| **Primary Contact, Helpline & Email** | Primary supplied number seeded (`+91 8433716465`); secondary `+91 8976571622` kept **unpublished**; WhatsApp unconfirmed | `/admin` → **Event & Contact Info** (confirm WhatsApp support or secondary helpline, add official email if desired) |
-| **Privacy Notice & Registration Form Review** | Seeded with the 5 Google Form fields (`full_name`, `gender` [Male/Female], `age`, `mobile_number`, `address`) + minor guardian workflow | `/admin` → **Registration Fields** (adjust gender options, address granularity, or required toggles) |
-| **Production Super Admin & Volunteer Accounts** | Zero auth users provisioned (`0` staff accounts) | Follow [DATABASE_SETUP.md](DATABASE_SETUP.md) to bootstrap `super_admin`, then create volunteers in `/admin` → **Volunteers & Staff** |
-| **Registration & QR Dry-Run Sign-Off** | Pending (`registration_tested_at = NULL`, `qr_verification_tested_at = NULL`) | `/admin` → **Event Readiness** → complete team test and click **Mark Test Verified** |
+| **Registration Mode** | `CLOSED` (`registration_status = 'coming_soon'`) | Kept locked until Readiness passes & organizer clicks **Open Public Registration (LIVE)** in `/admin/settings/registration` |
+| **Event Date & Start Time** | **Approved in DB (`date_confirmed = true`)**: Organizer-updated live schedule (`2027-02-13` `18:00` IST — `Saturday, 13 February 2027 • 6:00 PM onwards`), countdown active | Editable anytime under `/admin` → **Event & Contact Info** |
+| **Pre-Fix Test Entry (`SSNP-2027-00001`)** | `1` diagnostic record captured before the autofill fix (`SSNP-2027-00001`) | Review and cancel/remove inside `/admin` → **Participants & Export** if not a genuine devotee registration |
+| **Historical Photo Gallery (`gallery`)** | `24` organizer-uploaded authentic photos published (`padayatra-media`, `gallery_albums = 0`) | Optionally organize uploaded photos into named year-wise albums inside `/admin` → **Gallery & Albums** |
+| **Official Route Approval** | `28.1 km`, `Approx. 6 hours 24 minutes`, reference screenshot (`padayatra-route-reference.webp`), and 8-point map corridor displayed as approximate estimates (`route_confirmed = false`); official stops unconfirmed | Add confirmed stops/halting timings and toggle **Official Route Confirmed** in `/admin` → **Route & Schedule** when finalized |
+| **Programme Schedule Approval** | Outline active (`Ganesh Pooja`, `Prasad`, `Padayatra Arambh`, zero unverified per-step clock times; `schedule_confirmed = false`) | Confirm individual step timings when finalized in `/admin` → **Route & Schedule** |
+| **Contact, Secondary Helpline & WhatsApp** | Primary supplied contact `+91 8433716465` active; secondary `+91 8976571622` kept **unpublished**; WhatsApp link unconfirmed | Update or publish under `/admin` → **Event & Contact Info** |
+| **Privacy & Data Retention** | Dedicated `/privacy` page active with default bilingual privacy notice & `data_retention_days = 365` | Customize under `/admin` → **Event & Contact Info** |
+| **Google Sheets Credentials & Sync** | Outbox & Edge Worker (`google-sheets-sync` v3) deployed; `gsheet_enabled = false` awaiting secrets & private Sheet ID | Follow [GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md) |
+| **Production Staff Roster** | Primary `super_admin` account provisioned in Auth; checkpoint `volunteer` accounts pending | Create restricted volunteer accounts under `/admin` → **Volunteers & Staff** |
+| **Auth Leaked Password Protection** | Currently disabled in Supabase Auth Dashboard (`WARN` in security advisors) | Enable **Leaked Password Protection** under Supabase Dashboard → Authentication → Password Security |
 
-## Pending Authentic Photography & Branding Assets
+## 2. Authentic Photography & Asset Slots (`src/config/assets.ts`)
 
-All asset slots are centralized in [src/config/assets.ts](src/config/assets.ts) and editable directly via `/admin` → **Committee & Photography** without code changes:
-
-| Asset Slot | Current Status | Notes |
+| Asset Slot | Current Status | Where Replaceable |
 | --- | --- | --- |
-| **Official 21st Edition Invitation Poster** | `poster_published = false` (displays "Coming Soon" publicly) | Upload final approved poster image and enable **Approve & Publish Official Invitation Poster Publicly** |
-| **Founder Portrait (`Shri Anand Kamat`)** | Architectural placeholder frame | Upload authentic portrait in **Centralized Photography Slots** |
-| **Starting Temple Photo (`Sector 5, Airoli`)** | Architectural lotus frame | Upload authentic temple photo in **Centralized Photography Slots** |
-| **Destination Temple Photo (`Prabhadevi, Dadar`)** | Architectural lotus frame | Upload authentic temple photo in **Centralized Photography Slots** |
-| **Apna Foundation Official Logo** | Ornamental Kalash/Crest fallback | Upload official foundation logo in **Centralized Photography Slots** |
-| **Year-Wise Gallery Photographs** | `0` gallery rows (section stays hidden) | Upload authentic Padayatra photos with year tags (`edition_year_label`) |
+| **Hero Siddhivinayak Photograph** | Official supplied `/images/siddhivinayak-hero.webp` (`1672x941`, focal `'center 42%'`) live | `/admin` → **Committee & Photography** |
+| **Founder Portrait (`Shri Anand Kamat`)** | Supplied `/images/anand-kamat-founder.webp` live | Replace with higher-resolution original portrait when available |
+| **Reference Route Map Preview** | Supplied `/images/padayatra-route-reference.webp` live | Replaceable in **Centralized Photography Slots** |
+| **Official Invitation Poster** | `poster_published = false` (displays Coming Soon publicly) | Upload final poster & check **Approve & Publish** |
+| **Foundation Logo & Temple Sanctuary Photos** | Ornamental motifs / fallback framing (`foundation_logo_url`, `start_temple_image_url`, `destination_temple_image_url`) | Upload official images in **Centralized Photography Slots** |
 | **Organizing Committee Roster** | Pending verified names (`committee_confirmed = false`) | Add verified members in `/admin` → **Committee & Photography** |

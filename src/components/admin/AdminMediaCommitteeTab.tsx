@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Eye,
-  EyeOff,
   FileImage,
   Plus,
+  Save,
   Trash2,
   Upload,
   CheckCircle2,
@@ -12,7 +11,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   deleteEditionRow,
-  deleteEventMedia,
   saveEditionRow,
   uploadEventMedia,
   upsertEventSettings,
@@ -24,6 +22,7 @@ interface AdminMediaCommitteeTabProps {
   settings: EventSettings;
   gallery: GalleryItemRecord[];
   organizers: OrganizerRecord[];
+  onOpenGalleryTab?: () => void;
   onRefresh: () => Promise<void>;
 }
 
@@ -32,6 +31,7 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 type CentralSlotKey =
   | 'founder_photo_url'
+  | 'route_map_image_url'
   | 'hero_image_url'
   | 'about_image_url'
   | 'start_temple_image_url'
@@ -44,6 +44,7 @@ export const AdminMediaCommitteeTab: React.FC<AdminMediaCommitteeTabProps> = ({
   settings,
   gallery,
   organizers,
+  onOpenGalleryTab,
   onRefresh,
 }) => {
   const { t, i18n } = useTranslation();
@@ -56,12 +57,19 @@ export const AdminMediaCommitteeTab: React.FC<AdminMediaCommitteeTabProps> = ({
     designation_en: '',
     contact_phone: '',
   });
-  const [captionMr, setCaptionMr] = useState('');
-  const [captionEn, setCaptionEn] = useState('');
-  const [yearLabel, setYearLabel] = useState('2026');
-  const [galleryFile, setGalleryFile] = useState<File | null>(null);
+  const [heroFocalPoint, setHeroFocalPoint] = useState<string>(
+    settings.hero_focal_point?.trim() || 'center 42%'
+  );
+  const [sectionVis, setSectionVis] = useState<Record<string, boolean>>(
+    settings.section_visibility ?? {}
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    setHeroFocalPoint(settings.hero_focal_point?.trim() || 'center 42%');
+    setSectionVis(settings.section_visibility ?? {});
+  }, [settings.hero_focal_point, settings.section_visibility]);
 
   const validateImageFile = (file: File): string | null => {
     if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
@@ -148,41 +156,6 @@ export const AdminMediaCommitteeTab: React.FC<AdminMediaCommitteeTabProps> = ({
     }
   };
 
-  const handleUploadGallery = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!galleryFile) return;
-    const errText = validateImageFile(galleryFile);
-    if (errText) {
-      setFeedback({ type: 'err', text: errText });
-      return;
-    }
-    setBusy('gallery');
-    setFeedback(null);
-    try {
-      const uploaded = await uploadEventMedia(eventId, 'gallery', galleryFile);
-      await saveEditionRow<GalleryItemRecord>('gallery', eventId, {
-        storage_path: uploaded.storagePath,
-        image_url: uploaded.publicUrl,
-        alt_mr: captionMr.trim() || 'पदयात्रा छायाचित्र',
-        alt_en: captionEn.trim() || 'Padayatra photograph',
-        caption_mr: captionMr.trim() || null,
-        caption_en: captionEn.trim() || null,
-        edition_year_label: yearLabel.trim() || null,
-        is_published: true,
-        display_order: gallery.length + 1,
-      });
-      setGalleryFile(null);
-      setCaptionMr('');
-      setCaptionEn('');
-      await onRefresh();
-      setFeedback({ type: 'ok', text: t('admin.mediaCommittee.uploadSuccess') });
-    } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : t('admin.saveError') });
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const handleAddOrganizer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMember.name_mr.trim() || !newMember.name_en.trim()) return;
@@ -210,8 +183,42 @@ export const AdminMediaCommitteeTab: React.FC<AdminMediaCommitteeTabProps> = ({
     }
   };
 
+  const handleSaveAppearance = async () => {
+    setBusy('appearance');
+    setFeedback(null);
+    try {
+      await upsertEventSettings(eventId, {
+        hero_focal_point: heroFocalPoint,
+        section_visibility: sectionVis,
+      });
+      await onRefresh();
+      setFeedback({ type: 'ok', text: t('admin.saveSuccess') });
+    } catch (err) {
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : t('admin.saveError') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sectionKeys = [
+    'legacy',
+    'countdown',
+    'announcements',
+    'about',
+    'route',
+    'eventInfo',
+    'poster',
+    'registrationPreview',
+    'gallery',
+    'organizers',
+    'contact',
+    'guidelines',
+    'faqs',
+  ] as const;
+
   const assetSlots: Array<{ key: CentralSlotKey; label: string; value: string | null | undefined }> = [
     { key: 'founder_photo_url', label: t('admin.mediaCommittee.slotFounder'), value: settings.founder_photo_url },
+    { key: 'route_map_image_url', label: t('admin.mediaCommittee.slotRouteMap'), value: settings.route_map_image_url },
     { key: 'hero_image_url', label: t('admin.mediaCommittee.slotHero'), value: settings.hero_image_url },
     { key: 'about_image_url', label: t('admin.mediaCommittee.slotAbout'), value: settings.about_image_url },
     { key: 'start_temple_image_url', label: t('admin.mediaCommittee.slotStartTemple'), value: settings.start_temple_image_url },
@@ -353,112 +360,96 @@ export const AdminMediaCommitteeTab: React.FC<AdminMediaCommitteeTabProps> = ({
         </div>
       </section>
 
-      {/* 3. Gallery Management */}
+      {/* 2.5 Hero Focal Point & Section Visibility */}
       <section className="bg-white border border-stone-200 p-5 space-y-4">
-        <div>
-          <h3 className="text-base font-bold text-[#650E1B]">{t('admin.mediaCommittee.galleryTitle')}</h3>
-          <p className="text-xs text-stone-500">{t('admin.mediaCommittee.gallerySubtitle')}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+          <div>
+            <h3 className="text-base font-bold text-[#650E1B]">
+              {t('admin.mediaCommittee.sectionVisibilityTitle')}
+            </h3>
+            <p className="text-xs text-stone-500">
+              {t('admin.mediaCommittee.sectionVisibilityHint')}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy === 'appearance'}
+            onClick={() => void handleSaveAppearance()}
+            className="inline-flex items-center gap-1.5 bg-[#650E1B] px-4 py-2 text-xs font-semibold text-[#FFF8ED] hover:bg-[#440710] disabled:opacity-60 cursor-pointer"
+          >
+            <Save className="h-3.5 w-3.5 text-[#E87524]" aria-hidden="true" />
+            <span>
+              {busy === 'appearance'
+                ? t('admin.settings.saving')
+                : t('admin.mediaCommittee.saveAppearanceBtn')}
+            </span>
+          </button>
         </div>
 
-        <form onSubmit={(e) => void handleUploadGallery(e)} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-          <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">
-              {t('admin.mediaCommittee.uploadFileLabel')}
-            </label>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setGalleryFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">
-              {t('admin.mediaCommittee.captionMr')}
-            </label>
-            <input
-              type="text"
-              value={captionMr}
-              onChange={(e) => setCaptionMr(e.target.value)}
-              className="w-full min-h-[38px] border border-stone-300 px-2.5 text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">
-              {t('admin.mediaCommittee.captionEn')}
-            </label>
-            <input
-              type="text"
-              value={captionEn}
-              onChange={(e) => setCaptionEn(e.target.value)}
-              className="w-full min-h-[38px] border border-stone-300 px-2.5 text-xs"
-            />
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={yearLabel}
-              onChange={(e) => setYearLabel(e.target.value)}
-              placeholder={t('admin.mediaCommittee.yearLabel')}
-              className="w-24 min-h-[38px] border border-stone-300 px-2 text-xs"
-            />
-            <button
-              type="submit"
-              disabled={!galleryFile || busy === 'gallery'}
-              className="inline-flex items-center gap-1.5 bg-[#650E1B] px-4 py-2 text-xs font-semibold text-[#FFF8ED] hover:bg-[#440710] disabled:opacity-50 cursor-pointer"
-            >
-              <Upload className="h-3.5 w-3.5 text-[#E87524]" />
-              <span>{t('admin.mediaCommittee.uploadBtn')}</span>
-            </button>
-          </div>
-        </form>
+        <div className="max-w-xs">
+          <label
+            htmlFor="hero-focal-select"
+            className="block text-xs font-semibold text-stone-700 mb-1"
+          >
+            {t('admin.mediaCommittee.heroFocalLabel')}
+          </label>
+          <select
+            id="hero-focal-select"
+            value={heroFocalPoint}
+            onChange={(e) => setHeroFocalPoint(e.target.value)}
+            className="w-full min-h-[38px] border border-stone-300 bg-white px-2.5 text-xs"
+          >
+            <option value="center 42%">Center Upper Murti Focus (Default — 42%)</option>
+            <option value="center">Center (50%)</option>
+            <option value="top">Top</option>
+            <option value="center 25%">Upper Frame (25%)</option>
+            <option value="center 35%">Upper-Mid Frame (35%)</option>
+            <option value="center 70%">Lower Frame (70%)</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </div>
 
-        {gallery.length === 0 ? (
-          <p className="text-xs text-stone-500">{t('admin.mediaCommittee.noGallery')}</p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
-            {gallery.map((g) => (
-              <div key={g.id} className="border border-stone-200 p-2 space-y-2">
-                <img src={g.image_url} alt={g.alt_en} className="aspect-square w-full object-cover" />
-                <p className="text-xs font-medium truncate">
-                  {(lang === 'mr' ? g.caption_mr : g.caption_en) || '—'}
-                </p>
-                <div className="flex items-center justify-between text-xs">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await saveEditionRow<GalleryItemRecord>('gallery', eventId, {
-                        id: g.id,
-                        is_published: !g.is_published,
-                      });
-                      await onRefresh();
-                    }}
-                    className="inline-flex items-center gap-1 text-stone-700 hover:underline cursor-pointer"
-                  >
-                    {g.is_published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                    <span>{g.is_published ? t('admin.common.visible') : t('admin.common.hidden')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (g.storage_path) {
-                        try {
-                          await deleteEventMedia(g.storage_path);
-                        } catch {
-                          // Best effort cleanup
-                        }
-                      }
-                      await deleteEditionRow('gallery', eventId, g.id);
-                      await onRefresh();
-                    }}
-                    className="text-red-700 hover:underline cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-2">
+          {sectionKeys.map((key) => {
+            const visible = sectionVis[key] !== false;
+            return (
+              <label
+                key={key}
+                className="flex items-center gap-2 border border-stone-200 px-3 py-2 text-xs text-stone-800 cursor-pointer hover:bg-stone-50"
+              >
+                <input
+                  type="checkbox"
+                  checked={visible}
+                  onChange={(e) =>
+                    setSectionVis((prev) => ({ ...prev, [key]: e.target.checked }))
+                  }
+                  className="h-3.5 w-3.5 accent-[#650E1B]"
+                />
+                <span className="truncate">{t(`admin.mediaCommittee.sections.${key}`)}</span>
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. Gallery Management Shortcut Banner */}
+      <section className="bg-[#FFF8ED] border border-[#C9A24D] p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-base font-bold text-[#650E1B]">
+            {t('admin.gallery.title')} ({gallery.length})
+          </h3>
+          <p className="text-xs text-stone-600 mt-0.5">
+            {t('admin.mediaCommittee.galleryWorkspaceHint')}
+          </p>
+        </div>
+        {onOpenGalleryTab && (
+          <button
+            type="button"
+            onClick={onOpenGalleryTab}
+            className="bg-[#650E1B] px-4 py-2 text-xs font-bold text-[#FFF8ED] hover:bg-[#440710] cursor-pointer"
+          >
+            {t('admin.tabs.gallery')} →
+          </button>
         )}
       </section>
 

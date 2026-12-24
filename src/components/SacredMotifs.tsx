@@ -250,7 +250,7 @@ export const TwentyOneEditionCrest: React.FC<{
         fill="#D4AF37"
         fontSize="11"
         fontWeight="600"
-        letterSpacing="1.6"
+        letterSpacing="0.7"
         fontFamily="'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif"
       >
         {subLabel}

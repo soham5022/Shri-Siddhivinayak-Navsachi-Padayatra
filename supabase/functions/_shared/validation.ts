@@ -8,7 +8,7 @@ const PIN_REGEX = /^[0-9]{4,6}$/;
 export interface FieldDefinition {
   id: string;
   field_key: string;
-  field_type: 'text' | 'tel' | 'email' | 'number' | 'select' | 'textarea' | 'checkbox';
+  field_type: 'text' | 'tel' | 'email' | 'number' | 'select' | 'radio' | 'textarea' | 'checkbox';
   label_mr: string;
   label_en: string;
   options: Array<{ value: string; label_mr: string; label_en: string }>;
@@ -48,6 +48,14 @@ export function isValidRecoveryPin(pin: unknown): pin is string {
 
 export function isSensitiveFieldKey(key: string): boolean {
   return SENSITIVE_KEY_PATTERN.test(key);
+}
+
+export function isValidParticipantFullName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes('@') || EMAIL_REGEX.test(trimmed)) return false;
+  if (/^https?:\/\//i.test(trimmed)) return false;
+  return true;
 }
 
 export interface ValidationFailure {
@@ -173,7 +181,11 @@ export function validateRegistrationSubmission(
       }
     }
 
-    if (field.field_type === 'select' && Array.isArray(field.options) && field.options.length > 0) {
+    if (
+      (field.field_type === 'select' || field.field_type === 'radio') &&
+      Array.isArray(field.options) &&
+      field.options.length > 0
+    ) {
       const allowed = field.options.some((opt) => opt.value === strVal);
       if (!allowed) {
         errors.push({ field: field.field_key, code: 'INVALID_OPTION' });
@@ -189,6 +201,11 @@ export function validateRegistrationSubmission(
     }
     if (strVal.length > maxLen) {
       errors.push({ field: field.field_key, code: 'TOO_LONG' });
+      continue;
+    }
+
+    if (field.field_key === 'full_name' && !isValidParticipantFullName(strVal)) {
+      errors.push({ field: field.field_key, code: 'INVALID_FULL_NAME' });
       continue;
     }
 
@@ -227,6 +244,10 @@ export function validateRegistrationSubmission(
   if (!fullName || fullName.length < 2) {
     if (!errors.some((e) => e.field === 'full_name')) {
       errors.push({ field: 'full_name', code: 'FIELD_REQUIRED' });
+    }
+  } else if (!isValidParticipantFullName(fullName)) {
+    if (!errors.some((e) => e.field === 'full_name')) {
+      errors.push({ field: 'full_name', code: 'INVALID_FULL_NAME' });
     }
   }
   if (!isValidIndianMobile(mobileNumber)) {

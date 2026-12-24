@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /gallery
+Allow: /register
+Allow: /pass
+Allow: /privacy
+Disallow: /admin
+Disallow: /admin/
+Disallow: /volunteer
+Disallow: /login
+Disallow: /api/
+
+Sitemap: /sitemap.xml

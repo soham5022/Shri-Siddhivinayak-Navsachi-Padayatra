@@ -1,18 +1,36 @@
 import React from 'react';
-import { Award, CheckCircle2, Ticket, Users, XCircle, Clock } from 'lucide-react';
+import {
+  Award,
+  CheckCircle2,
+  Clock,
+  FileSpreadsheet,
+  Ticket,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { AdminParticipantRow, AuditLogRecord, EventEdition } from '../../types/database';
+import { formatTimestampIst } from '../../lib/sheetSyncUtils';
+import type {
+  AdminParticipantRow,
+  AuditLogRecord,
+  EventEdition,
+  SheetSyncSummary,
+} from '../../types/database';
 
 interface AdminOverviewTabProps {
   event: EventEdition;
   participants: AdminParticipantRow[];
   auditLogs: AuditLogRecord[];
+  sheetSyncSummary?: SheetSyncSummary | null;
+  onOpenSheetsSettings?: () => void;
 }
 
 export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   event,
   participants,
   auditLogs,
+  sheetSyncSummary,
+  onOpenSheetsSettings,
 }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'mr';
@@ -100,6 +118,59 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Compact Google Sheets Sync Status Widget */}
+      <div className="bg-white border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center border border-stone-200 bg-stone-50 text-[#650E1B]">
+            <FileSpreadsheet className="h-5 w-5 text-[#E87524]" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#650E1B]">
+                {t('admin.googleSheets.widgetTitle')}
+              </h3>
+              <span
+                className={`px-2 py-0.5 text-[11px] font-bold border ${
+                  sheetSyncSummary?.connected
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                    : 'bg-amber-50 border-amber-300 text-amber-800'
+                }`}
+              >
+                {sheetSyncSummary?.connected
+                  ? t('admin.googleSheets.connected')
+                  : t('admin.googleSheets.disconnected')}
+              </span>
+            </div>
+            <p className="text-xs text-stone-500 mt-0.5">
+              {t('admin.googleSheets.syncedRecords')}:{' '}
+              <strong>{sheetSyncSummary?.syncedCount ?? 0}</strong> •{' '}
+              {t('admin.googleSheets.pendingJobs')}:{' '}
+              <strong>{sheetSyncSummary?.pendingCount ?? 0}</strong> •{' '}
+              {t('admin.googleSheets.failedJobs')}:{' '}
+              <strong className={sheetSyncSummary?.failedCount ? 'text-red-700' : ''}>
+                {sheetSyncSummary?.failedCount ?? 0}
+              </strong>{' '}
+              • {t('admin.googleSheets.lastSync')}:{' '}
+              <span>
+                {sheetSyncSummary?.lastSyncAt
+                  ? formatTimestampIst(sheetSyncSummary.lastSyncAt)
+                  : t('admin.googleSheets.never')}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {onOpenSheetsSettings && (
+          <button
+            type="button"
+            onClick={onOpenSheetsSettings}
+            className="border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-[#650E1B] hover:bg-stone-100 cursor-pointer"
+          >
+            {t('admin.tabs.sheets')}
+          </button>
+        )}
       </div>
 
       {/* Analytics & Recent Audit Feed */}

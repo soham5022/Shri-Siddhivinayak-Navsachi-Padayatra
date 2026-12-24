@@ -1,77 +1,60 @@
-# Database & Backend Setup Guide
+# Database Setup, Migrations, & Backup Runbook
 
 This platform uses **Supabase PostgreSQL**, **Supabase Auth**, **Supabase Storage**, **Row Level Security (RLS)**, and **Supabase Edge Functions** (Deno).
 
 ## 1. Prerequisites
 
-- A Supabase project ([https://supabase.com](https://supabase.com)) — current live project ref: `vrxxuncjzqnoeiknqwpf` (`ap-south-1`)
+- Live Supabase project: `vrxxuncjzqnoeiknqwpf` (`ap-south-1`, `https://vrxxuncjzqnoeiknqwpf.supabase.co`)
 - Supabase CLI (`npx supabase`)
 - Node.js 20+ (verified on Node 24)
 
-## 2. Database Migrations (Apply in Exact Order)
+## 2. Database Migrations (`001` – `014`)
 
-Apply via Supabase SQL Editor or CLI (`supabase db push`):
+All migrations live in [`supabase/migrations/`](supabase/migrations/) and are already applied cleanly in chronological order on `vrxxuncjzqnoeiknqwpf`:
 
-1. [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql)  
-   Creates all 18 domain tables (`events`, `event_settings`, `registration_fields`, `participants`, `participant_responses`, `digital_passes`, `attendance`, `distributions`, `announcements`, `gallery`, `organizers`, `event_schedule`, `route_stops`, `guidelines`, `faqs`, `profiles`, `user_roles`, `audit_logs`), internal `rate_limits` table, edition-isolation composite foreign keys, uniqueness constraints (active mobile per edition, one attendance check-in per participant, one distribution per item type), and Aadhaar/sensitive-field database constraints.
-2. [`supabase/migrations/002_rls_and_storage.sql`](supabase/migrations/002_rls_and_storage.sql)  
-   Enables RLS across all 19 tables, locks `participants`, `participant_responses`, and `digital_passes` away from public/volunteer queries, makes `audit_logs` append-only, and provisions the `padayatra-media` Storage bucket with admin-only write policies.
-3. [`supabase/migrations/003_functions_and_seed.sql`](supabase/migrations/003_functions_and_seed.sql)  
-   Installs `check_rate_limit(...)` and `clone_event_edition(...)`, and seeds `padayatra-2027` with `date_confirmed = false`, `event_date = NULL`, `registration_status = 'coming_soon'`, reference route endpoints, and default registration fields (zero fake dates, contacts, committee members, schedules, or participants).
-4. [`supabase/migrations/004_security_and_index_hardening.sql`](supabase/migrations/004_security_and_index_hardening.sql)  
-   Moves RLS helper functions into non-exposed `app_private` schema, sets `clone_event_edition` to `SECURITY INVOKER`, revokes public execution on `check_rate_limit`, and adds covering FK indexes.
-5. [`supabase/migrations/005_roles_and_readiness.sql`](supabase/migrations/005_roles_and_readiness.sql)  
-   Upgrades `user_roles.role` to **`super_admin` | `event_admin` | `volunteer`**, adds `app_private.is_super_admin()` (restricting `events` insert/delete, `clone_event_edition()`, and `user_roles` writes to `super_admin`), adds `registration_tested_at` & `qr_verification_tested_at` columns to `event_settings`, and installs the `trg_enforce_event_readiness` trigger blocking `registration_status = 'open'` until essential Event Readiness checks pass.
-6. [`supabase/migrations/006_divine_journey_21st_edition.sql`](supabase/migrations/006_divine_journey_21st_edition.sql)  
-   Adds 21st Edition metadata (`edition_number`, `timezone`, `promo_tagline_mr/en`), Founder/Poster/WhatsApp/Centralized Asset columns on `event_settings`, minor participant columns (`age`, `address`, `is_minor`, `guardian_name`, `guardian_mobile`, `guardian_consent`) on `participants`, updates `clone_event_edition(...)`, and populates the provisional 21st Edition (`padayatra-2027`) with the 5 Google Form registration fields and programme outline.
-7. [`supabase/migrations/007_website_appearance_controls.sql`](supabase/migrations/007_website_appearance_controls.sql)  
-   Adds `hero_focal_point` framing governance (`center | top | bottom | left | right | center 25% | center 35% | center 70%`), optional `pooja_image_url` and `devotees_image_url` slots, and `section_visibility` JSONB controls on `event_settings`, and carries them forward safely in `clone_event_edition(...)`.
+1. [`001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql): Normalized schema (`events`, `event_settings`, `registration_fields`, `participants`, `participant_responses`, `digital_passes`, `attendance`, `distributions`, `announcements`, `gallery`, `organizers`, `event_schedule`, `route_stops`, `guidelines`, `faqs`, `profiles`, `user_roles`, `audit_logs`, `rate_limits`), edition-isolated composite foreign keys, duplicate constraints, and sensitive-key prohibitions.
+2. [`002_rls_and_storage.sql`](supabase/migrations/002_rls_and_storage.sql): Strict RLS across all tables, append-only `audit_logs`, and public `padayatra-media` bucket with admin-only write policies.
+3. [`003_functions_and_seed.sql`](supabase/migrations/003_functions_and_seed.sql): `check_rate_limit(...)`, `clone_event_edition(...)`, and initial `padayatra-2027` edition seed.
+4. [`004_security_and_index_hardening.sql`](supabase/migrations/004_security_and_index_hardening.sql): Non-exposed `app_private` helper schema, `SECURITY INVOKER` isolation on `clone_event_edition`, and FK index hardening.
+5. [`005_roles_and_readiness.sql`](supabase/migrations/005_roles_and_readiness.sql): Hierarchical staff roles (`super_admin`, `event_admin`, `volunteer`), testing timestamps, and `trg_enforce_event_readiness` database safeguard preventing accidental registration opening.
+6. [`006_divine_journey_21st_edition.sql`](supabase/migrations/006_divine_journey_21st_edition.sql): 21st Edition metadata, `Asia/Kolkata` timezone column, Founder/Poster/WhatsApp/Centralized asset slots, minor guardian consent columns, and Google Form field baseline.
+7. [`007_website_appearance_controls.sql`](supabase/migrations/007_website_appearance_controls.sql): `hero_focal_point`, optional `pooja_image_url` / `devotees_image_url`, and `section_visibility` JSONB controls carried forward via `clone_event_edition(...)`.
+8. [`008_route_references_and_google_sheets_sync.sql`](supabase/migrations/008_route_references_and_google_sheets_sync.sql): Reference Google Maps route fields, per-edition Google Sheets destination columns, outbox `sheet_sync_jobs` table, and atomic enqueue triggers.
+9. [`009_radio_field_type.sql`](supabase/migrations/009_radio_field_type.sql): Extends `registration_fields.field_type` CHECK constraint to include `'radio'` (for Gender Male/Female options).
+10. [`010_align_founder_role.sql`](supabase/migrations/010_align_founder_role.sql): Normalizes Founder role labels cleanly (`Founder / President` / `संस्थापक / अध्यक्ष`).
+11. [`011_atomic_claim_sheet_sync_jobs.sql`](supabase/migrations/011_atomic_claim_sheet_sync_jobs.sql): Installs `app_private.claim_sheet_sync_jobs(...)` using `FOR UPDATE SKIP LOCKED` for safe concurrent sync workers.
+12. [`012_registration_sandbox.sql`](supabase/migrations/012_registration_sandbox.sql): Adds `registration_mode` (`CLOSED` / `TEST` / `LIVE`), `record_environment` (`live` / `test`) across `participants`, `digital_passes`, `attendance`, `distributions`, and `sheet_sync_jobs`, independent sequential registration counters (`TEST-SSNP-2027-*` vs `SSNP-2027-*`), cross-environment foreign-key locks, immutability triggers, `TEST_Registrations` routing, and `clear_sandbox_test_data(p_event_id)`.
+13. [`013_gallery_albums_and_photos.sql`](supabase/migrations/013_gallery_albums_and_photos.sql): Creates `gallery_albums` with RLS hiding unpublished/empty albums, extends `gallery` (`album_id`, `event_year`, `thumbnail_url`, `is_featured`, `aspect_ratio`, `storage_bucket`, `uploaded_by`), creates private admin bucket `padayatra-gallery-private`, tightens `padayatra-media` `gallery/%` read policies, and sets `hero_focal_point` default to `'center 42%'`.
+14. [`014_data_retention_and_indexes.sql`](supabase/migrations/014_data_retention_and_indexes.sql): Adds configurable `data_retention_days` (default `365`) & bilingual `data_retention_note_mr/en` on `event_settings` and adds covering FK indexes across `attendance`, `digital_passes`, `distributions`, `gallery`, `gallery_albums`, and `sheet_sync_jobs`.
 
-## 3. Deploy Edge Functions
+## 3. Edge Functions & Secrets (`ACTIVE`)
 
-All public registrations, PIN pass recoveries, volunteer scans, and staff creations execute server-side in Deno Edge Functions using `SUPABASE_SERVICE_ROLE_KEY`:
+All `6` Edge Functions run server-side with `SUPABASE_SERVICE_ROLE_KEY` and internal Bearer/secret verification (`verify_jwt: false`):
+- `register-participant` (`v6`)
+- `recover-pass` (`v4`)
+- `volunteer-scan` (`v4`)
+- `google-sheets-sync` (`v3`)
+- `admin-manage-users` (`v2`)
+- `admin-sandbox` (`v1`)
 
-```bash
-supabase link --project-ref vrxxuncjzqnoeiknqwpf
-supabase functions deploy register-participant --no-verify-jwt
-supabase functions deploy recover-pass --no-verify-jwt
-supabase functions deploy volunteer-scan --no-verify-jwt
-supabase functions deploy admin-manage-users --no-verify-jwt
-```
+> Configure `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, and `SHEET_SYNC_WORKER_SECRET` via `supabase secrets set` only ([GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md)). Never add server secrets to `.env.local` or `VITE_*`.
 
-> Never put `SUPABASE_SERVICE_ROLE_KEY` into `.env`, `.env.local`, or any `VITE_*` frontend variable. Supabase injects it automatically inside the Edge Function runtime.
+## 4. Backup and Recovery Procedures
 
-## 4. Bootstrap the First Super Admin Account
+### A. PostgreSQL Backups (Participant Records & Event Configuration)
+- **Supabase Managed Daily Backups / PITR:** Enable Point-in-Time Recovery or daily automated snapshots inside Supabase Dashboard → **Database → Backups**.
+- **Pre-Launch & Post-Event Encrypted Manual Snapshot:**
+  ```bash
+  # Export full PostgreSQL schema + data (restrict output file to authorized Admin vault only)
+  supabase db dump --project-ref vrxxuncjzqnoeiknqwpf -f ssnp_backup_$(date +%Y%m%d).sql
+  ```
+- **Organizer Spreadsheet Backup:** When Google Sheets Sync is active, the private `Shri Siddhivinayak Padayatra 2027 — Registrations` workbook serves as a near-real-time secondary reporting copy. Use **Participants & Export → Download Excel (.xlsx) / CSV** periodically during registration windows and store exports in an access-restricted organizer folder.
 
-Devotees never create accounts. Provision the first `super_admin` explicitly:
+### B. Storage Assets (`padayatra-media` & `padayatra-gallery-private`)
+- Retain original high-resolution source photographs in Apna Foundation's private offline drive prior to bulk optimization/upload.
+- Before migrating projects, archive both Storage buckets via Supabase Storage API or Management CLI with Admin service credentials.
 
-1. In **Supabase Dashboard → Authentication → Users**, click **Add user → Create new user** and enable **Auto Confirm User**. Copy the generated **User UID**.
-2. Run in **Supabase SQL Editor** (replace the UUID, full name, and email):
-
-```sql
-INSERT INTO public.profiles (id, full_name, email, is_active)
-VALUES (
-  '00000000-0000-0000-0000-000000000000',
-  'Primary Super Administrator',
-  'admin@apnafoundation.org',
-  true
-);
-
-INSERT INTO public.user_roles (user_id, role)
-VALUES (
-  '00000000-0000-0000-0000-000000000000',
-  'super_admin'
-);
-```
-
-3. Sign in at `/login` using that email and password. From `/admin` → **Volunteers & Staff**, the Super Admin can create `event_admin` and `volunteer` accounts directly.
-
-## 5. Frontend Environment Variables
-
-Copy `.env.example` to `.env.local`:
-
-```env
-VITE_SUPABASE_URL=https://vrxxuncjzqnoeiknqwpf.supabase.co
-VITE_SUPABASE_ANON_KEY=<your-publishable-key>
-VITE_PUBLIC_SITE_URL=http://localhost:5173
-```
+### C. Recovery Runbook
+1. **Accidental Data Edit:** Inspect `public.audit_logs` in `/admin` to pinpoint timestamp and previous configuration state.
+2. **Database Restore:** Restore snapshot onto an isolated staging project first (`psql` or Supabase Restore), verify `events.registration_mode = 'CLOSED'` and `padayatra-gallery-private` RLS policies, then switch cutover.
+3. **Google Sheets Desync After Restore:** Click **Settings → Google Sheets Sync → Reconcile Spreadsheet Records** to re-queue active participants cleanly without creating duplicate rows.

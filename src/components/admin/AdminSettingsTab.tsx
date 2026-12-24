@@ -79,6 +79,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
     registration_notice_en: settings.registration_notice_en ?? '',
     privacy_notice_mr: settings.privacy_notice_mr ?? '',
     privacy_notice_en: settings.privacy_notice_en ?? '',
+    data_retention_days: settings.data_retention_days ?? 365,
+    data_retention_note_mr: settings.data_retention_note_mr ?? '',
+    data_retention_note_en: settings.data_retention_note_en ?? '',
     pass_footer_note_mr: settings.pass_footer_note_mr ?? '',
     pass_footer_note_en: settings.pass_footer_note_en ?? '',
     badge_enabled: settings.badge_enabled,
@@ -131,6 +134,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
       registration_notice_en: settings.registration_notice_en ?? '',
       privacy_notice_mr: settings.privacy_notice_mr ?? '',
       privacy_notice_en: settings.privacy_notice_en ?? '',
+      data_retention_days: settings.data_retention_days ?? 365,
+      data_retention_note_mr: settings.data_retention_note_mr ?? '',
+      data_retention_note_en: settings.data_retention_note_en ?? '',
       pass_footer_note_mr: settings.pass_footer_note_mr ?? '',
       pass_footer_note_en: settings.pass_footer_note_en ?? '',
       badge_enabled: settings.badge_enabled,
@@ -186,6 +192,9 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
         registration_notice_en: setForm.registration_notice_en.trim() || null,
         privacy_notice_mr: setForm.privacy_notice_mr.trim() || null,
         privacy_notice_en: setForm.privacy_notice_en.trim() || null,
+        data_retention_days: Math.min(3650, Math.max(30, Number(setForm.data_retention_days) || 365)),
+        data_retention_note_mr: setForm.data_retention_note_mr.trim() || null,
+        data_retention_note_en: setForm.data_retention_note_en.trim() || null,
         pass_footer_note_mr: setForm.pass_footer_note_mr.trim() || null,
         pass_footer_note_en: setForm.pass_footer_note_en.trim() || null,
         badge_enabled: setForm.badge_enabled,
@@ -634,6 +643,43 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
               value={setForm.privacy_notice_en}
               onChange={(e) => setSetForm({ ...setForm, privacy_notice_en: e.target.value })}
               className="w-full border border-stone-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-stone-600 mb-1">
+              {t('admin.settings.dataRetentionDays')}
+            </label>
+            <input
+              type="number"
+              min={30}
+              max={3650}
+              value={setForm.data_retention_days}
+              onChange={(e) =>
+                setSetForm({ ...setForm, data_retention_days: Number(e.target.value) || 365 })
+              }
+              className="w-full min-h-[40px] border border-stone-300 px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-stone-600 mb-1">
+              {t('admin.settings.dataRetentionNoteMr')}
+            </label>
+            <input
+              type="text"
+              value={setForm.data_retention_note_mr}
+              onChange={(e) => setSetForm({ ...setForm, data_retention_note_mr: e.target.value })}
+              className="w-full min-h-[40px] border border-stone-300 px-3 text-sm"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold text-stone-600 mb-1">
+              {t('admin.settings.dataRetentionNoteEn')}
+            </label>
+            <input
+              type="text"
+              value={setForm.data_retention_note_en}
+              onChange={(e) => setSetForm({ ...setForm, data_retention_note_en: e.target.value })}
+              className="w-full min-h-[40px] border border-stone-300 px-3 text-sm"
             />
           </div>
         </div>

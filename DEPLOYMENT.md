@@ -1,35 +1,38 @@
-# Deployment Guide (Supabase + Vercel)
+# Deployment Guide — Supabase + Vercel (`v1.0.0-rc.1`)
 
-## 1. Supabase Backend Verification
+## 1. Supabase Backend Checklist
 
-Target project: `vrxxuncjzqnoeiknqwpf` (`https://vrxxuncjzqnoeiknqwpf.supabase.co`, region `ap-south-1`).
+Target project: `vrxxuncjzqnoeiknqwpf` (`ap-south-1`, `https://vrxxuncjzqnoeiknqwpf.supabase.co`).
 
-1. Verify migrations `001` through `005` are applied (`005_roles_and_readiness.sql` is the latest migration).
-2. Verify all 4 Edge Functions are deployed and `ACTIVE`:
-   - `register-participant`
-   - `recover-pass`
-   - `volunteer-scan`
-   - `admin-manage-users`
-3. Ensure `padayatra-2027` remains `date_confirmed = false`, `registration_status = 'coming_soon'`, and clean of test rows until organizer sign-off.
-4. Bootstrap the first `super_admin` user following [DATABASE_SETUP.md](DATABASE_SETUP.md#4-bootstrap-the-first-super-admin-account).
+1. **Migrations Applied:** Verify migrations `001` through `014_data_retention_and_indexes.sql` are applied cleanly (`0` pending DDL).
+2. **Edge Functions `ACTIVE`:**
+   - `register-participant` (`v6`)
+   - `recover-pass` (`v4`)
+   - `volunteer-scan` (`v4`)
+   - `google-sheets-sync` (`v3`)
+   - `admin-manage-users` (`v2`)
+   - `admin-sandbox` (`v1`)
+3. **Auth Redirect URLs & Password Security:**
+   - In **Supabase Dashboard → Authentication → URL Configuration**, add your production domain (`https://your-domain.com/**`) and preview URL (`http://localhost:5173/**`) to **Redirect URLs** and set **Site URL** to your production domain.
+   - In **Supabase Dashboard → Authentication → Password Security**, enable **Leaked Password Protection** (HaveIBeenPwned integration).
+4. **Google Sheets Scheduled Worker (`pg_cron`):** Configure the 1-minute retry cron job after adding Edge Function secrets ([GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md#6-scheduled-worker-deployment-pg_cron--pg_net)).
+5. **Initial Launch Gate:** Keep `padayatra-2027` strictly `registration_mode = 'CLOSED'` (`registration_status = 'coming_soon'`) until all checks on `/admin` → **Event Readiness** pass and organizers approve launch.
 
-## 2. Vercel Deployment
+## 2. Vercel Deployment Configuration
 
-This repository includes `vercel.json` with SPA fallback rewrites (`/(.*) -> /index.html`) so deep links (`/register`, `/pass`, `/pass/:code`, `/login`, `/volunteer`, `/admin`) resolve cleanly.
+[vercel.json](vercel.json) configures Vite SPA fallback rewrites (`/(.*) -> /index.html`) so `/register`, `/pass`, `/pass/:code`, `/gallery`, `/privacy`, `/login`, `/volunteer`, `/admin`, `/admin/settings/registration`, and `/admin/testing/registration` load directly on reload.
 
-1. Import the GitHub repository (`soham5022/Shri-Siddhivinayak-Navsachi-Padayatra`) in Vercel (`Framework Preset: Vite`, `Build Command: npm run build`, `Output Directory: dist`).
-2. Add **Environment Variables** in Vercel Project Settings:
+1. Import repository (`soham5022/Shri-Siddhivinayak-Navsachi-Padayatra`) in Vercel (`Framework Preset: Vite`, `Build Command: npm run build`, `Output Directory: dist`).
+2. Configure **Vercel Environment Variables** (Production & Preview cleanly separated if using a separate staging Supabase project):
    - `VITE_SUPABASE_URL` = `https://vrxxuncjzqnoeiknqwpf.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` = `<Supabase Publishable Key>`
-   - `VITE_PUBLIC_SITE_URL` = `<your-production-domain>`
-3. Do **NOT** add `SUPABASE_SERVICE_ROLE_KEY` to Vercel environment variables.
-4. Deploy and run post-deploy smoke checks on `/`, `/register`, `/pass`, and `/login`.
+   - `VITE_PUBLIC_SITE_URL` = `https://your-production-domain.com` *(critical so canonical URLs and WhatsApp Open Graph `og:image` previews resolve to your live HTTPS domain)*
+3. **Never** add `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, or `SHEET_SYNC_WORKER_SECRET` inside Vercel frontend env vars.
+4. Enforce **HTTPS** (automatic on Vercel) — required by iOS Safari & Android Chrome for rear camera QR scanning (`navigator.mediaDevices.getUserMedia`).
 
-## 3. Pre-Launch Organizer Checklist (Inside `/admin`)
+## 3. Post-Deploy Smoke Checks
 
-1. Sign in as `super_admin` at `/login` -> navigate to `/admin`.
-2. Switch language (`मराठी | EN`) to inspect both translations.
-3. Open **Event Readiness** tab to see all 11 launch gates.
-4. Complete missing official fields (date/time, route stops, schedule, contacts, privacy notice, guidelines, volunteer accounts) via Admin Dashboard forms—no code changes required.
-5. Perform an end-to-end registration + QR verification dry-run and mark both verification timestamps on the **Event Readiness** tab.
-6. Set registration status to **Open** only after all essential gates show Complete.
+1. Verify `https://<domain>/`, `/gallery`, `/privacy`, `/pass`, `/robots.txt`, `/sitemap.xml`, and `/manifest.webmanifest`.
+2. Confirm `/register` stays safely gated (`Registration Opening Soon`) when `CLOSED` or `TEST`.
+3. Sign in at `/login` as **Super Admin**, verify `/admin` → **Event Readiness**, and run a synthetic dry-run inside **`/admin/settings/registration`** (`TEST Mode`) before clearing test data (`CLEAR TEST DATA`).
+4. Verify Backup & Recovery schedule ([DATABASE_SETUP.md](DATABASE_SETUP.md#4-backup-and-recovery-procedures)) before enabling **LIVE** mode.

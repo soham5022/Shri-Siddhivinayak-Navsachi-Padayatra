@@ -1,4 +1,5 @@
 import { invokeEdgeFunction, supabase } from '../lib/supabase';
+import { extractSpreadsheetId } from '../lib/sheetSyncUtils';
 import type {
   AdminParticipantRow,
   AnnouncementRecord,
@@ -8,15 +9,20 @@ import type {
   EventEdition,
   EventSettings,
   FaqRecord,
+  GalleryAlbumRecord,
   GalleryItemRecord,
   GuidelineRecord,
   OrganizerRecord,
   ParticipantResponseRecord,
   ParticipantStatus,
   PassStatus,
+  RecordEnvironment,
   RegistrationFieldConfig,
+  RegistrationMode,
   RouteStopRecord,
   ScheduleItemRecord,
+  SheetSyncJobRecord,
+  SheetSyncSummary,
   StaffRole,
   StaffWithRole,
 } from '../types/database';
@@ -336,9 +342,290 @@ export async function uploadEventMedia(
   return { publicUrl: data.publicUrl, storagePath: path };
 }
 
-export async function deleteEventMedia(storagePath: string): Promise<void> {
+export async function deleteEventMedia(
+  storagePath: string,
+  bucket: 'padayatra-media' | 'padayatra-gallery-private' = 'padayatra-media'
+): Promise<void> {
   const client = requireClient();
-  await client.storage.from('padayatra-media').remove([storagePath]);
+  await client.storage.from(bucket).remove([storagePath]);
+}
+
+export async function fetchGalleryAlbums(eventId: string): Promise<GalleryAlbumRecord[]> {
+  const client = requireClient();
+  const { data, error } = await client
+    .from('gallery_albums')
+    .select('*')
+    .eq('event_id', eventId)
+    .order('display_order', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as GalleryAlbumRecord[];
+}
+
+export async function saveGalleryAlbum(
+  eventId: string,
+  row: Partial<GalleryAlbumRecord> & { id?: string }
+): Promise<GalleryAlbumRecord> {
+  const client = requireClient();
+  const { id, ...rest } = row;
+  const payload = rest as Record<string, unknown>;
+  const result = id
+    ? await client
+        .from('gallery_albums')
+        .update(payload)
+        .eq('id', id)
+        .eq('event_id', eventId)
+        .select('*')
+        .single()
+    : await client
+        .from('gallery_albums')
+        .insert({ ...payload, event_id: eventId })
+        .select('*')
+        .single();
+  if (result.error) throw result.error;
+  await writeAuditLog({
+    eventId,
+    action: id ? 'gallery_album_updated' : 'gallery_album_created',
+    entityType: 'gallery_albums',
+    entityId: result.data.id,
+  });
+  return result.data as GalleryAlbumRecord;
+}
+
+export async function deleteGalleryAlbum(eventId: string, albumId: string): Promise<void> {
+  const client = requireClient();
+  const { error } = await client
+    .from('gallery_albums')
+    .delete()
+    .eq('id', albumId)
+    .eq('event_id', eventId);
+  if (error) throw error;
+  await writeAuditLog({
+    eventId,
+    action: 'gallery_album_deleted',
+    entityType: 'gallery_albums',
+    entityId: albumId,
+  });
+}
+
+export async function uploadGalleryPhotoAsset(params: {
+  eventId: string;
+  eventYear: number;
+  albumId: string | null;
+  displayFile: File;
+  thumbnailFile: File;
+  isPublished: boolean;
+  captionMr?: string | null;
+  captionEn?: string | null;
+  editionYearLabel?: string | null;
+  isFeatured?: boolean;
+  aspectRatio?: number | null;
+  displayOrder: number;
+}): Promise<GalleryItemRecord> {
+  const client = requireClient();
+  const bucket: 'padayatra-media' | 'padayatra-gallery-private' = params.isPublished
+    ? 'padayatra-media'
+    : 'padayatra-gallery-private';
+
+  const uid = crypto.randomUUID();
+  const yearSeg = String(params.eventYear || 'archive');
+  const albumSeg = params.albumId || 'general';
+  const displayPath = `gallery/${yearSeg}/${albumSeg}/${uid}.webp`;
+  const thumbPath = `gallery/${yearSeg}/${albumSeg}/${uid}-thumb.webp`;
+
+  const [upDisp, upThumb] = await Promise.all([
+    client.storage.from(bucket).upload(displayPath, params.displayFile, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: 'image/webp',
+    }),
+    client.storage.from(bucket).upload(thumbPath, params.thumbnailFile, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: 'image/webp',
+    }),
+  ]);
+  if (upDisp.error) throw upDisp.error;
+  if (upThumb.error) {
+    await client.storage.from(bucket).remove([displayPath]);
+    throw upThumb.error;
+  }
+
+  const imageUrl = params.isPublished
+    ? client.storage.from('padayatra-media').getPublicUrl(displayPath).data.publicUrl
+    : `private://${displayPath}`;
+  const thumbUrl = params.isPublished
+    ? client.storage.from('padayatra-media').getPublicUrl(thumbPath).data.publicUrl
+    : `private://${thumbPath}`;
+
+  const { data: userRes } = await client.auth.getUser();
+  const { data, error } = await client
+    .from('gallery')
+    .insert({
+      event_id: params.eventId,
+      album_id: params.albumId,
+      event_year: params.eventYear,
+      storage_bucket: bucket,
+      storage_path: displayPath,
+      thumbnail_storage_path: thumbPath,
+      image_url: imageUrl,
+      thumbnail_url: thumbUrl,
+      alt_mr: params.captionMr?.trim() || 'पदयात्रा आठवण छायाचित्र',
+      alt_en: params.captionEn?.trim() || 'Padayatra devotional photograph',
+      caption_mr: params.captionMr?.trim() || null,
+      caption_en: params.captionEn?.trim() || null,
+      edition_year_label: params.editionYearLabel?.trim() || String(params.eventYear),
+      is_featured: Boolean(params.isFeatured && params.isPublished),
+      aspect_ratio: params.aspectRatio ?? null,
+      is_published: params.isPublished,
+      display_order: params.displayOrder,
+      uploaded_by: userRes.user?.id ?? null,
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    await client.storage.from(bucket).remove([displayPath, thumbPath]);
+    throw error;
+  }
+
+  await writeAuditLog({
+    eventId: params.eventId,
+    action: 'gallery_photo_uploaded',
+    entityType: 'gallery',
+    entityId: data.id,
+    details: { is_published: params.isPublished, bucket },
+  });
+
+  return data as GalleryItemRecord;
+}
+
+export async function setGalleryPhotoPublishedState(
+  eventId: string,
+  item: GalleryItemRecord,
+  publish: boolean
+): Promise<GalleryItemRecord> {
+  const client = requireClient();
+  const sourceBucket: 'padayatra-media' | 'padayatra-gallery-private' =
+    item.storage_bucket === 'padayatra-gallery-private'
+      ? 'padayatra-gallery-private'
+      : 'padayatra-media';
+  const targetBucket: 'padayatra-media' | 'padayatra-gallery-private' = publish
+    ? 'padayatra-media'
+    : 'padayatra-gallery-private';
+
+  let nextImageUrl = item.image_url;
+  let nextThumbUrl = item.thumbnail_url ?? null;
+
+  if (sourceBucket !== targetBucket && item.storage_path) {
+    const dispDl = await client.storage.from(sourceBucket).download(item.storage_path);
+    if (dispDl.error) throw dispDl.error;
+
+    const upDisp = await client.storage
+      .from(targetBucket)
+      .upload(item.storage_path, dispDl.data, {
+        cacheControl: '3600',
+        upsert: true,
+        contentType: 'image/webp',
+      });
+    if (upDisp.error) throw upDisp.error;
+
+    if (item.thumbnail_storage_path) {
+      const thumbDl = await client.storage
+        .from(sourceBucket)
+        .download(item.thumbnail_storage_path);
+      if (!thumbDl.error && thumbDl.data) {
+        await client.storage
+          .from(targetBucket)
+          .upload(item.thumbnail_storage_path, thumbDl.data, {
+            cacheControl: '3600',
+            upsert: true,
+            contentType: 'image/webp',
+          });
+      }
+      nextThumbUrl = publish
+        ? client.storage.from('padayatra-media').getPublicUrl(item.thumbnail_storage_path).data
+            .publicUrl
+        : `private://${item.thumbnail_storage_path}`;
+    }
+
+    nextImageUrl = publish
+      ? client.storage.from('padayatra-media').getPublicUrl(item.storage_path).data.publicUrl
+      : `private://${item.storage_path}`;
+
+    const removeList = [item.storage_path, item.thumbnail_storage_path].filter(
+      (p): p is string => Boolean(p)
+    );
+    await client.storage.from(sourceBucket).remove(removeList);
+  }
+
+  const { data, error } = await client
+    .from('gallery')
+    .update({
+      is_published: publish,
+      is_featured: publish ? Boolean(item.is_featured) : false,
+      storage_bucket: targetBucket,
+      image_url: nextImageUrl,
+      thumbnail_url: nextThumbUrl,
+    })
+    .eq('id', item.id)
+    .eq('event_id', eventId)
+    .select('*')
+    .single();
+  if (error) throw error;
+
+  await writeAuditLog({
+    eventId,
+    action: publish ? 'gallery_photo_published' : 'gallery_photo_unpublished',
+    entityType: 'gallery',
+    entityId: item.id,
+  });
+
+  return data as GalleryItemRecord;
+}
+
+export async function deleteGalleryPhotoFull(
+  eventId: string,
+  item: GalleryItemRecord
+): Promise<void> {
+  const client = requireClient();
+  const bucket: 'padayatra-media' | 'padayatra-gallery-private' =
+    item.storage_bucket === 'padayatra-gallery-private'
+      ? 'padayatra-gallery-private'
+      : 'padayatra-media';
+
+  const paths = [item.storage_path, item.thumbnail_storage_path].filter(
+    (p): p is string => Boolean(p)
+  );
+  if (paths.length > 0) {
+    await client.storage.from(bucket).remove(paths).catch(() => undefined);
+  }
+  await deleteEditionRow('gallery', eventId, item.id);
+}
+
+export async function resolveAdminGalleryPreviewUrls(
+  items: GalleryItemRecord[]
+): Promise<Record<string, string>> {
+  const client = requireClient();
+  const map: Record<string, string> = {};
+  const privItems = items.filter(
+    (g) => g.storage_bucket === 'padayatra-gallery-private' && (g.thumbnail_storage_path || g.storage_path)
+  );
+  if (privItems.length === 0) return map;
+
+  const paths = privItems.map((g) => (g.thumbnail_storage_path || g.storage_path)!);
+  const { data } = await client.storage
+    .from('padayatra-gallery-private')
+    .createSignedUrls(paths, 3600);
+
+  if (Array.isArray(data)) {
+    data.forEach((entry, idx) => {
+      const targetItem = privItems[idx];
+      if (targetItem && entry.signedUrl) {
+        map[targetItem.id] = entry.signedUrl;
+      }
+    });
+  }
+  return map;
 }
 
 // ============================================================================
@@ -346,7 +633,8 @@ export async function deleteEventMedia(storagePath: string): Promise<void> {
 // ============================================================================
 
 export async function fetchParticipantsWithOperations(
-  eventId: string
+  eventId: string,
+  environment: RecordEnvironment = 'live'
 ): Promise<{
   participants: AdminParticipantRow[];
   attendance: AttendanceRecord[];
@@ -360,20 +648,24 @@ export async function fetchParticipantsWithOperations(
       .from('participants')
       .select('*')
       .eq('event_id', eventId)
+      .eq('record_environment', environment)
       .order('created_at', { ascending: false }),
     client
       .from('digital_passes')
       .select('participant_id, pass_status')
-      .eq('event_id', eventId),
+      .eq('event_id', eventId)
+      .eq('record_environment', environment),
     client
       .from('attendance')
       .select('*')
       .eq('event_id', eventId)
+      .eq('record_environment', environment)
       .order('checked_in_at', { ascending: false }),
     client
       .from('distributions')
       .select('*')
       .eq('event_id', eventId)
+      .eq('record_environment', environment)
       .order('distributed_at', { ascending: false }),
     client.from('participant_responses').select('*').eq('event_id', eventId),
     client
@@ -517,6 +809,129 @@ export async function adminManageStaff(
     payload,
     accessToken
   );
+}
+
+// ============================================================================
+// Google Sheets Synchronization (Admin Only via Outbox & Edge Worker)
+// ============================================================================
+
+export async function fetchSheetSyncSummary(
+  eventId: string,
+  settings: EventSettings,
+  environment: RecordEnvironment = 'live'
+): Promise<SheetSyncSummary> {
+  const client = requireClient();
+  const [recentRes, syncedRes, pendingRes, failedRes] = await Promise.all([
+    client
+      .from('sheet_sync_jobs')
+      .select('*')
+      .eq('event_id', eventId)
+      .eq('record_environment', environment)
+      .order('created_at', { ascending: false })
+      .limit(25),
+    client
+      .from('sheet_sync_jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('record_environment', environment)
+      .eq('sync_status', 'synced'),
+    client
+      .from('sheet_sync_jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('record_environment', environment)
+      .in('sync_status', ['pending', 'processing']),
+    client
+      .from('sheet_sync_jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('record_environment', environment)
+      .eq('sync_status', 'failed'),
+  ]);
+
+  if (recentRes.error) throw recentRes.error;
+
+  const targetSpreadsheet =
+    environment === 'test'
+      ? settings.gsheet_test_spreadsheet_id || settings.gsheet_spreadsheet_id
+      : settings.gsheet_spreadsheet_id;
+  const cleanId = extractSpreadsheetId(targetSpreadsheet);
+  return {
+    connected: Boolean(settings.gsheet_enabled && cleanId),
+    gsheetEnabled: Boolean(settings.gsheet_enabled),
+    spreadsheetId: cleanId || null,
+    worksheetName:
+      environment === 'test'
+        ? settings.gsheet_test_worksheet_name || 'TEST_Registrations'
+        : settings.gsheet_worksheet_name || 'Registrations',
+    summaryWorksheet:
+      environment === 'test'
+        ? settings.gsheet_test_summary_worksheet || 'TEST_Event Summary'
+        : settings.gsheet_summary_worksheet || 'Event Summary',
+    lastSyncAt: settings.gsheet_last_sync_at ?? null,
+    syncedCount: syncedRes.count ?? 0,
+    pendingCount: pendingRes.count ?? 0,
+    failedCount: failedRes.count ?? 0,
+    recentJobs: (recentRes.data ?? []) as SheetSyncJobRecord[],
+  };
+}
+
+export async function invokeGoogleSheetsSync(
+  payload: {
+    action: 'test_connection' | 'sync_now' | 'process_queue' | 'retry_failed' | 'reconcile';
+    eventId: string;
+    recordEnvironment?: RecordEnvironment;
+    spreadsheetId?: string;
+    worksheetName?: string;
+    summaryWorksheet?: string;
+  },
+  accessToken: string
+) {
+  return invokeEdgeFunction<{
+    ok?: boolean;
+    processed?: number;
+    synced?: number;
+    failed?: number;
+    spreadsheetTitle?: string;
+    spreadsheetId?: string;
+  }>('google-sheets-sync', payload, accessToken);
+}
+
+export async function invokeAdminSandboxSetMode(
+  payload: {
+    eventId: string;
+    mode: RegistrationMode;
+    confirmed: boolean;
+    closedStatus?: 'coming_soon' | 'closed';
+  },
+  accessToken: string
+) {
+  return invokeEdgeFunction<{
+    ok: boolean;
+    event: { id: string; registration_mode: RegistrationMode; registration_status: string };
+  }>('admin-sandbox', { action: 'set_mode', ...payload }, accessToken);
+}
+
+export async function invokeAdminSandboxClearTestData(
+  payload: {
+    eventId: string;
+    confirmText: string;
+    clearGoogleTestSheet?: boolean;
+  },
+  accessToken: string
+) {
+  return invokeEdgeFunction<{
+    ok: boolean;
+    summary: {
+      deleted_participants: number;
+      deleted_passes: number;
+      deleted_attendance: number;
+      deleted_distributions: number;
+      deleted_sync_jobs: number;
+    };
+    sheetCleared: boolean;
+    sheetError: string | null;
+  }>('admin-sandbox', { action: 'clear_test_data', ...payload }, accessToken);
 }
 
 // Export types cleanly for convenience

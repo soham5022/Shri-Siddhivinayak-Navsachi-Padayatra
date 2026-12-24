@@ -93,7 +93,7 @@ export const AdminFormBuilderTab: React.FC<AdminFormBuilderTabProps> = ({
     setError(null);
     try {
       let options: SelectOption[] = f.options ?? [];
-      if (f.field_type === 'select') {
+      if (f.field_type === 'select' || f.field_type === 'radio') {
         options = editDraft.optionsCsv
           .split(',')
           .map((chunk) => chunk.trim())
@@ -151,7 +151,7 @@ export const AdminFormBuilderTab: React.FC<AdminFormBuilderTabProps> = ({
     }
 
     const options =
-      newField.field_type === 'select'
+      newField.field_type === 'select' || newField.field_type === 'radio'
         ? newField.optionsCsv
             .split(',')
             .map((v) => v.trim())
@@ -314,7 +314,7 @@ export const AdminFormBuilderTab: React.FC<AdminFormBuilderTabProps> = ({
                     />
                   </div>
 
-                  {f.field_type === 'select' && (
+                  {(f.field_type === 'select' || f.field_type === 'radio') && (
                     <div className="md:col-span-2">
                       <label className="block text-[11px] font-semibold text-stone-600 mb-1">
                         {t('admin.formBuilder.optionsCsv')} (format: value|Marathi|English)
@@ -413,6 +413,7 @@ export const AdminFormBuilderTab: React.FC<AdminFormBuilderTabProps> = ({
               <option value="email">{t('admin.formBuilder.typeEmail')}</option>
               <option value="number">{t('admin.formBuilder.typeNumber')}</option>
               <option value="select">{t('admin.formBuilder.typeSelect')}</option>
+              <option value="radio">{t('admin.formBuilder.typeRadio')}</option>
               <option value="textarea">{t('admin.formBuilder.typeTextarea')}</option>
               <option value="checkbox">{t('admin.formBuilder.typeCheckbox')}</option>
             </select>
@@ -445,7 +446,7 @@ export const AdminFormBuilderTab: React.FC<AdminFormBuilderTabProps> = ({
           />
         </div>
 
-        {newField.field_type === 'select' && (
+        {(newField.field_type === 'select' || newField.field_type === 'radio') && (
           <input
             type="text"
             placeholder={t('admin.formBuilder.optionsCsv')}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Calendar, Clock, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
+import { formatEventDateDisplay } from '../lib/dateUtils';
 import { LotusMedallion, SacredDivider, TempleCornerOrnament } from './SacredMotifs';
 
 interface InfoItem {
@@ -19,11 +20,11 @@ export const EventInfoSection: React.FC = () => {
 
   const formattedConfirmedDate =
     event.date_confirmed && event.event_date
-      ? new Intl.DateTimeFormat(isMarathi ? 'mr-IN' : 'en-IN', {
-          dateStyle: 'full',
-          timeStyle: 'short',
-          timeZone: event.timezone || 'Asia/Kolkata',
-        }).format(new Date(event.event_date))
+      ? formatEventDateDisplay(
+          event.event_date,
+          isMarathi ? 'mr' : 'en',
+          event.timezone || 'Asia/Kolkata'
+        )?.combinedText ?? null
       : null;
 
   const scheduleConfirmed = Boolean(settings.schedule_confirmed) && scheduleItems.length > 0;
@@ -62,7 +63,7 @@ export const EventInfoSection: React.FC = () => {
                 infoItems.map((item) => {
                   let displayValue = item.value;
                   if (item.key === 'date' && formattedConfirmedDate) {
-                    displayValue = `${formattedConfirmedDate} (${t('countdown.timezoneLabel')})`;
+                    displayValue = formattedConfirmedDate;
                   } else if (item.key === 'schedule' && scheduleConfirmed) {
                     displayValue = t('eventInfo.scheduleConfirmedText');
                   }
