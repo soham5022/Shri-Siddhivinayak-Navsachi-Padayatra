@@ -6,8 +6,10 @@
 - [x] All `6` Edge Functions (`register-participant` v6, `recover-pass` v4, `volunteer-scan` v4, `google-sheets-sync` v3, `admin-manage-users` v2, `admin-sandbox` v1) deployed `ACTIVE`
 - [x] Private gallery staging bucket (`padayatra-gallery-private`) enforces Admin-only reads/writes; `sw.js` excludes `/admin`, `/volunteer`, `/register`, `/pass`, and Supabase calls
 - [x] Frontend `src/` verified free of `service_role` and Google private keys
+- [x] Static `1200x675` JPEG WhatsApp preview ([og-siddhivinayak-share.jpg](public/images/og-siddhivinayak-share.jpg)) & canonical production URLs in [robots.txt](public/robots.txt) / [sitemap.xml](public/sitemap.xml) verified
+- [ ] **Urgent Vercel Action:** Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_PUBLIC_SITE_URL` (`https://shri-siddhivinayak-navsachi-padayat.vercel.app`) in Vercel Project Settings and redeploy (live `/login` currently shows `auth.notConfigured`)
 - [ ] **Organizer Action:** Enable **Leaked Password Protection** (`auth_leaked_password_protection`) inside Supabase Dashboard → Authentication → Password Security
-- [ ] **Organizer Action:** Configure Supabase **Auth Redirect URLs** + Vercel env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_PUBLIC_SITE_URL`)
+- [ ] **Organizer Action:** Configure Supabase **Auth Redirect URLs** for `https://shri-siddhivinayak-navsachi-padayat.vercel.app/**` (and any custom domain)
 
 ## Event Content, Records & Gallery Cleanup (`/admin`)
 - [x] Official organizer-approved event date in live DB (`2027-02-13`, `6:00 PM onwards`), 28.1 km map reference, founder cutout, primary contact (`+91 8433716465`), and `24` published Padayatra photographs integrated

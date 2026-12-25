@@ -3,8 +3,9 @@
 **Project:** Shri Siddhivinayak Navsachi Padayatra  
 **Organizer:** Apna Foundation, Airoli (Registered)  
 **Release Candidate:** `1.0.0-rc.1`  
-**Audit Date:** 2026-12-24  
-**Live Supabase Ref:** `vrxxuncjzqnoeiknqwpf` (`ap-south-1`)
+**Audit Date:** 2026-12-25  
+**Live Supabase Ref:** `vrxxuncjzqnoeiknqwpf` (`ap-south-1`)  
+**Production Vercel URL:** `https://shri-siddhivinayak-navsachi-padayat.vercel.app/`
 
 ---
 
@@ -27,6 +28,7 @@ Every automated check — `npm run lint` (`tsc -b --noEmit`), `npx tsc --noEmit`
 | **Gallery & Albums Archive (`/gallery`)** | Migration `013_gallery_albums_and_photos.sql` (`gallery_albums`, private bucket `padayatra-gallery-private`), client WebP optimizer + thumbnailing + EXIF stripping ([imageOptimizer.ts](src/lib/imageOptimizer.ts)), homepage curation ([GallerySection.tsx](src/components/GallerySection.tsx)), dedicated `/gallery` ([GalleryPage.tsx](src/pages/GalleryPage.tsx)), and bulk Admin manager ([AdminGalleryTab.tsx](src/components/admin/AdminGalleryTab.tsx)). Verified with `24` live uploaded photos. |
 | **Website Appearance, Visibility & Retention Controls** | Added Hero Focal Point selector & Homepage Section Visibility toggles in [AdminMediaCommitteeTab.tsx](src/components/admin/AdminMediaCommitteeTab.tsx) wired via `isSectionVisible` in [HomePage.tsx](src/pages/HomePage.tsx), plus configurable `data_retention_days` (`365`) & retention notes (`014_data_retention_and_indexes.sql`) in [AdminSettingsTab.tsx](src/components/admin/AdminSettingsTab.tsx). |
 | **SEO, Structured Data, `/privacy` & Safe PWA** | Added [PrivacyPolicyPage.tsx](src/pages/PrivacyPolicyPage.tsx) (`/privacy`), [SeoHead.tsx](src/components/SeoHead.tsx) (canonical URLs, WhatsApp OG previews, `Event` JSON-LD gating unapproved dates, `noindex` on staff pages), [robots.txt](public/robots.txt), [sitemap.xml](public/sitemap.xml), [manifest.webmanifest](public/manifest.webmanifest), [offline.html](public/offline.html), and zero-PII [sw.js](public/sw.js). |
+| **Production Vercel & WhatsApp OG Fix** | Verified live Vercel site (`0` console/page/network errors, `0` horizontal overflow across `360px`–`1920px`); generated `1200x675` JPEG WhatsApp preview [og-siddhivinayak-share.jpg](public/images/og-siddhivinayak-share.jpg) wired statically in [index.html](index.html) & [assets.ts](src/config/assets.ts), set canonical production URLs in [robots.txt](public/robots.txt) & [sitemap.xml](public/sitemap.xml), and added `VITE_PUBLIC_SITE_URL` to [.env.example](.env.example). |
 
 ---
 
@@ -44,4 +46,4 @@ Every automated check — `npm run lint` (`tsc -b --noEmit`), `npx tsc --noEmit`
 
 1. **Google Sheets API v4 Live Write:** Requires Google Cloud Service Account secrets (`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `SHEET_SYNC_WORKER_SECRET`) and private organizer Spreadsheet IDs ([GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md)).
 2. **Physical Mobile Camera & Live Authenticated Sandbox Dry-Run:** Live Safari/Chrome mobile rear-camera scanning and authenticated `/admin/settings/registration` → `TEST_Registrations` end-to-end execution await organizer credentials and device test.
-3. **Production Custom Domain & HTTPS Deployment:** Requires setting `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_PUBLIC_SITE_URL` in Vercel + configuring Supabase Auth Redirect URLs ([DEPLOYMENT.md](DEPLOYMENT.md)).
+3. **Production Vercel Env Vars & Custom Domain HTTPS Config:** Live browser audit of `https://shri-siddhivinayak-navsachi-padayat.vercel.app/` verified clean static SPA delivery (`HTTP 200`, `0` console/network errors), but Vercel Project Settings currently lacks `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_PUBLIC_SITE_URL` (`0` Supabase API calls made; `/login` shows `auth.notConfigured`; Homepage and `/gallery` show static fallback copy instead of the DB `2027-02-13` date and `24` uploaded photos). Configure those Vercel env vars, redeploy, and set Supabase Auth Redirect URLs ([DEPLOYMENT.md](DEPLOYMENT.md)).

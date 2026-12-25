@@ -35,7 +35,7 @@ export const CENTRAL_ASSETS: CentralizedAssetSlots = {
   founderPortrait: '/images/anand-kamat-founder.webp',
   foundationLogo: null,
   officialPoster: null,
-  socialShareImage: '/images/siddhivinayak-hero.webp',
+  socialShareImage: '/images/og-siddhivinayak-share.jpg',
   templeTextureLabel: 'temple-paper-surface',
 };
 

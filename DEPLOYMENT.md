@@ -13,7 +13,7 @@ Target project: `vrxxuncjzqnoeiknqwpf` (`ap-south-1`, `https://vrxxuncjzqnoeiknq
    - `admin-manage-users` (`v2`)
    - `admin-sandbox` (`v1`)
 3. **Auth Redirect URLs & Password Security:**
-   - In **Supabase Dashboard → Authentication → URL Configuration**, add your production domain (`https://your-domain.com/**`) and preview URL (`http://localhost:5173/**`) to **Redirect URLs** and set **Site URL** to your production domain.
+   - In **Supabase Dashboard → Authentication → URL Configuration**, add your production domain (`https://shri-siddhivinayak-navsachi-padayat.vercel.app/**` and any custom domain) and preview URL (`http://localhost:5173/**`) to **Redirect URLs** and set **Site URL** to your production origin.
    - In **Supabase Dashboard → Authentication → Password Security**, enable **Leaked Password Protection** (HaveIBeenPwned integration).
 4. **Google Sheets Scheduled Worker (`pg_cron`):** Configure the 1-minute retry cron job after adding Edge Function secrets ([GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md#6-scheduled-worker-deployment-pg_cron--pg_net)).
 5. **Initial Launch Gate:** Keep `padayatra-2027` strictly `registration_mode = 'CLOSED'` (`registration_status = 'coming_soon'`) until all checks on `/admin` → **Event Readiness** pass and organizers approve launch.
@@ -26,7 +26,7 @@ Target project: `vrxxuncjzqnoeiknqwpf` (`ap-south-1`, `https://vrxxuncjzqnoeiknq
 2. Configure **Vercel Environment Variables** (Production & Preview cleanly separated if using a separate staging Supabase project):
    - `VITE_SUPABASE_URL` = `https://vrxxuncjzqnoeiknqwpf.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` = `<Supabase Publishable Key>`
-   - `VITE_PUBLIC_SITE_URL` = `https://your-production-domain.com` *(critical so canonical URLs and WhatsApp Open Graph `og:image` previews resolve to your live HTTPS domain)*
+   - `VITE_PUBLIC_SITE_URL` = `https://shri-siddhivinayak-navsachi-padayat.vercel.app` *(or your custom domain — required so canonical URLs and WhatsApp Open Graph `og:image` previews resolve to your live HTTPS domain)*
 3. **Never** add `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, or `SHEET_SYNC_WORKER_SECRET` inside Vercel frontend env vars.
 4. Enforce **HTTPS** (automatic on Vercel) — required by iOS Safari & Android Chrome for rear camera QR scanning (`navigator.mediaDevices.getUserMedia`).
 

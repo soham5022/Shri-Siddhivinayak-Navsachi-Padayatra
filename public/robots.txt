@@ -10,4 +10,4 @@ Disallow: /volunteer
 Disallow: /login
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://shri-siddhivinayak-navsachi-padayat.vercel.app/sitemap.xml

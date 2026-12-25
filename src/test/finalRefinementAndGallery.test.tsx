@@ -426,6 +426,12 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
     const robots = readFileSync(resolve(rootDir, 'public/robots.txt'), 'utf8');
     expect(robots).toContain('Disallow: /admin');
     expect(robots).toContain('Disallow: /volunteer');
+    expect(robots).toContain('Sitemap: https://shri-siddhivinayak-navsachi-padayat.vercel.app/sitemap.xml');
+
+    const indexHtml = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
+    expect(indexHtml).toContain('https://shri-siddhivinayak-navsachi-padayat.vercel.app/images/og-siddhivinayak-share.jpg');
+    expect(indexHtml).toContain('property="og:image:type" content="image/jpeg"');
+    expect(existsSync(resolve(rootDir, 'public/images/og-siddhivinayak-share.jpg'))).toBe(true);
 
     const sw = readFileSync(resolve(rootDir, 'public/sw.js'), 'utf8');
     expect(sw).toContain("url.pathname.startsWith('/admin')");
