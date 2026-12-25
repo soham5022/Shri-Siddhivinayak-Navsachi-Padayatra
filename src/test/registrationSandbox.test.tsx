@@ -17,7 +17,6 @@ const mockSubmitPublicRegistration = vi.fn();
 const mockInvokeSetMode = vi.fn();
 const mockInvokeClearTestData = vi.fn();
 const mockInvokeSheetsSync = vi.fn();
-const mockPerformScan = vi.fn();
 
 let mockBundle: PublicEventBundle = buildFallbackBundle();
 
@@ -158,9 +157,7 @@ const TEST_PARTICIPANT_ROW: AdminParticipantRow = {
   created_at: '2026-12-24T05:00:00Z',
   updated_at: '2026-12-24T05:00:00Z',
   pass_status: 'active',
-  checked_in_at: null,
   badge_distributed_at: null,
-  coupon_distributed_at: null,
 };
 
 let currentControlEvent: EventEdition = { ...BASE_EVENT };
@@ -192,11 +189,6 @@ vi.mock('../context/AuthContext', () => ({
   }),
 }));
 
-vi.mock('../lib/qrUtils', () => ({
-  generateQrDataUrl: vi.fn(async () => 'data:image/png;base64,iVBORw0KGgo='),
-  isValidQrPayload: (v: string) => /^SSNP1\.[A-Za-z0-9._-]+$/.test(v),
-}));
-
 vi.mock('../services/publicEventService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/publicEventService')>();
   return {
@@ -205,10 +197,6 @@ vi.mock('../services/publicEventService', async (importOriginal) => {
     saveActivePassToSession: vi.fn(),
   };
 });
-
-vi.mock('../services/volunteerService', () => ({
-  performVolunteerScanAction: (...args: unknown[]) => mockPerformScan(...args),
-}));
 
 vi.mock('../services/adminService', () => ({
   fetchAllEvents: async () => [currentControlEvent],
@@ -262,7 +250,6 @@ const makeSamplePass = (overrides: Partial<DigitalPassPayload> = {}): DigitalPas
   dateConfirmed: false,
   status: 'confirmed',
   passStatus: 'active',
-  qrPayload: 'SSNP1.abc123token.sig987',
   issuedAt: '2026-12-24T05:00:00Z',
   footerNoteMr: null,
   footerNoteEn: null,
@@ -270,7 +257,7 @@ const makeSamplePass = (overrides: Partial<DigitalPassPayload> = {}): DigitalPas
   ...overrides,
 });
 
-describe('Secure Registration Sandbox', () => {
+describe('Secure Registration Sandbox & Registration Success Flow', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
     mockBundle = buildFallbackBundle();
@@ -279,10 +266,9 @@ describe('Secure Registration Sandbox', () => {
     mockInvokeSetMode.mockReset();
     mockInvokeClearTestData.mockReset();
     mockInvokeSheetsSync.mockReset();
-    mockPerformScan.mockReset();
   });
 
-  it('watermarks TEST DigitalPassCard & A5 PDF canvas while keeping LIVE passes unwatermarked', async () => {
+  it('watermarks TEST DigitalPassCard & A5 PDF canvas without QR while keeping LIVE passes unwatermarked', async () => {
     const testPass = makeSamplePass({
       registrationCode: 'TEST-SSNP-2027-00001',
       recordEnvironment: 'test',
@@ -298,7 +284,6 @@ describe('Secure Registration Sandbox', () => {
     expect(screen.queryByText(/TEST PASS — NOT VALID FOR ENTRY/i)).toBeNull();
     expect(screen.getByText('SSNP-2027-00001')).toBeInTheDocument();
 
-    // Verify renderPassCanvas draws the diagonal & banner watermark only for test passes
     const fillTextCalls: string[] = [];
     const mockCtx = {
       fillStyle: '',
@@ -308,6 +293,8 @@ describe('Secure Registration Sandbox', () => {
       textAlign: 'center',
       globalAlpha: 1,
       beginPath: vi.fn(),
+      arc: vi.fn(),
+      clip: vi.fn(),
       moveTo: vi.fn(),
       lineTo: vi.fn(),
       quadraticCurveTo: vi.fn(),
@@ -350,6 +337,9 @@ describe('Secure Registration Sandbox', () => {
     try {
       await renderPassCanvas(testPass, 'en');
       expect(fillTextCalls).toContain('TEST PASS — NOT VALID FOR ENTRY');
+      expect(fillTextCalls).not.toContain(
+        'Show this QR code to an authorized volunteer for registration verification.'
+      );
 
       fillTextCalls.length = 0;
       await renderPassCanvas(makeSamplePass(), 'en');
@@ -360,13 +350,74 @@ describe('Secure Registration Sandbox', () => {
     }
   });
 
+  it('displays Registration Success Page with name, ID, optional download, and Return to Homepage', async () => {
+    mockBundle = {
+      ...buildFallbackBundle(),
+      event: {
+        ...buildFallbackBundle().event,
+        id: BASE_EVENT.id,
+        registration_mode: 'LIVE',
+        registration_status: 'open',
+      },
+      registrationFields: BASE_FIELDS,
+    };
+
+    mockSubmitPublicRegistration.mockResolvedValueOnce({
+      errorCode: null,
+      status: 201,
+      data: {
+        pass: makeSamplePass({
+          participantName: 'Ramesh Rajesh Kulkarni',
+          registrationCode: 'SSNP-2027-00042',
+        }),
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <Routes>
+          <Route path="/register" element={<RegistrationPage />} />
+          <Route path="/" element={<div>Public Homepage</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/Full Name/i), {
+      target: { value: 'Ramesh Rajesh Kulkarni' },
+    });
+    fireEvent.click(screen.getByLabelText(/^Male$/i));
+    fireEvent.change(screen.getByLabelText(/^Age/i), { target: { value: '32' } });
+    fireEvent.change(screen.getByLabelText(/Mobile Number/i), {
+      target: { value: '9876543210' },
+    });
+    fireEvent.change(screen.getByLabelText(/Address/i), {
+      target: { value: 'Sector 5, Airoli' },
+    });
+    fireEvent.change(screen.getByLabelText(/Pass Recovery PIN/i), {
+      target: { value: '4825' },
+    });
+    fireEvent.click(screen.getByLabelText(/I agree to follow the Padayatra guidelines/i));
+    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Registration Successful!/i)).toBeInTheDocument();
+    });
+
+    expect(screen.getAllByText('Ramesh Rajesh Kulkarni').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('SSNP-2027-00042').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole('button', { name: /Download Registration Pass \(Optional\)/i }).length
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /Return to Homepage/i })).toHaveAttribute('href', '/');
+  });
+
   it('keeps public /register blocked in TEST & CLOSED modes and excludes test UI from public RegistrationFormBody', () => {
     mockBundle = {
       ...buildFallbackBundle(),
       event: {
         ...buildFallbackBundle().event,
         registration_mode: 'TEST',
-        registration_status: 'open', // Even if malformed status were passed, mode !== LIVE blocks public route
+        registration_status: 'open',
       },
       registrationFields: BASE_FIELDS,
     };
@@ -404,20 +455,15 @@ describe('Secure Registration Sandbox', () => {
     sandboxRender.unmount();
   });
 
-  it('renders Registration Control Centre controls, requires typing CLEAR TEST DATA to wipe sandbox, and rejects live pass in test scanner', async () => {
+  it('renders Registration Control Centre without QR scanner and requires CLEAR TEST DATA to wipe sandbox', async () => {
     mockInvokeClearTestData.mockResolvedValue({
       data: {
         ok: true,
-        summary: { deleted_participants: 1, deleted_passes: 1, deleted_attendance: 0, deleted_sync_jobs: 1 },
+        summary: { deleted_participants: 1, deleted_passes: 1, deleted_sync_jobs: 1 },
         sheetCleared: true,
       },
       errorCode: null,
       status: 200,
-    });
-    mockPerformScan.mockResolvedValue({
-      data: null,
-      errorCode: 'PRODUCTION_PASS_REJECTED_IN_SANDBOX',
-      status: 403,
     });
 
     render(
@@ -437,20 +483,7 @@ describe('Secure Registration Sandbox', () => {
     expect(screen.getByRole('button', { name: /Open Public Registration \(LIVE\)/i })).toBeInTheDocument();
     expect(screen.getByText('TEST-SSNP-2027-00001')).toBeInTheDocument();
     expect(screen.getAllByText(/TEST_Registrations/i).length).toBeGreaterThan(0);
-
-    // Test Scanner rejects a live pass inside sandbox
-    const manualScanInput = screen.getByPlaceholderText('TEST-SSNP-2027-00001');
-    fireEvent.change(manualScanInput, { target: { value: 'SSNP-2027-00001' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Verify Pass$/i }));
-
-    await waitFor(() => {
-      expect(mockPerformScan).toHaveBeenCalledWith(
-        expect.objectContaining({ scanMode: 'test', registrationCode: 'SSNP-2027-00001' })
-      );
-      expect(
-        screen.getByText(/Production participant passes cannot be scanned inside the test sandbox/i)
-      ).toBeInTheDocument();
-    });
+    expect(screen.queryByText(/Test QR Scanner/i)).toBeNull();
 
     // Clear Test Data confirmation gate
     fireEvent.click(screen.getByRole('button', { name: /Clear Test Data/i }));
@@ -473,7 +506,13 @@ describe('Secure Registration Sandbox', () => {
 
   it('starts E2E Testing Centre in Pending state and marks DB steps Blocked when edition mode is CLOSED', async () => {
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ errorCode: 'UNAUTHORIZED' }), { status: 401 }));
+    globalThis.fetch = vi.fn(async (url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.includes('volunteer-scan')) {
+        return new Response(JSON.stringify({ errorCode: 'QR_OPERATIONS_DISABLED' }), { status: 410 });
+      }
+      return new Response(JSON.stringify({ errorCode: 'UNAUTHORIZED' }), { status: 401 });
+    });
 
     try {
       render(
@@ -488,8 +527,7 @@ describe('Secure Registration Sandbox', () => {
         />
       );
 
-      // Nothing is hardcoded to Passed prior to execution
-      expect(screen.getAllByText('Pending').length).toBe(14);
+      expect(screen.getAllByText('Pending').length).toBe(9);
       expect(screen.queryByText('Passed')).toBeNull();
 
       await act(async () => {
@@ -497,9 +535,8 @@ describe('Secure Registration Sandbox', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getAllByText('Blocked').length).toBe(10);
+        expect(screen.getAllByText('Blocked').length).toBe(5);
       });
-      // Validation, bilingual switching, mobile overflow, and 401 unauth check ran cleanly
       expect(screen.getAllByText('Passed').length).toBe(4);
     } finally {
       globalThis.fetch = originalFetch;
@@ -517,7 +554,7 @@ describe('Secure Registration Sandbox', () => {
     expect(sql012).toContain('prevent_participant_env_change');
     expect(sql012).toContain('IMMUTABLE_RECORD_ENVIRONMENT');
     expect(sql012).toContain('next_registration_code');
-    expect(sql012).toContain("TEST_Registrations");
+    expect(sql012).toContain('TEST_Registrations');
     expect(sql012).toContain('clear_sandbox_test_data');
     expect(sql012).toContain("record_environment = 'test'");
 
@@ -525,15 +562,15 @@ describe('Secure Registration Sandbox', () => {
       resolve(process.cwd(), 'supabase/functions/volunteer-scan/index.ts'),
       'utf8'
     );
-    expect(volunteerScanFn).toContain('TEST_PASS_REJECTED_ON_PRODUCTION');
-    expect(volunteerScanFn).toContain('PRODUCTION_PASS_REJECTED_IN_SANDBOX');
+    expect(volunteerScanFn).toContain('QR_OPERATIONS_DISABLED');
+    expect(volunteerScanFn).toContain('410');
 
     const sheetsSyncFn = readFileSync(
       resolve(process.cwd(), 'supabase/functions/google-sheets-sync/index.ts'),
       'utf8'
     );
     expect(sheetsSyncFn).toContain('SANDBOX_ISOLATION_VIOLATION');
-    expect(sheetsSyncFn).toContain("TEST_Registrations");
+    expect(sheetsSyncFn).toContain('TEST_Registrations');
 
     const sandboxAdminFn = readFileSync(
       resolve(process.cwd(), 'supabase/functions/admin-sandbox/index.ts'),

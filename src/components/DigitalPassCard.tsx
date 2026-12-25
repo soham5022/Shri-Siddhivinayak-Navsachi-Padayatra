@@ -1,14 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Calendar, Clock, Download, Hash, MapPin, Printer, User } from 'lucide-react';
+import { Calendar, CalendarCheck2, Clock, Download, Hash, Info, MapPin, Printer, Sparkles, User } from 'lucide-react';
 import {
   SacredDivider,
   TempleCornerOrnament,
   TwentyOneEditionCrest,
 } from './SacredMotifs';
 import { CENTRAL_ASSETS } from '../config/assets';
-import { formatEventDateDisplay } from '../lib/dateUtils';
-import { generateQrDataUrl } from '../lib/qrUtils';
+import { formatEventDateDisplay, formatRegistrationDateDisplay } from '../lib/dateUtils';
 import { downloadDigitalPassPdf } from '../lib/passPdf';
 import type { DigitalPassPayload } from '../types/database';
 import type { SupportedLanguage } from '../types/padayatra';
@@ -23,19 +22,8 @@ const toDevanagariDigits = (val: number): string =>
 export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
   const { t, i18n } = useTranslation();
   const lang: SupportedLanguage = i18n.language === 'en' ? 'en' : 'mr';
-  const [qrImageUrl, setQrImageUrl] = useState<string>('');
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void generateQrDataUrl(pass.qrPayload).then((url) => {
-      if (active) setQrImageUrl(url);
-    });
-    return () => {
-      active = false;
-    };
-  }, [pass.qrPayload]);
 
   const handleDownloadPdf = async () => {
     setDownloading(true);
@@ -54,6 +42,9 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
       ? formatEventDateDisplay(pass.eventDate, lang, 'Asia/Kolkata')
       : null;
 
+  const formattedRegDate =
+    formatRegistrationDateDisplay(pass.issuedAt, lang, 'Asia/Kolkata') ?? '—';
+
   const statusText =
     pass.status === 'confirmed'
       ? t('pass.statusConfirmed')
@@ -68,7 +59,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
 
   return (
     <div className="space-y-4">
-      {/* Compact Royal Invitation + Official Devotional Credential */}
+      {/* Compact Royal Registration Confirmation Slip (Zero QR Code) */}
       <article className="print-pass-container relative mx-auto max-w-lg overflow-hidden border-2 border-[#D4AF37] bg-[#FFF5DF] shadow-lg">
         {isTest && (
           <div
@@ -79,7 +70,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
           </div>
         )}
 
-        {/* Ceremonial Pass Header with Small Framed Deity Emblem */}
+        {/* Ceremonial Header with Framed Deity Emblem + 21st Edition Crest */}
         <header className="border-b-2 border-[#D4AF37] bg-[#450609] px-5 py-4 text-center text-[#FFF5DF]">
           <p className="devanagari-safe text-[11px] font-bold tracking-[0.18em] text-[#D4AF37]">
             ॥ श्री गणेशाय नमः ॥
@@ -100,7 +91,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
               </h2>
             </div>
             <TwentyOneEditionCrest
-              className="h-11 w-11 shrink-0"
+              className="h-12 w-12 shrink-0"
               label={crestLabel}
               subLabel={t('legacy.emblemSub')}
             />
@@ -117,8 +108,8 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
           </div>
         </header>
 
-        {/* Credential Ledger + Clean High-Contrast QR Zone */}
-        <div className="relative px-5 py-5 sm:px-6">
+        {/* Credential Body */}
+        <div className="relative px-5 py-5 sm:px-6 space-y-4">
           {isTest && (
             <div
               aria-hidden="true"
@@ -136,7 +127,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
           <TempleCornerOrnament className="pointer-events-none absolute bottom-1.5 left-1.5 h-6 w-6 -rotate-90 text-[#D4AF37]/75" />
 
           {/* Identity Banner (Participant Name + Registration ID + Status) */}
-          <div className="border border-[#D4AF37]/60 bg-[#FAF0D7]/90 px-4 py-3">
+          <div className="border border-[#D4AF37]/60 bg-[#FAF0D7]/90 px-4 py-3.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-start gap-2.5 min-w-0">
                 <User className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3E00]" aria-hidden="true" />
@@ -174,83 +165,80 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
             </div>
           </div>
 
-          {/* Balanced Middle Band: Clean White QR Box (Left/Top) + Schedule/Route Details (Right/Bottom) */}
-          <div className="mt-4 grid items-center gap-4 sm:grid-cols-12">
-            {/* Pure White High-Contrast QR Zone (No Background Imagery) */}
-            <div className="flex flex-col items-center sm:col-span-5">
-              <div className="border-2 border-[#D4AF37] bg-[#FFFFFF] p-2">
-                {qrImageUrl ? (
-                  <img
-                    src={qrImageUrl}
-                    alt={t('pass.qrAlt', { code: pass.registrationCode })}
-                    className="h-36 w-36 object-contain sm:h-36 sm:w-36"
-                  />
-                ) : (
-                  <div className="flex h-36 w-36 items-center justify-center bg-white text-xs text-[#650E1B]">
-                    {t('common.loading')}
-                  </div>
-                )}
+          {/* Balanced Metadata Grid */}
+          <dl className="grid grid-cols-1 gap-3 border border-[#D4AF37]/45 bg-[#FAF0D7]/60 p-4 text-xs sm:grid-cols-2">
+            <div className="flex items-start gap-2">
+              <CalendarCheck2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
+                  {t('pass.registeredOnLabel')}
+                </dt>
+                <dd className="devanagari-safe font-semibold text-[#160B07]">
+                  {formattedRegDate}
+                </dd>
               </div>
             </div>
 
-            {/* Event Date, Time & Sacred Endpoints */}
-            <dl className="space-y-2.5 border border-[#D4AF37]/45 bg-[#FAF0D7]/60 p-3.5 text-xs sm:col-span-7">
-              <div className="flex items-start gap-2">
-                <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
-                <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
-                    {t('pass.dateLabel')}
-                  </dt>
-                  <dd className="devanagari-safe font-semibold text-[#160B07]">
-                    {formattedSchedule ? formattedSchedule.dateText : t('pass.dateTbd')}
-                  </dd>
-                </div>
+            <div className="flex items-start gap-2">
+              <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
+                  {t('pass.dateLabel')}
+                </dt>
+                <dd className="devanagari-safe font-semibold text-[#160B07]">
+                  {formattedSchedule ? formattedSchedule.dateText : t('pass.dateTbd')}
+                </dd>
               </div>
+            </div>
 
-              <div className="flex items-start gap-2 border-t border-[#D4AF37]/25 pt-2">
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
-                <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
-                    {t('pass.timeLabel')}
-                  </dt>
-                  <dd className="devanagari-safe font-semibold text-[#160B07]">
-                    {formattedSchedule ? formattedSchedule.timeText : t('pass.timePending')}
-                  </dd>
-                </div>
+            <div className="flex items-start gap-2 border-t border-[#D4AF37]/25 pt-2.5">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
+                  {t('pass.timeLabel')}
+                </dt>
+                <dd className="devanagari-safe font-semibold text-[#160B07]">
+                  {formattedSchedule ? formattedSchedule.timeText : t('pass.timePending')}
+                </dd>
               </div>
+            </div>
 
-              <div className="flex items-start gap-2 border-t border-[#D4AF37]/25 pt-2">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
-                <div className="space-y-1">
-                  <div>
-                    <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
-                      {t('pass.startLabel')}
-                    </dt>
-                    <dd className="devanagari-safe font-medium text-[#160B07]">
-                      {t('pass.startValue')}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
-                      {t('pass.destLabel')}
-                    </dt>
-                    <dd className="devanagari-safe font-medium text-[#160B07]">
-                      {t('pass.destValue')}
-                    </dd>
-                  </div>
-                </div>
+            <div className="flex items-start gap-2 border-t border-[#D4AF37]/25 pt-2.5">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-[#9E3E00]">
+                  {t('pass.startLabel')}
+                </dt>
+                <dd className="devanagari-safe font-medium text-[#160B07]">
+                  {t('pass.startValue')}
+                </dd>
               </div>
-            </dl>
+            </div>
+          </dl>
+
+          {/* Optional & Non-Compulsory Acknowledgment Notice */}
+          <div className="flex items-start gap-2.5 border border-[#F58220]/70 bg-[#FFF8ED] px-3.5 py-2.5 text-xs text-[#450609]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3E00]" aria-hidden="true" />
+            <p className="devanagari-safe leading-relaxed font-medium">
+              {t('pass.optionalNotice')}
+            </p>
           </div>
 
-          <SacredDivider className="mx-auto my-3.5 w-28 text-[#D4AF37]" />
+          <SacredDivider className="mx-auto w-28 text-[#D4AF37]" />
 
-          <p className="text-center devanagari-safe text-xs font-medium text-[#450609]">
-            {t('pass.qrNote')}
-          </p>
+          {/* Devotional Thank-You Message */}
+          <div className="border border-[#D4AF37]/40 bg-[#450609] px-4 py-3 text-center text-[#FFF5DF]">
+            <p className="flex items-center justify-center gap-1.5 text-[11px] font-bold tracking-wider text-[#D4AF37]">
+              <Sparkles className="h-3.5 w-3.5 text-[#F58220]" aria-hidden="true" />
+              <span>{t('common.eventInvocation')}</span>
+            </p>
+            <p className="mt-1 devanagari-safe text-xs leading-relaxed text-[#FFF5DF]/90">
+              {t('pass.thankYouMessage')}
+            </p>
+          </div>
 
           {(pass.footerNoteMr || pass.footerNoteEn) && (
-            <p className="mt-1.5 text-center devanagari-safe text-[11px] text-[#650E1B]">
+            <p className="text-center devanagari-safe text-[11px] text-[#650E1B]">
               {lang === 'mr' ? pass.footerNoteMr : pass.footerNoteEn}
             </p>
           )}
@@ -266,7 +254,7 @@ export const DigitalPassCard: React.FC<DigitalPassCardProps> = ({ pass }) => {
         </div>
       )}
 
-      {/* Download & Print Controls */}
+      {/* Optional Download & Print Controls */}
       <div className="no-print flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"

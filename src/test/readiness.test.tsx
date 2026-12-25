@@ -48,7 +48,7 @@ describe('Event Readiness Safeguards & Role Boundaries', () => {
     expect(incompleteSummary.missingEssentialKeys).toContain('eventDate');
     expect(incompleteSummary.missingEssentialKeys).toContain('officialRoute');
     expect(incompleteSummary.missingEssentialKeys).toContain('registrationForm');
-    expect(incompleteSummary.items).toHaveLength(11);
+    expect(incompleteSummary.items).toHaveLength(9);
   });
 
   it('allows opening registration once all 6 essential requirements and publishing are complete', () => {
@@ -126,7 +126,8 @@ describe('Event Readiness Safeguards & Role Boundaries', () => {
       screen.getByText(/Public Registration Blocked Until Essential Items Complete/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/Official Event Date & Start Time/i)).toBeInTheDocument();
-    expect(screen.getByText(/Volunteer QR Verification Test Verified/i)).toBeInTheDocument();
+    expect(screen.getByText(/End-to-End Registration Test Verified/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Volunteer QR Verification Test Verified/i)).toBeNull();
   });
 
   it('disables opening registration in AdminEditionsTab when readiness is incomplete and restricts edition creation to Super Admin', async () => {

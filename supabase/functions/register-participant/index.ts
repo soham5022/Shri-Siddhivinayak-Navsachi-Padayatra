@@ -1,7 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import {
-  buildQrPayload,
   generateRegistrationCode,
   generateSecureToken,
   getClientIpHash,
@@ -294,7 +293,6 @@ Deno.serve(async (req: Request) => {
         pass: {
           registrationCode: insertedParticipant.registration_code,
           recordEnvironment: recordEnv,
-          qrPayload: buildQrPayload(rawToken),
           participantName: insertedParticipant.full_name,
           status: insertedParticipant.status,
           passStatus: 'active',

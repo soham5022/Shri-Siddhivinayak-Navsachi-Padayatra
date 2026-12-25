@@ -98,8 +98,10 @@ test.describe('Shri Siddhivinayak Navsachi Padayatra E2E', () => {
     await expect(page.locator('input#reg-recovery-pin')).toHaveCount(0);
 
     await page.goto('/volunteer');
-    await page.waitForURL('**/login');
-    await expect(page.locator('#staff-password')).toBeVisible();
+    await page.waitForURL('**/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      /सिद्धिविनायक नवसाची पदयात्रा|Siddhivinayak Navsachi Padayatra/i
+    );
   });
 
   test('renders dedicated /privacy route in Marathi and English without horizontal overflow', async ({

@@ -187,7 +187,7 @@ export const AdminTestRegistrationPage: React.FC = () => {
                     to="/admin/settings/registration"
                     className="bg-[#450609] px-3 py-1.5 text-xs font-semibold text-[#FFF5DF]"
                   >
-                    {t('admin.sandbox.testScannerTitle')}
+                    {t('admin.sandbox.backToControl')}
                   </Link>
                 </div>
               </div>

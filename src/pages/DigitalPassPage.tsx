@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, KeyRound, QrCode, Search, WifiOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Home, KeyRound, Search, Ticket, WifiOff } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { RegistrationModal } from '../components/RegistrationModal';
@@ -136,22 +136,31 @@ export const DigitalPassPage: React.FC = () => {
                 <DigitalPassCard pass={activePass} />
               ) : (
                 <div className="no-print border border-dashed border-[#C9A24D]/75 bg-[#F6EBDA]/65 p-8 sm:p-10 text-center max-w-lg mx-auto">
-                  <QrCode className="mx-auto h-10 w-10 text-[#650E1B]/70 mb-3" aria-hidden="true" />
+                  <Ticket className="mx-auto h-10 w-10 text-[#650E1B]/70 mb-3" aria-hidden="true" />
                   <h2 className="font-display devanagari-safe text-xl font-semibold text-[#650E1B] mb-2">
                     {t('pass.noPassTitle')}
                   </h2>
                   <p className="text-sm text-[#5C463B] mb-5 leading-relaxed">
                     {t('pass.noPassDescription')}
                   </p>
-                  {bundle.event.registration_status === 'open' &&
-                    (bundle.event.registration_mode ?? 'CLOSED') === 'LIVE' && (
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    {bundle.event.registration_status === 'open' &&
+                      (bundle.event.registration_mode ?? 'CLOSED') === 'LIVE' && (
+                        <Link
+                          to="/register"
+                          className="inline-flex min-h-[44px] items-center justify-center bg-[#650E1B] px-6 py-2.5 text-sm font-medium text-[#FFF8ED] border border-[#C9A24D]/60 hover:bg-[#440710]"
+                        >
+                          {t('pass.newRegistrationBtn')}
+                        </Link>
+                      )}
                     <Link
-                      to="/register"
-                      className="inline-flex min-h-[44px] items-center justify-center bg-[#650E1B] px-6 py-2.5 text-sm font-medium text-[#FFF8ED] border border-[#C9A24D]/60 hover:bg-[#440710]"
+                      to="/"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#D4AF37] bg-[#FFF5DF] px-5 py-2.5 text-sm font-semibold text-[#450609] hover:bg-[#FAF0D7]"
                     >
-                      {t('pass.newRegistrationBtn')}
+                      <Home className="h-4 w-4 text-[#9E3E00]" aria-hidden="true" />
+                      <span>{t('common.backToHome')}</span>
                     </Link>
-                  )}
+                  </div>
                 </div>
               )}
             </div>

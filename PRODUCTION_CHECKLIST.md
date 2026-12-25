@@ -1,9 +1,10 @@
 # Production Launch Checklist — Shri Siddhivinayak Navsachi Padayatra 2027 (`v1.0.0-rc.1`)
 
 ## Security, Database & Infrastructure
-- [x] `padayatra-2027` registration mode locked at `CLOSED` (`registration_status = 'coming_soon'`)
-- [x] Migrations `001` through `014_data_retention_and_indexes` applied cleanly (`0` unindexed FK advisors)
-- [x] All `6` Edge Functions (`register-participant` v6, `recover-pass` v4, `volunteer-scan` v4, `google-sheets-sync` v3, `admin-manage-users` v2, `admin-sandbox` v1) deployed `ACTIVE`
+- [x] `padayatra-2027` public registration strictly disabled (`registration_status = 'coming_soon'`, `403 REGISTRATION_CLOSED`)
+- [x] Migrations `001` through `014_data_retention_and_indexes` preserved non-destructively (`0` unindexed FK advisors)
+- [x] Edge Functions `register-participant` (`v8`), `recover-pass` (`v6`), `volunteer-scan` (`v6` disabled `410 QR_OPERATIONS_DISABLED`), `google-sheets-sync` (`v4`), `admin-manage-users` (`v3`), and `admin-sandbox` (`v2`) `ACTIVE`
+- [x] Traditional alphabetical A4 Badge Distribution Register (`Print A4 List` & `Export A4 PDF`) + Optional non-QR Registration Pass PDF verified
 - [x] Private gallery staging bucket (`padayatra-gallery-private`) enforces Admin-only reads/writes; `sw.js` excludes `/admin`, `/volunteer`, `/register`, `/pass`, and Supabase calls
 - [x] Frontend `src/` verified free of `service_role` and Google private keys
 - [x] Static `1200x675` JPEG WhatsApp preview ([og-siddhivinayak-share.jpg](public/images/og-siddhivinayak-share.jpg)) & canonical production URLs in [robots.txt](public/robots.txt) / [sitemap.xml](public/sitemap.xml) verified
@@ -19,6 +20,6 @@
 - [ ] Provision active checkpoint `volunteer` accounts in **Volunteers & Staff** and inspect **Data Retention Days** (`365`) under **Event & Contact Info**
 
 ## Google Sheets, Sandbox Testing & Go-Live
-- [ ] Set `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, and `SHEET_SYNC_WORKER_SECRET` in Supabase Edge Secrets and configure `pg_cron` ([GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md))
-- [ ] Enable **TEST Mode** in `/admin/settings/registration`, run complete synthetic dry run across Registration → `TEST_Registrations` Google Sheet → Pass PDF → Physical Mobile Rear-Camera Scan → Attendance → `CLEAR TEST DATA`
-- [ ] Verify every essential check passes on `/admin` → **Event Readiness** before explicitly opening **LIVE** registration
+- [x] Google Sheets test sync (`4` `synced` `test` jobs) and spreadsheet IDs configured in Supabase
+- [ ] Print/export alphabetical A4 Badge Distribution PDF sheets from **Participants & Export → Badge Distribution (A4 Print / PDF)** prior to event day
+- [ ] Switch `padayatra-2027` cleanly from `TEST` (after running `CLEAR TEST DATA`) back to `CLOSED` or `LIVE` once all Event Readiness checks & organizer approval are confirmed

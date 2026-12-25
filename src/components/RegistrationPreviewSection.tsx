@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, QrCode } from 'lucide-react';
+import { ArrowRight, Ticket } from 'lucide-react';
 import { TempleDivider } from './SacredMotifs';
 import { usePublicEvent } from '../context/EventContext';
 
@@ -133,7 +133,7 @@ export const RegistrationPreviewSection: React.FC<RegistrationPreviewSectionProp
               to="/pass"
               className="inline-flex items-center gap-2 text-sm font-medium text-[#650E1B] hover:text-[#B44B09] underline underline-offset-4 transition-colors"
             >
-              <QrCode className="h-4 w-4" aria-hidden="true" />
+              <Ticket className="h-4 w-4" aria-hidden="true" />
               <span>{t('registration.recoverExistingLink')}</span>
             </Link>
           )}

@@ -1,12 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import {
-  buildQrPayload,
   constantTimeEqual,
-  generateSecureToken,
   getClientIpHash,
   hashRecoveryPin,
-  sha256Hex,
 } from '../_shared/crypto.ts';
 import {
   isValidIndianMobile,
@@ -136,15 +133,11 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ errorCode: 'PASS_REVOKED' }, 403);
     }
 
-    // Rotate cryptographic token on recovery so lost screenshots cannot remain valid
-    const freshToken = generateSecureToken(32);
-    const freshTokenHash = await sha256Hex(freshToken);
     const nowIso = new Date().toISOString();
 
     const { error: updatePassError } = await adminClient
       .from('digital_passes')
       .update({
-        token_hash: freshTokenHash,
         reissued_count: (passRow.reissued_count ?? 0) + 1,
         last_issued_at: nowIso,
       })
@@ -187,11 +180,10 @@ Deno.serve(async (req: Request) => {
       pass: {
         registrationCode: participant.registration_code,
         recordEnvironment: participant.record_environment ?? (sandboxMode ? 'test' : 'live'),
-        qrPayload: buildQrPayload(freshToken),
         participantName: resolvedFullName,
         status: participant.status,
         passStatus: passRow.pass_status,
-        issuedAt: nowIso,
+        issuedAt: participant.created_at ?? nowIso,
         eventId: eventRow.id,
         editionNumber: eventRow.edition_number ?? 21,
         eventTitleMr: eventRow.title_mr,

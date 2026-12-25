@@ -22,8 +22,6 @@ export const StaffLoginPage: React.FC = () => {
     if (loading || !user || !isActive) return;
     if (role === 'super_admin' || role === 'event_admin') {
       navigate('/admin', { replace: true });
-    } else if (role === 'volunteer') {
-      navigate('/volunteer', { replace: true });
     }
   }, [isActive, loading, navigate, role, user]);
 
@@ -98,6 +96,19 @@ export const StaffLoginPage: React.FC = () => {
                 <p className="font-semibold">{t('auth.notConfigured')}</p>
                 <p className="mt-1 opacity-85">{t('auth.setupInstructions')}</p>
               </div>
+            </div>
+          )}
+
+          {user && isActive && !loading && role === 'volunteer' && (
+            <div className="mb-5 border border-red-800/40 bg-red-50 p-3.5 text-xs text-red-900 space-y-2">
+              <p className="font-semibold">{t('auth.unauthorizedBody')}</p>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="underline font-medium text-[#650E1B] cursor-pointer"
+              >
+                {t('auth.signOut')}
+              </button>
             </div>
           )}
 

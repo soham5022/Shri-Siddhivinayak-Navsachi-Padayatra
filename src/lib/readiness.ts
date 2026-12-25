@@ -17,9 +17,7 @@ export type ReadinessCheckKey =
   | 'contactInfo'
   | 'guidelines'
   | 'privacyNotice'
-  | 'volunteerAccounts'
-  | 'registrationTesting'
-  | 'qrVerificationTesting';
+  | 'registrationTesting';
 
 export interface ReadinessItem {
   key: ReadinessCheckKey;
@@ -53,7 +51,7 @@ export function evaluateEventReadiness(params: {
   guidelines: GuidelineRecord[];
   staff: StaffWithRole[];
 }): ReadinessSummary {
-  const { event, settings, routeStops, scheduleItems, fields, guidelines, staff } = params;
+  const { event, settings, routeStops, scheduleItems, fields, guidelines } = params;
 
   const hasConfirmedDate = Boolean(event.date_confirmed && event.event_date);
   const hasStartStop = routeStops.some((s) => s.stop_role === 'start' && s.is_published);
@@ -81,9 +79,7 @@ export function evaluateEventReadiness(params: {
   const hasPrivacyNotice = Boolean(
     settings.privacy_notice_mr?.trim() && settings.privacy_notice_en?.trim()
   );
-  const hasVolunteers = staff.some((s) => s.is_active && s.role === 'volunteer');
   const hasRegistrationTesting = Boolean(settings.registration_tested_at);
-  const hasQrTesting = Boolean(settings.qr_verification_tested_at);
 
   const items: ReadinessItem[] = [
     { key: 'eventDate', essential: true, completed: hasConfirmedDate, targetTab: 'settings' },
@@ -94,9 +90,7 @@ export function evaluateEventReadiness(params: {
     { key: 'privacyNotice', essential: true, completed: hasPrivacyNotice, targetTab: 'settings' },
     { key: 'programmeSchedule', essential: false, completed: hasSchedule, targetTab: 'route_schedule' },
     { key: 'guidelines', essential: false, completed: hasGuidelines, targetTab: 'guidelines_faqs' },
-    { key: 'volunteerAccounts', essential: false, completed: hasVolunteers, targetTab: 'staff' },
     { key: 'registrationTesting', essential: false, completed: hasRegistrationTesting, targetTab: 'readiness' },
-    { key: 'qrVerificationTesting', essential: false, completed: hasQrTesting, targetTab: 'readiness' },
   ];
 
   const essentialItems = items.filter((i) => i.essential);

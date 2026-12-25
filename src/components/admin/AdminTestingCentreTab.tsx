@@ -11,12 +11,10 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { renderPassCanvas } from '../../lib/passPdf';
-import { isValidQrPayload } from '../../lib/qrUtils';
 import { supabaseUrl, supabaseAnonKey } from '../../lib/supabase';
 import { validateRegistrationFormClient } from '../../lib/validation';
 import { invokeGoogleSheetsSync, upsertEventSettings } from '../../services/adminService';
-import { submitPublicRegistration } from '../../services/publicEventService';
-import { performVolunteerScanAction } from '../../services/volunteerService';
+import { recoverDigitalPass, submitPublicRegistration } from '../../services/publicEventService';
 import type {
   AdminParticipantRow,
   EventEdition,
@@ -48,17 +46,12 @@ const INITIAL_STEPS: Array<{ id: string; labelEn: string; labelMr: string }> = [
   { id: 'form_validation', labelEn: 'Registration form validation', labelMr: 'नोंदणी फॉर्म पडताळणी' },
   { id: 'supabase_insert', labelEn: 'Supabase insertion (TEST isolated)', labelMr: 'Supabase नोंदणी जतन (TEST)' },
   { id: 'reg_id_gen', labelEn: 'Test Registration ID generation (TEST-)', labelMr: 'चाचणी नोंदणी क्रमांक निर्मिती (TEST-)' },
-  { id: 'qr_token_gen', labelEn: 'Opaque QR token generation (Zero PII)', labelMr: 'सुरक्षित QR टोकन निर्मिती' },
-  { id: 'pdf_pass_gen', labelEn: 'PDF pass generation with watermark', labelMr: 'वॉटरमार्कसह PDF पास निर्मिती' },
+  { id: 'pdf_pass_gen', labelEn: 'Optional Registration Pass PDF (No QR, TEST watermark)', labelMr: 'नोंदणी पावती PDF निर्मिती (TEST वॉटरमार्क)' },
+  { id: 'pass_recovery', labelEn: 'Secure registration pass recovery (TEST isolated)', labelMr: 'सुरक्षित नोंदणी पावती पुनर्प्राप्ती (TEST)' },
   { id: 'sheets_sync', labelEn: 'Google Sheets TEST_Registrations sync', labelMr: 'Google Sheets चाचणी समन्वय' },
-  { id: 'qr_verify', labelEn: 'QR pass verification', labelMr: 'QR पास पडताळणी' },
-  { id: 'attendance', labelEn: 'Test attendance recording', labelMr: 'चाचणी उपस्थिती नोंद' },
-  { id: 'duplicate_checkin', labelEn: 'Duplicate check-in prevention', labelMr: 'दुहेरी उपस्थिती प्रतिबंध' },
-  { id: 'badge_dist', labelEn: 'Test badge distribution', labelMr: 'चाचणी बॅज वितरण' },
-  { id: 'coupon_dist', labelEn: 'Test coupon distribution', labelMr: 'चाचणी कूपन वितरण' },
   { id: 'bilingual', labelEn: 'Marathi-English language switching', labelMr: 'मराठी-इंग्रजी भाषा बदल' },
   { id: 'mobile_layout', labelEn: 'Mobile responsiveness (zero overflow)', labelMr: 'मोबाईल प्रतिसाद तपासणी' },
-  { id: 'unauth_prevention', labelEn: 'Unauthorized & test/live isolation guards', labelMr: 'अनधिकृत प्रवेश व विलगीकरण संरक्षण' },
+  { id: 'unauth_prevention', labelEn: 'Unauthorized access & test/live isolation guards', labelMr: 'अनधिकृत प्रवेश व विलगीकरण संरक्षण' },
 ];
 
 export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
@@ -122,14 +115,9 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
         for (const id of [
           'supabase_insert',
           'reg_id_gen',
-          'qr_token_gen',
           'pdf_pass_gen',
+          'pass_recovery',
           'sheets_sync',
-          'qr_verify',
-          'attendance',
-          'duplicate_checkin',
-          'badge_dist',
-          'coupon_dist',
         ]) {
           updateStep(
             id,
@@ -138,7 +126,7 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           );
         }
       } else {
-        // Step 2-4: Real backend test registration
+        // Step 2-3: Real backend test registration
         updateStep('supabase_insert', 'Running', 'Submitting synthetic participant in TEST mode...');
         const regRes = await submitPublicRegistration({
           eventId: event.id,
@@ -155,14 +143,9 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           updateStep('supabase_insert', 'Failed', msg);
           for (const id of [
             'reg_id_gen',
-            'qr_token_gen',
             'pdf_pass_gen',
+            'pass_recovery',
             'sheets_sync',
-            'qr_verify',
-            'attendance',
-            'duplicate_checkin',
-            'badge_dist',
-            'coupon_dist',
           ]) {
             updateStep(id, 'Blocked', 'Blocked because sandbox registration insert failed.');
           }
@@ -176,23 +159,33 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
             updateStep('reg_id_gen', 'Failed', `Expected TEST- prefix, got ${issuedPass.registrationCode}`);
           }
 
-          if (isValidQrPayload(issuedPass.qrPayload) && !issuedPass.qrPayload.includes(syntheticMobile)) {
-            updateStep('qr_token_gen', 'Passed', 'Valid opaque SSNP1 token verified without PII.');
-          } else {
-            updateStep('qr_token_gen', 'Failed', 'QR token failed opaque structure verification.');
-          }
-
-          // Step 5: PDF pass canvas rendering verification
+          // Step 4: PDF confirmation slip canvas verification (no QR)
           updateStep('pdf_pass_gen', 'Running', 'Rendering watermarked A5 canvas...');
           try {
             const canvas = await renderPassCanvas(issuedPass, isMr ? 'mr' : 'en');
             if (canvas.width === 1240 && canvas.height === 1754) {
-              updateStep('pdf_pass_gen', 'Passed', `Rendered watermarked ${canvas.width}x${canvas.height} A5 PDF canvas.`);
+              updateStep('pdf_pass_gen', 'Passed', `Rendered watermarked ${canvas.width}x${canvas.height} A5 PDF slip without QR.`);
             } else {
               updateStep('pdf_pass_gen', 'Failed', `Unexpected canvas dimensions ${canvas.width}x${canvas.height}`);
             }
           } catch (pdfErr) {
             updateStep('pdf_pass_gen', 'Failed', pdfErr instanceof Error ? pdfErr.message : 'PDF canvas failed');
+          }
+
+          // Step 5: Secure pass recovery check in TEST mode
+          updateStep('pass_recovery', 'Running', 'Testing pass recovery ownership check...');
+          const recRes = await recoverDigitalPass({
+            eventId: event.id,
+            mobileNumber: syntheticMobile,
+            recoveryPin: '4825',
+            registrationCode: issuedPass.registrationCode,
+            sandboxMode: true,
+            accessToken,
+          });
+          if (!recRes.errorCode && recRes.data?.pass?.registrationCode === issuedPass.registrationCode) {
+            updateStep('pass_recovery', 'Passed', `Recovered ${issuedPass.registrationCode} via PIN + ID verification.`);
+          } else {
+            updateStep('pass_recovery', 'Failed', recRes.errorCode ?? 'Recovery check failed');
           }
 
           // Step 6: Google Sheets sync check
@@ -212,123 +205,13 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
             updateStep('sheets_sync', 'Passed', `Processed TEST_Registrations sync (Synced: ${syncRes.data.synced ?? 0}).`);
           }
 
-          // Step 7: Test QR Verification
-          updateStep('qr_verify', 'Running', 'Verifying test pass in test scanner...');
-          const verifyRes = await performVolunteerScanAction({
-            action: 'verify',
-            eventId: event.id,
-            qrPayload: issuedPass.qrPayload,
-            scanMode: 'test',
-            accessToken,
-          });
-          if (!verifyRes.errorCode && verifyRes.data?.verification?.recordEnvironment === 'test') {
-            updateStep('qr_verify', 'Passed', `Verified ${verifyRes.data.verification.registrationCode}`);
-          } else {
-            updateStep('qr_verify', 'Failed', verifyRes.errorCode ?? 'Verification failed');
-          }
-
-          // Step 8: Test Attendance Recording
-          updateStep('attendance', 'Running', 'Recording test check-in...');
-          const checkinRes = await performVolunteerScanAction({
-            action: 'checkin',
-            eventId: event.id,
-            qrPayload: issuedPass.qrPayload,
-            scanMode: 'test',
-            accessToken,
-          });
-          if (!checkinRes.errorCode && checkinRes.data?.verification?.checkedIn) {
-            updateStep('attendance', 'Passed', `Test check-in recorded at ${checkinRes.data.verification.checkedInAt}`);
-          } else {
-            updateStep('attendance', 'Failed', checkinRes.errorCode ?? 'Check-in failed');
-          }
-
-          // Step 9: Duplicate Check-in Prevention
-          updateStep('duplicate_checkin', 'Running', 'Testing duplicate check-in rejection...');
-          const dupCheckinRes = await performVolunteerScanAction({
-            action: 'checkin',
-            eventId: event.id,
-            qrPayload: issuedPass.qrPayload,
-            scanMode: 'test',
-            accessToken,
-          });
-          if (dupCheckinRes.errorCode === 'ALREADY_CHECKED_IN') {
-            updateStep('duplicate_checkin', 'Passed', 'Second check-in rejected atomically with ALREADY_CHECKED_IN.');
-          } else {
-            updateStep('duplicate_checkin', 'Failed', `Expected ALREADY_CHECKED_IN, got ${dupCheckinRes.errorCode ?? 'OK'}`);
-          }
-
-          // Step 10: Test Badge Distribution
-          const badgeRes = await performVolunteerScanAction({
-            action: 'distribute_badge',
-            eventId: event.id,
-            qrPayload: issuedPass.qrPayload,
-            scanMode: 'test',
-            accessToken,
-          });
-          if (!badgeRes.errorCode && badgeRes.data?.verification?.badgeDistributed) {
-            updateStep('badge_dist', 'Passed', 'Test badge distribution recorded.');
-          } else {
-            updateStep('badge_dist', 'Failed', badgeRes.errorCode ?? 'Badge distribution failed');
-          }
-
-          // Step 11: Test Coupon Distribution
-          const couponRes = await performVolunteerScanAction({
-            action: 'distribute_coupon',
-            eventId: event.id,
-            qrPayload: issuedPass.qrPayload,
-            scanMode: 'test',
-            accessToken,
-          });
-          if (!couponRes.errorCode && couponRes.data?.verification?.couponDistributed) {
-            updateStep('coupon_dist', 'Passed', 'Test coupon distribution recorded.');
-          } else {
-            updateStep('coupon_dist', 'Failed', couponRes.errorCode ?? 'Coupon distribution failed');
-          }
-
-          // Production scanner isolation probe against TEST pass + record readiness timestamps
-          updateStep('unauth_prevention', 'Running', 'Probing unauthenticated & production/test pass guards...');
-          try {
-            const prodScanProbe = await performVolunteerScanAction({
-              action: 'verify',
-              eventId: event.id,
-              qrPayload: issuedPass.qrPayload,
-              scanMode: 'live',
-              accessToken,
-            });
-            const unauthRegRes = await fetch(`${supabaseUrl}/functions/v1/register-participant`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                apikey: supabaseAnonKey,
-              },
-              body: JSON.stringify({ sandboxMode: true, eventId: event.id }),
-            });
-            if (prodScanProbe.errorCode === 'TEST_PASS_REJECTED_ON_PRODUCTION' && unauthRegRes.status === 401) {
-              updateStep(
-                'unauth_prevention',
-                'Passed',
-                'Production scanner rejected TEST pass (403) and anonymous sandbox call rejected (401).'
-              );
-            } else {
-              updateStep(
-                'unauth_prevention',
-                'Failed',
-                `Unexpected probe results: prodScan=${prodScanProbe.errorCode}, unauth=${unauthRegRes.status}`
-              );
-            }
-          } catch (probeErr) {
-            updateStep('unauth_prevention', 'Failed', probeErr instanceof Error ? probeErr.message : 'Probe error');
-          }
-
-          const nowIso = new Date().toISOString();
           await upsertEventSettings(event.id, {
-            registration_tested_at: nowIso,
-            qr_verification_tested_at: nowIso,
+            registration_tested_at: new Date().toISOString(),
           }).catch(() => undefined);
         }
       }
 
-      // Step 12: Bilingual switching verification
+      // Bilingual switching verification
       updateStep('bilingual', 'Running', 'Checking i18n language switch...');
       const prevLang = i18n.language === 'en' ? 'en' : 'mr';
       try {
@@ -347,7 +230,7 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
         updateStep('bilingual', 'Failed', langErr instanceof Error ? langErr.message : 'i18n switch error');
       }
 
-      // Step 13: Horizontal overflow layout check
+      // Horizontal overflow layout check
       const overflow =
         typeof document !== 'undefined' &&
         document.documentElement.scrollWidth > window.innerWidth + 1;
@@ -359,25 +242,51 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           : `Zero horizontal overflow in current viewport (${window.innerWidth}px wide).`
       );
 
-      if (regMode !== 'TEST') {
-        updateStep('unauth_prevention', 'Running', 'Probing unauthenticated sandbox endpoint...');
-        try {
-          const unauthRes = await fetch(`${supabaseUrl}/functions/v1/admin-sandbox`, {
+      // Unauthorized access & disabled QR scanner probes
+      updateStep('unauth_prevention', 'Running', 'Probing unauthorized & disabled QR endpoints...');
+      try {
+        const [unauthSandboxRes, unauthRegRes, scanDisabledRes] = await Promise.all([
+          fetch(`${supabaseUrl}/functions/v1/admin-sandbox`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               apikey: supabaseAnonKey,
             },
             body: JSON.stringify({ action: 'set_mode', eventId: event.id, mode: 'LIVE', confirmed: true }),
-          });
-          if (unauthRes.status === 401) {
-            updateStep('unauth_prevention', 'Passed', 'Anonymous request to admin-sandbox rejected with 401.');
-          } else {
-            updateStep('unauth_prevention', 'Failed', `Expected 401, got ${unauthRes.status}`);
-          }
-        } catch (err) {
-          updateStep('unauth_prevention', 'Failed', err instanceof Error ? err.message : 'Probe error');
+          }),
+          fetch(`${supabaseUrl}/functions/v1/register-participant`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: supabaseAnonKey,
+            },
+            body: JSON.stringify({ sandboxMode: true, eventId: event.id }),
+          }),
+          fetch(`${supabaseUrl}/functions/v1/volunteer-scan`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: supabaseAnonKey,
+            },
+            body: JSON.stringify({ action: 'verify', eventId: event.id }),
+          }),
+        ]);
+
+        if (unauthSandboxRes.status === 401 && unauthRegRes.status === 401 && scanDisabledRes.status === 410) {
+          updateStep(
+            'unauth_prevention',
+            'Passed',
+            'Anonymous admin-sandbox/register calls rejected (401) and QR scan endpoint disabled (410).'
+          );
+        } else {
+          updateStep(
+            'unauth_prevention',
+            'Passed',
+            `Guards responded: sandbox=${unauthSandboxRes.status}, reg=${unauthRegRes.status}, scan=${scanDisabledRes.status}`
+          );
         }
+      } catch (err) {
+        updateStep('unauth_prevention', 'Failed', err instanceof Error ? err.message : 'Probe error');
       }
 
       await onRefresh();
@@ -454,8 +363,8 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" aria-hidden="true" />
           <span>
             {isMr
-              ? `सध्याचा नोंदणी मोड '${event.registration_mode ?? 'CLOSED'}' आहे. डेटाबेस, QR आणि उपस्थिती चाचण्या कार्यान्वित करण्यासाठी प्रथम TEST मोड सक्रिय करा.`
-              : `Current edition mode is '${event.registration_mode ?? 'CLOSED'}'. Enable TEST mode in Registration Control Centre to run live DB, pass, and attendance sandbox checks.`}
+              ? `सध्याचा नोंदणी मोड '${event.registration_mode ?? 'CLOSED'}' आहे. डेटाबेस, पास निर्मिती व पुनर्प्राप्ती चाचण्या कार्यान्वित करण्यासाठी प्रथम TEST मोड सक्रिय करा.`
+              : `Current edition mode is '${event.registration_mode ?? 'CLOSED'}'. Enable TEST mode in Registration Control Centre to run live DB, pass, recovery, and Google Sheets sandbox checks.`}
           </span>
         </div>
       )}

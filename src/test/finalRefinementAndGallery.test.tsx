@@ -24,11 +24,6 @@ vi.mock('../context/EventContext', () => ({
   EventProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('../lib/qrUtils', () => ({
-  generateQrDataUrl: vi.fn(async () => 'data:image/png;base64,iVBORw0KGgo='),
-  isValidQrPayload: (v: string) => /^SSNP1:[a-f0-9]{64}$/i.test(v),
-}));
-
 import { HeroSection } from '../components/HeroSection';
 import { DigitalPassCard } from '../components/DigitalPassCard';
 import { RegistrationFormBody } from '../components/RegistrationFormBody';
@@ -197,12 +192,11 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
     expect(screen.queryByText(/Confirmed/i)).toBeNull();
   });
 
-  it('renders redesigned DigitalPassCard with all 7 credential fields and volunteer instruction', async () => {
+  it('renders Optional RegistrationPassCard without QR code, showing registration date and not-compulsory notice', async () => {
     render(
       <DigitalPassCard
         pass={{
           registrationCode: 'SSNP-2027-00001',
-          qrPayload: 'SSNP1:' + 'a'.repeat(64),
           participantName: 'Ramesh Kulkarni',
           status: 'confirmed',
           passStatus: 'active',
@@ -226,17 +220,16 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
 
     expect(screen.getByText('॥ श्री गणेशाय नमः ॥')).toBeInTheDocument();
     expect(screen.getByText('21st Edition — 2027')).toBeInTheDocument();
-    expect(screen.getByText('Official Digital Padayatra Pass')).toBeInTheDocument();
+    expect(screen.getByText('Registration Confirmation Pass (Optional)')).toBeInTheDocument();
     expect(screen.getByText('Ramesh Kulkarni')).toBeInTheDocument();
     expect(screen.getByText('SSNP-2027-00001')).toBeInTheDocument();
+    expect(screen.getByText('24 December 2026')).toBeInTheDocument();
     expect(screen.getByText('Saturday, 13 November 2027')).toBeInTheDocument();
     expect(screen.getByText('6:00 PM onwards')).toBeInTheDocument();
     expect(screen.getByText(/Shri Siddhivinayak Mandir, Sector 5, Airoli/i)).toBeInTheDocument();
-    expect(screen.getByText(/Shri Siddhivinayak Mandir, Prabhadevi, Dadar/i)).toBeInTheDocument();
-    expect(
-      screen.getByText('Show this QR code to an authorized volunteer for registration verification.')
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/opaque/i)).toBeNull();
+    expect(screen.getByText(/not compulsory/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/QR/i)).toBeNull();
+    expect(screen.queryByText(/Show this QR code/i)).toBeNull();
   });
 
   it('prevents Chrome/Edge password-manager autofill & rejects email address in Full Name', () => {

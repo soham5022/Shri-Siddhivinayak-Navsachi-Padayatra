@@ -38,11 +38,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   const confirmed = participants.filter((p) => p.status === 'confirmed').length;
   const pending = participants.filter((p) => p.status === 'pending').length;
   const cancelled = participants.filter((p) => p.status === 'cancelled').length;
-  const checkedIn = participants.filter((p) => Boolean(p.checked_in_at)).length;
   const badges = participants.filter((p) => Boolean(p.badge_distributed_at)).length;
-  const coupons = participants.filter((p) => Boolean(p.coupon_distributed_at)).length;
-
-  const attendancePct = confirmed > 0 ? Math.round((checkedIn / confirmed) * 100) : 0;
 
   const unspecified = t('admin.overview.unspecified');
   const ageCounts = new Map<string, number>();
@@ -98,14 +94,13 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
         {[
           { label: t('admin.overview.totalRegistrations'), value: total, icon: Users, color: 'text-[#650E1B]' },
           { label: t('admin.overview.confirmed'), value: confirmed, icon: CheckCircle2, color: 'text-emerald-700' },
           { label: t('admin.overview.pending'), value: pending, icon: Clock, color: 'text-amber-700' },
           { label: t('admin.overview.cancelled'), value: cancelled, icon: XCircle, color: 'text-red-700' },
-          { label: `${t('admin.overview.checkedIn')} (${attendancePct}%)`, value: checkedIn, icon: Users, color: 'text-indigo-700' },
-          { label: t('admin.overview.badgesCoupons'), value: `${badges} / ${coupons}`, icon: Award, color: 'text-[#B44B09]' },
+          { label: t('admin.overview.badgesDistributed'), value: badges, icon: Award, color: 'text-[#B44B09]' },
         ].map((card) => {
           const Icon = card.icon;
           return (

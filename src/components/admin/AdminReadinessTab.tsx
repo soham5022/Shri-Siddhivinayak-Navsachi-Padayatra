@@ -37,21 +37,17 @@ export const AdminReadinessTab: React.FC<AdminReadinessTabProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'mr';
-  const [savingKey, setSavingKey] = useState<'registration' | 'qr' | null>(null);
+  const [savingKey, setSavingKey] = useState<'registration' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const handleMarkTested = async (which: 'registration' | 'qr') => {
-    setSavingKey(which);
+  const handleMarkTested = async () => {
+    setSavingKey('registration');
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
       const nowIso = new Date().toISOString();
-      if (which === 'registration') {
-        await upsertEventSettings(event.id, { registration_tested_at: nowIso });
-      } else {
-        await upsertEventSettings(event.id, { qr_verification_tested_at: nowIso });
-      }
+      await upsertEventSettings(event.id, { registration_tested_at: nowIso });
       await onRefresh();
       setSuccessMsg(t('admin.saveSuccess'));
     } catch (err) {
@@ -183,11 +179,8 @@ export const AdminReadinessTab: React.FC<AdminReadinessTabProps> = ({
       <div className="bg-white border border-stone-200 divide-y divide-stone-200">
         {readiness.items.map((item, idx) => {
           const isRegTest = item.key === 'registrationTesting';
-          const isQrTest = item.key === 'qrVerificationTesting';
           const testedTimestamp = isRegTest
             ? formatTimestamp(settings.registration_tested_at)
-            : isQrTest
-            ? formatTimestamp(settings.qr_verification_tested_at)
             : null;
 
           return (
@@ -247,11 +240,11 @@ export const AdminReadinessTab: React.FC<AdminReadinessTabProps> = ({
                     : t('admin.readiness.incomplete')}
                 </span>
 
-                {(isRegTest || isQrTest) ? (
+                {isRegTest ? (
                   <button
                     type="button"
                     disabled={savingKey !== null}
-                    onClick={() => void handleMarkTested(isRegTest ? 'registration' : 'qr')}
+                    onClick={() => void handleMarkTested()}
                     className="inline-flex items-center gap-1.5 border border-[#650E1B] bg-[#650E1B] text-[#FFF8ED] px-3 py-1.5 text-xs font-semibold hover:bg-[#4E0B15] disabled:opacity-60 cursor-pointer"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />

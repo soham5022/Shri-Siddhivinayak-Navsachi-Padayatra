@@ -95,3 +95,35 @@ export function formatEventDateDisplay(
     combinedText: `${dateText} • ${timeText}`,
   };
 }
+
+/**
+ * Formats registration creation timestamps cleanly for confirmation slips in Asia/Kolkata
+ * without exposing technical timezone strings.
+ */
+export function formatRegistrationDateDisplay(
+  iso: string | null | undefined,
+  lang: SupportedLanguage,
+  timezone = DEFAULT_TIMEZONE
+): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const tz = timezone || DEFAULT_TIMEZONE;
+
+  if (lang === 'mr') {
+    const formatted = new Intl.DateTimeFormat('mr-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: tz,
+    }).format(parsed);
+    return toDevanagariNumeral(formatted);
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: tz,
+  }).format(parsed);
+}

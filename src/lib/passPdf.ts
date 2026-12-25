@@ -2,8 +2,11 @@ import { jsPDF } from 'jspdf';
 import type { SupportedLanguage } from '../types/padayatra';
 import type { DigitalPassPayload } from '../types/database';
 import { CENTRAL_ASSETS } from '../config/assets';
-import { formatEventDateDisplay } from './dateUtils';
-import { generateQrDataUrl } from './qrUtils';
+import {
+  formatEventDateDisplay,
+  formatRegistrationDateDisplay,
+  toDevanagariNumeral,
+} from './dateUtils';
 
 export type PassForPdf = DigitalPassPayload;
 
@@ -62,6 +65,44 @@ function wrapTextLines(
   return lines;
 }
 
+function drawEditionCrest(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  editionNumber: number,
+  lang: SupportedLanguage
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#650E1B';
+  ctx.fill();
+  ctx.strokeStyle = '#D4AF37';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 10, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#D4AF37';
+  ctx.font = 'bold 40px "Noto Serif Devanagari", "Cormorant Garamond", serif';
+  ctx.fillText(
+    lang === 'mr' ? toDevanagariNumeral(editionNumber) : String(editionNumber),
+    cx,
+    cy + 6
+  );
+
+  ctx.fillStyle = '#FFF5DF';
+  ctx.font = 'bold 14px "Noto Sans Devanagari", "Inter", sans-serif';
+  ctx.fillText(lang === 'mr' ? 'वर्ष २१ वे' : '21st Edition', cx, cy + 32);
+  ctx.restore();
+}
+
 export async function renderPassCanvas(
   pass: PassForPdf,
   lang: SupportedLanguage
@@ -71,7 +112,7 @@ export async function renderPassCanvas(
   }
 
   const width = 1240;
-  const height = 1754; // A5 portrait at 210x148mm scale
+  const height = 1754; // A5 portrait scale
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -93,7 +134,7 @@ export async function renderPassCanvas(
   ctx.lineWidth = 3;
   ctx.strokeRect(52, 52, width - 104, height - 104);
 
-  // Top Royal Maroon Header Sanctum (clean solid maroon, zero overlap over QR below)
+  // Top Royal Maroon Header Sanctum
   ctx.fillStyle = '#450609';
   ctx.fillRect(54, 54, width - 108, 300);
 
@@ -104,9 +145,9 @@ export async function renderPassCanvas(
   // Restrained Small Circular Bappa Portrait inside Left Header Frame
   try {
     const heroImg = await loadImage(CENTRAL_ASSETS.heroSiddhivinayak);
-    const thumbSize = 140;
-    const thumbX = 96;
-    const thumbY = 146;
+    const thumbSize = 136;
+    const thumbX = 92;
+    const thumbY = 148;
     ctx.save();
     ctx.beginPath();
     ctx.arc(thumbX + thumbSize / 2, thumbY + thumbSize / 2, thumbSize / 2, 0, Math.PI * 2);
@@ -123,29 +164,33 @@ export async function renderPassCanvas(
     // Offline or headless render without asset access
   }
 
-  // Header Lockup
+  // Right 21st Edition Emblem inside Header
+  const editionNumber = pass.editionNumber ?? 21;
+  drawEditionCrest(ctx, width - 160, 216, 68, editionNumber, lang);
+
+  // Centered Header Lockup
   ctx.fillStyle = '#D4AF37';
   ctx.textAlign = 'center';
   ctx.font = 'bold 24px "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('॥ श्री गणेशाय नमः ॥', width / 2 + 30, 108);
+  ctx.fillText('॥ श्री गणेशाय नमः ॥', width / 2, 108);
 
   ctx.fillStyle = '#F58220';
-  ctx.font = '600 24px "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '600 22px "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
     lang === 'mr' ? pass.organizerNameMr : pass.organizerNameEn,
-    width / 2 + 30,
-    152
+    width / 2,
+    150
   );
 
   ctx.fillStyle = '#FFF5DF';
-  ctx.font = 'bold 42px "Noto Serif Devanagari", "Cormorant Garamond", serif';
+  ctx.font = 'bold 38px "Noto Serif Devanagari", "Cormorant Garamond", serif';
   ctx.fillText(
     lang === 'mr' ? pass.eventTitleMr : pass.eventTitleEn,
-    width / 2 + 30,
-    210
+    width / 2,
+    206
   );
 
-  drawRoundedRect(ctx, width / 2 - 280, 248, 620, 52, 26);
+  drawRoundedRect(ctx, width / 2 - 305, 246, 610, 50, 25);
   ctx.fillStyle = '#650E1B';
   ctx.fill();
   ctx.strokeStyle = '#D4AF37';
@@ -153,47 +198,49 @@ export async function renderPassCanvas(
   ctx.stroke();
 
   ctx.fillStyle = '#FFF5DF';
-  ctx.font = 'bold 22px "Noto Sans Devanagari", "Inter", sans-serif';
+  ctx.font = 'bold 21px "Noto Sans Devanagari", "Inter", sans-serif';
   ctx.fillText(
     lang === 'mr'
-      ? '२१ वे पर्व — २०२७  •  अधिकृत डिजिटल पदयात्रा पास'
-      : '21st Edition — 2027  •  Official Digital Padayatra Pass',
-    width / 2 + 30,
-    282
-  );
-
-  // High-Contrast Crisp Pure White QR Container (Appropriately Sized with 4-module White Quiet Zone)
-  const qrSize = 360;
-  const qrPad = 24;
-  const qrX = (width - qrSize) / 2;
-  const qrY = 408;
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2);
-  ctx.strokeStyle = '#D4AF37';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2);
-
-  const qrDataUrl = await generateQrDataUrl(pass.qrPayload);
-  const qrImg = await loadImage(qrDataUrl);
-  ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-
-  ctx.fillStyle = '#450609';
-  ctx.textAlign = 'center';
-  ctx.font = '600 22px "Noto Sans Devanagari", "Inter", sans-serif';
-  ctx.fillText(
-    lang === 'mr'
-      ? 'नोंदणी पडताळणीसाठी हा QR कोड अधिकृत स्वयंसेवकांना दाखवा.'
-      : 'Show this QR code to an authorized volunteer for registration verification.',
+      ? '२१ वे पर्व — २०२७  •  नोंदणी पावती (ऐच्छिक)'
+      : '21st Edition — 2027  •  Registration Pass (Optional)',
     width / 2,
-    qrY + qrSize + 68
+    279
   );
 
-  // Structured Compact Participant Credential Ledger (7 Fields, Zero Empty Void)
+  // Prominent Optional / Not-Compulsory Acknowledgment Banner (Zero QR, Zero Empty Space)
+  const noticeX = 96;
+  const noticeY = 390;
+  const noticeW = width - 192;
+  const noticeH = 116;
+
+  drawRoundedRect(ctx, noticeX, noticeY, noticeW, noticeH, 10);
+  ctx.fillStyle = '#FFF8ED';
+  ctx.fill();
+  ctx.strokeStyle = '#F58220';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  const noticeText =
+    lang === 'mr'
+      ? 'ही नोंदणी पावती केवळ आपल्या नोंदणीच्या पुष्टीसाठी आहे. पदयात्रेच्या दिवशी ही पावती सोबत आणणे बंधनकारक नाही.'
+      : 'This registration slip is only a confirmation acknowledgment. Downloading, printing, or carrying this slip on Padayatra day is not compulsory.';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#450609';
+  ctx.font = '600 22px "Noto Sans Devanagari", "Inter", sans-serif';
+  const noticeLines = wrapTextLines(ctx, noticeText, noticeW - 72);
+  noticeLines.slice(0, 2).forEach((line, idx) => {
+    const startY = noticeLines.length > 1 ? noticeY + 48 : noticeY + 66;
+    ctx.fillText(line, width / 2, startY + idx * 34);
+  });
+
+  // Structured Compact Participant Credential Ledger (Full Height Balanced Composition)
   const formattedSchedule =
     pass.dateConfirmed && pass.eventDate
       ? formatEventDateDisplay(pass.eventDate, lang, 'Asia/Kolkata')
       : null;
+  const regDateText =
+    formatRegistrationDateDisplay(pass.issuedAt, lang, 'Asia/Kolkata') ??
+    (lang === 'mr' ? 'नोंदणी पूर्ण' : 'Registered');
 
   const statusText =
     pass.status === 'confirmed'
@@ -209,9 +256,9 @@ export async function renderPassCanvas(
           : 'Cancelled';
 
   const boxX = 96;
-  const boxY = 890;
+  const boxY = 540;
   const boxW = width - 192;
-  const boxH = 685;
+  const boxH = 740;
 
   drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 12);
   ctx.fillStyle = '#FAF0D7';
@@ -220,21 +267,16 @@ export async function renderPassCanvas(
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  const startLabel = lang === 'mr' ? 'प्रारंभ स्थळ' : 'Starting Point';
-  const destLabel = lang === 'mr' ? 'गंतव्य स्थळ' : 'Destination';
   const startVal =
     lang === 'mr'
       ? 'श्री सिद्धिविनायक मंदिर, सेक्टर ५, ऐरोली'
       : 'Shri Siddhivinayak Mandir, Sector 5, Airoli';
-  const destVal =
-    lang === 'mr'
-      ? 'श्री सिद्धिविनायक मंदिर, प्रभादेवी, दादर'
-      : 'Shri Siddhivinayak Mandir, Prabhadevi, Dadar';
 
-  const rows: Array<{ label: string; value: string; mono?: boolean }> = [
+  const rows: Array<{ label: string; value: string; mono?: boolean; highlight?: boolean }> = [
     {
       label: lang === 'mr' ? 'भक्ताचे पूर्ण नाव' : 'Participant Full Name',
       value: pass.participantName,
+      highlight: true,
     },
     {
       label: lang === 'mr' ? 'नोंदणी क्रमांक  •  स्थिती' : 'Registration ID  •  Status',
@@ -242,7 +284,11 @@ export async function renderPassCanvas(
       mono: true,
     },
     {
-      label: lang === 'mr' ? 'पदयात्रा दिनांक  •  वेळ' : 'Event Date  •  Event Time',
+      label: lang === 'mr' ? 'नोंदणी दिनांक' : 'Registration Date',
+      value: regDateText,
+    },
+    {
+      label: lang === 'mr' ? 'अधिकृत पदयात्रा दिनांक व वेळ' : 'Approved Event Date & Time',
       value: formattedSchedule
         ? `${formattedSchedule.dateText}  •  ${formattedSchedule.timeText}`
         : lang === 'mr'
@@ -250,42 +296,72 @@ export async function renderPassCanvas(
           : 'Official date and time to be announced soon',
     },
     {
-      label: startLabel,
+      label: lang === 'mr' ? 'प्रारंभ स्थळ' : 'Starting Location',
       value: startVal,
-    },
-    {
-      label: destLabel,
-      value: destVal,
     },
   ];
 
   ctx.textAlign = 'left';
-  let cursorY = boxY + 54;
+  let cursorY = boxY + 60;
   rows.forEach((row, idx) => {
     if (idx > 0) {
       ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(boxX + 32, cursorY - 30);
-      ctx.lineTo(boxX + boxW - 32, cursorY - 30);
+      ctx.moveTo(boxX + 32, cursorY - 34);
+      ctx.lineTo(boxX + boxW - 32, cursorY - 34);
       ctx.stroke();
     }
     ctx.fillStyle = '#9E3E00';
-    ctx.font = 'bold 20px "Noto Sans Devanagari", "Inter", sans-serif';
+    ctx.font = 'bold 21px "Noto Sans Devanagari", "Inter", sans-serif';
     ctx.fillText(row.label, boxX + 36, cursorY);
 
-    ctx.fillStyle = row.mono ? '#450609' : '#160B07';
+    ctx.fillStyle = row.mono || row.highlight ? '#450609' : '#160B07';
     ctx.font = row.mono
-      ? 'bold 30px "Courier New", monospace'
-      : idx === 0
-        ? 'bold 34px "Noto Sans Devanagari", "Inter", sans-serif'
-        : '600 25px "Noto Sans Devanagari", "Inter", sans-serif';
+      ? 'bold 31px "Courier New", monospace'
+      : row.highlight
+        ? 'bold 38px "Noto Sans Devanagari", "Inter", sans-serif'
+        : '600 26px "Noto Sans Devanagari", "Inter", sans-serif';
 
     const wrapped = wrapTextLines(ctx, row.value, boxW - 72);
     wrapped.slice(0, 2).forEach((line, lineIdx) => {
-      ctx.fillText(line, boxX + 36, cursorY + 38 + lineIdx * 34);
+      ctx.fillText(line, boxX + 36, cursorY + 42 + lineIdx * 36);
     });
-    cursorY += wrapped.length > 1 ? 140 : 122;
+    cursorY += wrapped.length > 1 ? 156 : 138;
+  });
+
+  // Devotional Thank-You Sanctuary Band
+  const tyX = 96;
+  const tyY = 1316;
+  const tyW = width - 192;
+  const tyH = 276;
+
+  drawRoundedRect(ctx, tyX, tyY, tyW, tyH, 12);
+  ctx.fillStyle = '#450609';
+  ctx.fill();
+  ctx.strokeStyle = '#D4AF37';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#D4AF37';
+  ctx.font = 'bold 26px "Noto Sans Devanagari", "Cormorant Garamond", serif';
+  ctx.fillText(
+    lang === 'mr' ? '॥ गणपती बाप्पा मोरया ॥' : '॥ Ganpati Bappa Morya ॥',
+    width / 2,
+    tyY + 54
+  );
+
+  const thankYouMsg =
+    lang === 'mr'
+      ? 'अपना फाउंडेशन, ऐरोली आयोजित श्री सिद्धिविनायक नवसाची पदयात्रेत आपल्या सहभागाबद्दल मनःपूर्वक धन्यवाद! बाप्पांच्या कृपाशीर्वादाने आपला हा भक्तिमय प्रवास सुखकर व मंगलमय होवो.'
+      : 'Thank you for registering with Apna Foundation, Airoli for the Shri Siddhivinayak Navsachi Padayatra! May Lord Siddhivinayak bless your sacred pilgrimage with peace, faith, and joy.';
+
+  ctx.fillStyle = '#FFF5DF';
+  ctx.font = '500 22px "Noto Sans Devanagari", "Inter", sans-serif';
+  const tyLines = wrapTextLines(ctx, thankYouMsg, tyW - 96);
+  tyLines.slice(0, 4).forEach((line, idx) => {
+    ctx.fillText(line, width / 2, tyY + 106 + idx * 36);
   });
 
   // Footer benediction
@@ -297,7 +373,7 @@ export async function renderPassCanvas(
       ? 'श्रद्धा • भक्ती • सेवा • संकल्प   |   अपना फाउंडेशन, ऐरोली'
       : 'Faith • Devotion • Service • Commitment   |   Apna Foundation, Airoli',
     width / 2,
-    height - 90
+    height - 88
   );
 
   // Prominent TEST PASS watermark when record belongs to sandbox
@@ -317,8 +393,8 @@ export async function renderPassCanvas(
     ctx.fillStyle = 'rgba(185, 28, 28, 0.22)';
     ctx.font = 'bold 52px "Inter", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TEST PASS — NOT VALID FOR ENTRY', 0, -230);
-    ctx.fillText('TEST PASS — NOT VALID FOR ENTRY', 0, 250);
+    ctx.fillText('TEST PASS — NOT VALID FOR ENTRY', 0, -220);
+    ctx.fillText('TEST PASS — NOT VALID FOR ENTRY', 0, 220);
     ctx.restore();
   }
 

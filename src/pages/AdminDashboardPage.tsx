@@ -17,7 +17,6 @@ import {
   Map,
   Megaphone,
   Menu,
-  QrCode,
   Settings,
   ShieldCheck,
   Users,
@@ -263,7 +262,7 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/45 lg:hidden"
+          className="no-print fixed inset-0 z-40 bg-black/45 lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -271,7 +270,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Responsive Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#2A090F] text-[#FFF8ED] flex flex-col border-r border-[#C9A24D]/40 transition-transform duration-200 ${
+        className={`no-print fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#2A090F] text-[#FFF8ED] flex flex-col border-r border-[#C9A24D]/40 transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -372,13 +371,6 @@ export const AdminDashboardPage: React.FC = () => {
             <span>{t('admin.sandbox.controlLink')}</span>
           </Link>
           <Link
-            to="/volunteer"
-            className="flex items-center gap-2 px-3 py-2 bg-[#440710] text-[#C9A24D] hover:text-white"
-          >
-            <QrCode className="h-4 w-4" aria-hidden="true" />
-            <span>{t('admin.openScanner')}</span>
-          </Link>
-          <Link
             to="/"
             className="flex items-center gap-2 px-3 py-2 text-[#FFF8ED]/80 hover:text-white"
           >
@@ -390,7 +382,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="no-print sticky top-0 z-30 bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -486,6 +478,9 @@ export const AdminDashboardPage: React.FC = () => {
             <AdminParticipantsTab
               eventId={currentEvent.id}
               passPrefix={currentEvent.pass_code_prefix}
+              eventTitle={lang === 'mr' ? currentEvent.title_mr : currentEvent.title_en}
+              organizerName={lang === 'mr' ? settings.organizer_name_mr : settings.organizer_name_en}
+              editionLabel={lang === 'mr' ? currentEvent.edition_label_mr : currentEvent.edition_label_en}
               participants={participants}
               fields={fields}
               onRefresh={refreshAll}

@@ -22,9 +22,6 @@ const PrivacyPolicyPage = lazy(() =>
 const StaffLoginPage = lazy(() =>
   import('./pages/StaffLoginPage').then((m) => ({ default: m.StaffLoginPage }))
 );
-const VolunteerPortalPage = lazy(() =>
-  import('./pages/VolunteerPortalPage').then((m) => ({ default: m.VolunteerPortalPage }))
-);
 const AdminDashboardPage = lazy(() =>
   import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
@@ -63,14 +60,7 @@ export function App() {
                 <Route path="/pass" element={<DigitalPassPage />} />
                 <Route path="/pass/:code" element={<DigitalPassPage />} />
                 <Route path="/login" element={<StaffLoginPage />} />
-                <Route
-                  path="/volunteer"
-                  element={
-                    <ProtectedRoute allowedRoles={['volunteer', 'event_admin', 'super_admin']}>
-                      <VolunteerPortalPage />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/volunteer" element={<Navigate to="/" replace />} />
                 <Route
                   path="/admin"
                   element={

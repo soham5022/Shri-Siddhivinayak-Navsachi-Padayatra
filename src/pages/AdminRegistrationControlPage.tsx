@@ -4,7 +4,6 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
-  Award,
   CheckCircle2,
   Eye,
   FileSpreadsheet,
@@ -12,24 +11,20 @@ import {
   Globe,
   Lock,
   Play,
-  QrCode,
   RefreshCw,
   RotateCcw,
-  Search,
   ShieldAlert,
-  Ticket,
   Trash2,
   Unlock,
   Users,
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { QrCameraScanner } from '../components/QrCameraScanner';
 import { SacredKalashCrest } from '../components/SacredMotifs';
 import { AdminTestingCentreTab } from '../components/admin/AdminTestingCentreTab';
 import { useAuth } from '../context/AuthContext';
 import { evaluateEventReadiness } from '../lib/readiness';
-import { extractSpreadsheetId, formatTimestampIst } from '../lib/sheetSyncUtils';
+import { extractSpreadsheetId } from '../lib/sheetSyncUtils';
 import {
   fetchAllEvents,
   fetchEditionContent,
@@ -41,7 +36,6 @@ import {
   invokeAdminSandboxSetMode,
   invokeGoogleSheetsSync,
 } from '../services/adminService';
-import { performVolunteerScanAction } from '../services/volunteerService';
 import type {
   AdminParticipantRow,
   EventEdition,
@@ -53,7 +47,6 @@ import type {
   ScheduleItemRecord,
   SheetSyncSummary,
   StaffWithRole,
-  VolunteerVerificationResult,
 } from '../types/database';
 
 type ConfirmModalState =
@@ -86,14 +79,6 @@ export const AdminRegistrationControlPage: React.FC = () => {
 
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState>(null);
   const [clearConfirmInput, setClearConfirmInput] = useState('');
-
-  // Test QR Scanner state
-  const [scannerCameraActive, setScannerCameraActive] = useState(false);
-  const [manualTestCode, setManualTestCode] = useState('');
-  const [lastScannedQr, setLastScannedQr] = useState<string | null>(null);
-  const [scanVerification, setScanVerification] = useState<VolunteerVerificationResult | null>(null);
-  const [scanFeedback, setScanFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const [scanBusy, setScanBusy] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
     let handingOff = false;
@@ -216,86 +201,14 @@ export const AdminRegistrationControlPage: React.FC = () => {
       }
       setConfirmModal(null);
       setClearConfirmInput('');
-      setScanVerification(null);
       const s = res.data.summary;
       setFeedback({
         type: 'ok',
-        text: `Cleared ${s?.deleted_participants ?? 0} test participant(s), ${s?.deleted_passes ?? 0} pass(es), ${s?.deleted_attendance ?? 0} attendance row(s), ${s?.deleted_sync_jobs ?? 0} sync job(s).${res.data.sheetCleared ? ' TEST_Registrations sheet cleared.' : ''}`,
+        text: `Cleared ${s?.deleted_participants ?? 0} test participant(s), ${s?.deleted_passes ?? 0} pass(es), ${s?.deleted_sync_jobs ?? 0} sync job(s).${res.data.sheetCleared ? ' TEST_Registrations sheet cleared.' : ''}`,
       });
       await loadWorkspace();
     } finally {
       setBusyAction(null);
-    }
-  };
-
-  const handleTestVerify = async (payload: string, isManual = false) => {
-    if (!currentEvent || !session?.access_token) return;
-    setScanBusy(true);
-    setScanFeedback(null);
-    try {
-      const res = await performVolunteerScanAction({
-        action: 'verify',
-        eventId: currentEvent.id,
-        qrPayload: isManual ? undefined : payload,
-        registrationCode: isManual ? payload : undefined,
-        scanMode: 'test',
-        accessToken: session.access_token,
-      });
-
-      if (res.errorCode || !res.data?.verification) {
-        setScanVerification(null);
-        setScanFeedback({
-          type: 'err',
-          text: t(`volunteer.errors.${res.errorCode}`, {
-            defaultValue: res.errorCode ?? t('volunteer.errors.PASS_NOT_FOUND'),
-          }),
-        });
-        return;
-      }
-      setLastScannedQr(isManual ? null : payload);
-      setManualTestCode(res.data.verification.registrationCode);
-      setScanVerification(res.data.verification);
-      setScannerCameraActive(false);
-    } finally {
-      setScanBusy(false);
-    }
-  };
-
-  const handleTestScanAction = async (
-    action: 'checkin' | 'distribute_badge' | 'distribute_coupon'
-  ) => {
-    if (!currentEvent || !session?.access_token || !scanVerification) return;
-    setScanBusy(true);
-    setScanFeedback(null);
-    try {
-      const res = await performVolunteerScanAction({
-        action,
-        eventId: currentEvent.id,
-        qrPayload: lastScannedQr ?? undefined,
-        registrationCode: lastScannedQr ? undefined : scanVerification.registrationCode,
-        scanMode: 'test',
-        accessToken: session.access_token,
-      });
-      if (res.errorCode || !res.data?.verification) {
-        setScanFeedback({
-          type: 'err',
-          text: t(`volunteer.errors.${res.errorCode}`, { defaultValue: res.errorCode ?? 'Action failed' }),
-        });
-        return;
-      }
-      setScanVerification(res.data.verification);
-      setScanFeedback({
-        type: 'ok',
-        text:
-          action === 'checkin'
-            ? t('volunteer.checkInBtn')
-            : action === 'distribute_badge'
-            ? t('volunteer.badgeBtn')
-            : t('volunteer.couponBtn'),
-      });
-      await loadWorkspace();
-    } finally {
-      setScanBusy(false);
     }
   };
 
@@ -543,131 +456,8 @@ export const AdminRegistrationControlPage: React.FC = () => {
               </div>
             </section>
 
-            {/* 2. Test QR Scanner & Test Google Sheets Status Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Test QR Scanner */}
-              <section className="lg:col-span-6 bg-white border border-stone-200 p-5 space-y-4">
-                <div>
-                  <h2 className="text-base font-bold text-[#650E1B] flex items-center gap-2">
-                    <QrCode className="h-5 w-5 text-[#E87524]" aria-hidden="true" />
-                    <span>{t('admin.sandbox.testScannerTitle')}</span>
-                  </h2>
-                  <p className="text-xs text-stone-500 mt-0.5">
-                    {t('admin.sandbox.testScannerSubtitle')}
-                  </p>
-                </div>
-
-                <QrCameraScanner
-                  active={scannerCameraActive}
-                  busy={scanBusy}
-                  onToggleCamera={setScannerCameraActive}
-                  onScan={(payload) => void handleTestVerify(payload, false)}
-                />
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (manualTestCode.trim()) {
-                      void handleTestVerify(manualTestCode.trim(), true);
-                    }
-                  }}
-                  className="flex gap-2"
-                >
-                  <div className="relative flex-1">
-                    <Search
-                      className="h-4 w-4 text-stone-400 absolute left-2.5 top-3"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="text"
-                      value={manualTestCode}
-                      onChange={(e) => setManualTestCode(e.target.value)}
-                      placeholder="TEST-SSNP-2027-00001"
-                      className="w-full min-h-[40px] border border-stone-300 pl-8 pr-3 text-xs font-mono uppercase"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={scanBusy || !manualTestCode.trim()}
-                    className="bg-[#650E1B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#440710] disabled:opacity-50 cursor-pointer"
-                  >
-                    {t('volunteer.verifyBtn')}
-                  </button>
-                </form>
-
-                {scanFeedback && (
-                  <div
-                    role="alert"
-                    className={`p-3 text-xs border ${
-                      scanFeedback.type === 'ok'
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                        : 'bg-red-50 border-red-300 text-red-900'
-                    }`}
-                  >
-                    {scanFeedback.text}
-                  </div>
-                )}
-
-                {scanVerification && (
-                  <div className="border border-amber-300 bg-amber-50/70 p-4 space-y-3 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-bold text-sm text-[#650E1B]">
-                          {scanVerification.fullName}
-                        </p>
-                        <p className="font-mono text-stone-700">
-                          {scanVerification.registrationCode} •{' '}
-                          <span className="uppercase font-bold text-amber-800">
-                            {scanVerification.recordEnvironment ?? 'test'}
-                          </span>
-                        </p>
-                      </div>
-                      <span className="px-2 py-0.5 bg-white border border-stone-300 font-semibold">
-                        {scanVerification.checkedIn ? 'Checked In' : 'Not Checked In'}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={scanBusy}
-                        onClick={() => void handleTestScanAction('checkin')}
-                        className="inline-flex items-center gap-1 bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800 cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          {scanVerification.checkedIn
-                            ? 'Test Duplicate Check-In Block'
-                            : t('volunteer.checkInBtn')}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={scanBusy || scanVerification.badgeDistributed}
-                        onClick={() => void handleTestScanAction('distribute_badge')}
-                        className="inline-flex items-center gap-1 border border-stone-400 bg-white px-3 py-1.5 font-semibold text-stone-800 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Award className="h-3.5 w-3.5 text-[#E87524]" aria-hidden="true" />
-                        <span>{t('volunteer.badgeBtn')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={scanBusy || scanVerification.couponDistributed}
-                        onClick={() => void handleTestScanAction('distribute_coupon')}
-                        className="inline-flex items-center gap-1 border border-stone-400 bg-white px-3 py-1.5 font-semibold text-stone-800 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Ticket className="h-3.5 w-3.5 text-[#E87524]" aria-hidden="true" />
-                        <span>{t('volunteer.couponBtn')}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              {/* Google Sheets Sandbox + Production Isolation Status */}
-              <section className="lg:col-span-6 bg-white border border-stone-200 p-5 space-y-4">
+            {/* 2. Google Sheets Sandbox + Production Isolation Status */}
+            <section className="bg-white border border-stone-200 p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-base font-bold text-[#650E1B] flex items-center gap-2">
@@ -788,7 +578,6 @@ export const AdminRegistrationControlPage: React.FC = () => {
                   </div>
                 )}
               </section>
-            </div>
 
             {/* 3. Sandbox Test Participants List (Isolated from Official Stats) */}
             <section
@@ -819,9 +608,8 @@ export const AdminRegistrationControlPage: React.FC = () => {
                         <th className="py-2 pr-3">Registration ID</th>
                         <th className="py-2 pr-3">Name</th>
                         <th className="py-2 pr-3">Mobile</th>
-                        <th className="py-2 pr-3">Check-In</th>
-                        <th className="py-2 pr-3">Badge / Coupon</th>
-                        <th className="py-2">Actions</th>
+                        <th className="py-2 pr-3">Status</th>
+                        <th className="py-2">Badge</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100">
@@ -832,23 +620,9 @@ export const AdminRegistrationControlPage: React.FC = () => {
                           </td>
                           <td className="py-2 pr-3 font-medium">{p.full_name}</td>
                           <td className="py-2 pr-3 font-mono">{p.mobile_number}</td>
-                          <td className="py-2 pr-3">
-                            {p.checked_in_at
-                              ? `Checked In (${formatTimestampIst(p.checked_in_at)})`
-                              : 'Pending'}
-                          </td>
-                          <td className="py-2 pr-3">
-                            {p.badge_distributed_at ? 'Badge ✓' : 'Badge —'} /{' '}
-                            {p.coupon_distributed_at ? 'Coupon ✓' : 'Coupon —'}
-                          </td>
+                          <td className="py-2 pr-3 capitalize">{p.status}</td>
                           <td className="py-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleTestVerify(p.registration_code, true)}
-                              className="text-xs font-semibold text-[#650E1B] underline cursor-pointer"
-                            >
-                              Verify in Scanner
-                            </button>
+                            {p.badge_distributed_at ? 'Distributed ✓' : 'Pending'}
                           </td>
                         </tr>
                       ))}

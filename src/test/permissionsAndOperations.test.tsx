@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from '../i18n';
-import type { StaffRole } from '../types/database';
+import type { AdminParticipantRow, StaffRole } from '../types/database';
 
 let mockAuthState: {
   user: { id: string } | null;
@@ -36,50 +36,28 @@ vi.mock('../context/AuthContext', () => ({
   }),
 }));
 
-const mockPerformScan = vi.fn();
+const mockToggleBadge = vi.fn(async (..._args: unknown[]) => {});
 
-vi.mock('../services/volunteerService', () => ({
-  fetchVolunteerEvents: async () => [
-    {
-      id: 'ev-2027',
-      slug: 'padayatra-2027',
-      edition_year: 2027,
-      edition_label_mr: '२०२७',
-      edition_label_en: '2027',
-      title_mr: 'पदयात्रा',
-      title_en: 'Padayatra 2027',
-      tagline_mr: '',
-      tagline_en: '',
-      event_date: null,
-      date_confirmed: false,
-      registration_status: 'open',
-      is_published: true,
-      is_current: true,
-      is_archived: false,
-      pass_code_prefix: 'SSNP-2027',
-      created_by: null,
-      created_at: '',
-      updated_at: '',
-    },
-  ],
-  fetchMyVolunteerActivity: async () => ({ checkInsCount: 2, badgesCount: 1, couponsCount: 1 }),
-  performVolunteerScanAction: (...args: unknown[]) => mockPerformScan(...args),
+vi.mock('../services/adminService', () => ({
+  toggleBadgeDistribution: (...args: unknown[]) => mockToggleBadge(...args),
+  updateParticipantStatus: vi.fn(async () => {}),
+  updateDigitalPassStatus: vi.fn(async () => {}),
 }));
 
 import { ProtectedRoute } from '../components/ProtectedRoute';
-import { VolunteerPortalPage } from '../pages/VolunteerPortalPage';
+import { AdminParticipantsTab } from '../components/admin/AdminParticipantsTab';
 
-describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
+describe('Role-Based Permissions & Traditional Badge Distribution Controls', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
-    mockPerformScan.mockReset();
+    mockToggleBadge.mockClear();
   });
 
-  it('denies volunteer access to Admin route and allows volunteer/event_admin/super_admin routing', () => {
+  it('denies non-admin access to /admin and enforces event_admin vs super_admin route boundaries', () => {
     mockAuthState = {
       user: { id: 'vol-1' },
       session: { access_token: 'tok-vol' },
-      profile: { full_name: 'Sevak', email: 'sevak@test.org', assigned_checkpoint: 'Gate 1', is_active: true },
+      profile: { full_name: 'Coordinator', email: 'coord@test.org', assigned_checkpoint: null, is_active: true },
       role: 'volunteer',
       isSuperAdmin: false,
       isAdmin: false,
@@ -107,24 +85,6 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
     expect(screen.queryByText('Admin Secret Area')).toBeNull();
     expect(screen.getByText(/Access Denied/i)).toBeInTheDocument();
     unmount();
-
-    const volRender = render(
-      <MemoryRouter initialEntries={['/volunteer']}>
-        <Routes>
-          <Route
-            path="/volunteer"
-            element={
-              <ProtectedRoute allowedRoles={['volunteer', 'event_admin', 'super_admin']}>
-                <div>Volunteer Area</div>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText('Volunteer Area')).toBeInTheDocument();
-    volRender.unmount();
 
     mockAuthState = {
       user: { id: 'ev-adm-1' },
@@ -238,87 +198,49 @@ describe('Role-Based Permissions & Duplicate Check-In Prevention', () => {
     expect(screen.getByText(/Access Denied/i)).toBeInTheDocument();
   });
 
-  it('handles QR verification, single check-in, and duplicate check-in rejection', async () => {
-    mockAuthState = {
-      user: { id: 'vol-1' },
-      session: { access_token: 'tok-vol' },
-      profile: { full_name: 'Sevak', email: 'sevak@test.org', assigned_checkpoint: 'Gate 1', is_active: true },
-      role: 'volunteer',
-      isSuperAdmin: false,
-      isAdmin: false,
-      isActive: true,
-      loading: false,
-      sessionExpired: false,
+  it('allows manual physical badge distribution checkbox toggling without digital QR verification', async () => {
+    const refreshSpy = vi.fn(async () => {});
+    const participant: AdminParticipantRow = {
+      id: 'p-1',
+      event_id: 'ev-2027',
+      registration_code: 'SSNP-2027-K8M4P2',
+      full_name: 'Devotee Fixture',
+      mobile_number: '9876543210',
+      email: null,
+      locality: 'Airoli',
+      age_group: '18_35',
+      gender: 'male',
+      emergency_contact: null,
+      status: 'confirmed',
+      consent_accepted: true,
+      consent_accepted_at: '',
+      language_preference: 'mr',
+      admin_notes: null,
+      created_at: '2027-01-01T10:00:00.000Z',
+      updated_at: '2027-01-01T10:00:00.000Z',
+      pass_status: 'active',
+      badge_distributed_at: null,
     };
 
-    mockPerformScan
-      .mockResolvedValueOnce({
-        errorCode: null,
-        data: {
-          verification: {
-            participantId: 'p-1',
-            registrationCode: 'SSNP-2027-K8M4P2',
-            fullName: 'Devotee Fixture',
-            participantStatus: 'confirmed',
-            passStatus: 'active',
-            checkedIn: false,
-            checkedInAt: null,
-            badgeEnabled: true,
-            badgeDistributed: false,
-            badgeDistributedAt: null,
-            couponEnabled: true,
-            couponDistributed: false,
-            couponDistributedAt: null,
-          },
-        },
-      })
-      .mockResolvedValueOnce({
-        errorCode: 'ALREADY_CHECKED_IN',
-        data: {
-          verification: {
-            participantId: 'p-1',
-            registrationCode: 'SSNP-2027-K8M4P2',
-            fullName: 'Devotee Fixture',
-            participantStatus: 'confirmed',
-            passStatus: 'active',
-            checkedIn: true,
-            checkedInAt: '2027-01-10T05:30:00.000Z',
-            badgeEnabled: true,
-            badgeDistributed: false,
-            badgeDistributedAt: null,
-            couponEnabled: true,
-            couponDistributed: false,
-            couponDistributedAt: null,
-          },
-        },
-      });
-
     render(
-      <MemoryRouter>
-        <VolunteerPortalPage />
-      </MemoryRouter>
+      <AdminParticipantsTab
+        eventId="ev-2027"
+        passPrefix="SSNP-2027"
+        fields={[]}
+        participants={[participant]}
+        onRefresh={refreshSpy}
+      />
     );
 
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Active Edition/i)).toHaveValue('ev-2027');
-    });
+    fireEvent.click(screen.getByRole('button', { name: /Badge Distribution \(A4 Print \/ PDF\)/i }));
+    const cb = screen.getByRole('checkbox', { name: /Badge distributed for Devotee Fixture/i });
+    expect(cb).not.toBeChecked();
 
-    fireEvent.click(screen.getByRole('button', { name: /Registration ID/i }));
-    fireEvent.change(screen.getByLabelText(/Enter Registration ID/i), {
-      target: { value: 'SSNP-2027-K8M4P2' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Verify Pass/i }));
+    fireEvent.click(cb);
 
     await waitFor(() => {
-      expect(screen.getByText('Devotee Fixture')).toBeInTheDocument();
-    });
-
-    const checkInBtn = screen.getByRole('button', { name: /Record Check-In/i });
-    fireEvent.click(checkInBtn);
-
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/duplicate check-in prevented/i);
-      expect(screen.getByRole('button', { name: /Already Checked In/i })).toBeDisabled();
+      expect(mockToggleBadge).toHaveBeenCalledWith('ev-2027', 'p-1', true, 'live');
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

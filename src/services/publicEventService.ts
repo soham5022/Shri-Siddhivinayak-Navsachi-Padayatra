@@ -119,9 +119,9 @@ export function buildFallbackBundle(): PublicEventBundle {
     registration_notice_mr: null,
     registration_notice_en: null,
     privacy_notice_mr:
-      'नोंदणी केलेली माहिती केवळ पदयात्रेच्या नियोजनासाठी व डिजिटल पास पडताळणीसाठी वापरली जाईल. आधार क्रमांक किंवा अनावश्यक संवेदनशील माहिती संकलित केली जात नाही.',
+      'नोंदणी केलेली माहिती केवळ पदयात्रेच्या नियोजनासाठी व नोंदणी पुष्टीकरणासाठी वापरली जाईल. आधार क्रमांक किंवा अनावश्यक संवेदनशील माहिती संकलित केली जात नाही.',
     privacy_notice_en:
-      'Registration details are used solely for Padayatra coordination and digital pass verification. Aadhaar numbers or unnecessary sensitive data are never collected.',
+      'Registration details are used solely for Padayatra coordination and registration confirmation. Aadhaar numbers or unnecessary sensitive data are never collected.',
     data_retention_days: 365,
     data_retention_note_mr: null,
     data_retention_note_en: null,

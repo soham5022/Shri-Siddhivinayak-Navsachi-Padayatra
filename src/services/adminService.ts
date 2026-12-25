@@ -759,6 +759,58 @@ export async function updateDigitalPassStatus(
   });
 }
 
+export async function toggleBadgeDistribution(
+  eventId: string,
+  participantId: string,
+  distributed: boolean,
+  recordEnvironment: RecordEnvironment = 'live'
+): Promise<void> {
+  const client = requireClient();
+
+  if (distributed) {
+    const { data: userRes } = await client.auth.getUser();
+    const userId = userRes.user?.id;
+    if (!userId) {
+      throw new Error('Staff session required to record badge distribution');
+    }
+
+    const { error } = await client.from('distributions').insert({
+      event_id: eventId,
+      participant_id: participantId,
+      record_environment: recordEnvironment,
+      item_type: 'badge',
+      distributed_by: userId,
+    });
+    if (error && error.code !== '23505') {
+      throw error;
+    }
+
+    await writeAuditLog({
+      eventId,
+      action: 'badge_distributed_manual',
+      entityType: 'distributions',
+      entityId: participantId,
+      details: { record_environment: recordEnvironment },
+    });
+  } else {
+    const { error } = await client
+      .from('distributions')
+      .delete()
+      .eq('event_id', eventId)
+      .eq('participant_id', participantId)
+      .eq('item_type', 'badge');
+    if (error) throw error;
+
+    await writeAuditLog({
+      eventId,
+      action: 'badge_distribution_reverted',
+      entityType: 'distributions',
+      entityId: participantId,
+      details: { record_environment: recordEnvironment },
+    });
+  }
+}
+
 // ============================================================================
 // Staff & Audit Logs
 // ============================================================================
