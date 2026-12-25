@@ -1,13 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
-  Eye,
-  EyeOff,
   FlaskConical,
-  KeyRound,
   ShieldCheck,
   Sparkles,
   UserCheck,
@@ -17,10 +13,7 @@ import {
   isSensitiveFieldDefinition,
   validateRegistrationFormClient,
 } from '../lib/validation';
-import {
-  saveActivePassToSession,
-  submitPublicRegistration,
-} from '../services/publicEventService';
+import { submitPublicRegistration } from '../services/publicEventService';
 import type {
   DigitalPassPayload,
   EventEdition,
@@ -52,8 +45,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
   const [guardianName, setGuardianName] = useState('');
   const [guardianMobile, setGuardianMobile] = useState('');
   const [guardianConsent, setGuardianConsent] = useState(false);
-  const [recoveryPin, setRecoveryPin] = useState('');
-  const [showPin, setShowPin] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -151,7 +142,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
     setGuardianName('');
     setGuardianMobile('');
     setGuardianConsent(false);
-    setRecoveryPin('4825');
     setConsentAccepted(true);
     setFieldErrors({});
     setSubmitErrorCode(null);
@@ -165,7 +155,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
     const validationErrors = validateRegistrationFormClient(
       activeFields,
       values,
-      recoveryPin,
       consentAccepted,
       isMinor
         ? {
@@ -189,7 +178,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
         guardianName: isMinor ? guardianName : undefined,
         guardianMobile: isMinor ? guardianMobile : undefined,
         guardianConsent: isMinor ? guardianConsent : false,
-        recoveryPin,
         consentAccepted,
         language: lang,
         honeypot,
@@ -220,9 +208,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
         return;
       }
 
-      if (!sandboxMode) {
-        saveActivePassToSession(result.data.pass);
-      }
       onSuccess(result.data.pass);
     } finally {
       setSubmitting(false);
@@ -532,59 +517,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
         </div>
       )}
 
-      {/* Recovery PIN (uses text + CSS disc mask & one-time-code to stop password managers autofilling login email into full_name) */}
-      <div className="mt-6 border-t border-[#D4AF37]/30 pt-6">
-        <label
-          htmlFor="reg-recovery-pin"
-          className="mb-1.5 flex items-center gap-2 devanagari-safe text-sm font-semibold text-[#450609]"
-        >
-          <KeyRound className="h-4 w-4 text-[#9E3E00]" aria-hidden="true" />
-          <span>{t('registration.recoveryPinLabel')} *</span>
-        </label>
-        <div className="relative w-full max-w-xs">
-          <input
-            id="reg-recovery-pin"
-            name="padayatra_recovery_pin"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            data-lpignore="true"
-            data-1p-ignore="true"
-            data-form-type="other"
-            maxLength={6}
-            value={recoveryPin}
-            onChange={(e) => {
-              setRecoveryPin(e.target.value.replace(/\D/g, '').slice(0, 6));
-              clearError('recovery_pin');
-            }}
-            placeholder={t('registration.recoveryPinPlaceholder')}
-            aria-invalid={Boolean(fieldErrors.recovery_pin)}
-            style={
-              !showPin
-                ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties)
-                : undefined
-            }
-            className="w-full min-h-[44px] border border-[#D4AF37]/70 bg-[#FFF5DF] pl-3.5 pr-11 py-2.5 text-sm tracking-widest text-[#160B07] focus:border-[#450609] focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPin((prev) => !prev)}
-            aria-label={showPin ? t('admin.common.hide') : t('admin.common.show')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#650E1B] hover:text-[#9E3E00] cursor-pointer"
-          >
-            {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-        <p className="mt-1 devanagari-safe text-xs text-[#650E1B]">
-          {t('registration.recoveryPinHelp')}
-        </p>
-        {fieldErrors.recovery_pin && (
-          <p role="alert" className="mt-1 text-xs font-medium text-red-800">
-            {resolveErrorText(fieldErrors.recovery_pin)}
-          </p>
-        )}
-      </div>
-
       {/* Privacy & Terms Consent */}
       <div className="mt-6">
         <label
@@ -633,19 +565,12 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
           className="mt-6 flex items-start gap-2 border border-red-700/50 bg-red-50 px-4 py-3 text-sm text-red-900"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>{resolveErrorText(submitErrorCode)}</p>
-            {submitErrorCode === 'DUPLICATE_REGISTRATION' && !sandboxMode && (
-              <Link to="/pass" className="mt-1 inline-block font-semibold text-[#450609] underline">
-                {t('hero.passCta')}
-              </Link>
-            )}
-          </div>
+          <p>{resolveErrorText(submitErrorCode)}</p>
         </div>
       )}
 
       {!previewOnly && (
-        <div className="mt-8 space-y-3 text-center">
+        <div className="mt-8 text-center">
           <button
             type="submit"
             disabled={submitting}
@@ -660,15 +585,6 @@ export const RegistrationFormBody: React.FC<RegistrationFormBodyProps> = ({
                 : t('registration.submitBtn')}
             </span>
           </button>
-
-          {!sandboxMode && (
-            <Link
-              to="/pass"
-              className="inline-block py-1 text-xs font-medium text-[#650E1B] underline underline-offset-4 hover:text-[#9E3E00]"
-            >
-              {t('registration.recoverExistingLink')}
-            </Link>
-          )}
         </div>
       )}
     </form>

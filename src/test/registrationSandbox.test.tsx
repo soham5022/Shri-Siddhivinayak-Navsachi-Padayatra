@@ -350,7 +350,7 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
     }
   });
 
-  it('displays Registration Success Page with name, ID, optional download, and Return to Homepage', async () => {
+  it('displays Registration Success Page with name, ID, required Marathi/English instructions, optional receipt PDF download, and Return to Homepage without PIN', async () => {
     mockBundle = {
       ...buildFallbackBundle(),
       event: {
@@ -373,6 +373,7 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
       },
     });
 
+    await i18n.changeLanguage('mr');
     render(
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
@@ -382,31 +383,47 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
       </MemoryRouter>
     );
 
-    fireEvent.change(screen.getByLabelText(/Full Name/i), {
+    expect(screen.queryByLabelText(/पिन|PIN/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/पूर्ण नाव/i), {
       target: { value: 'Ramesh Rajesh Kulkarni' },
     });
-    fireEvent.click(screen.getByLabelText(/^Male$/i));
-    fireEvent.change(screen.getByLabelText(/^Age/i), { target: { value: '32' } });
-    fireEvent.change(screen.getByLabelText(/Mobile Number/i), {
+    fireEvent.click(screen.getByLabelText(/^पुरुष$/i));
+    fireEvent.change(screen.getByLabelText(/^वय/i), { target: { value: '32' } });
+    fireEvent.change(screen.getByLabelText(/मोबाईल क्रमांक/i), {
       target: { value: '9876543210' },
     });
-    fireEvent.change(screen.getByLabelText(/Address/i), {
+    fireEvent.change(screen.getByLabelText(/पत्ता/i), {
       target: { value: 'Sector 5, Airoli' },
     });
-    fireEvent.change(screen.getByLabelText(/Pass Recovery PIN/i), {
-      target: { value: '4825' },
-    });
-    fireEvent.click(screen.getByLabelText(/I agree to follow the Padayatra guidelines/i));
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByLabelText(/मी पदयात्रेची नियमावली मान्य करतो/i));
+    fireEvent.click(screen.getByRole('button', { name: /नोंदणी पूर्ण करा/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Registration Successful!/i)).toBeInTheDocument();
+      expect(screen.getByText('आपली नोंदणी यशस्वी झाली आहे!')).toBeInTheDocument();
     });
 
+    expect(
+      screen.getByText(
+        'पदयात्रेच्या दिवशी नोंदणी यादीमध्ये आपले नाव तपासून स्वयंसेवकांकडून बॅज प्राप्त करावा.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('नोंदणी पावती सोबत आणणे बंधनकारक नाही.')).toBeInTheDocument();
+    expect(screen.getByText('गणपती बाप्पा मोरया!')).toBeInTheDocument();
     expect(screen.getAllByText('Ramesh Rajesh Kulkarni').length).toBeGreaterThan(0);
     expect(screen.getAllByText('SSNP-2027-00042').length).toBeGreaterThan(0);
     expect(
-      screen.getAllByRole('button', { name: /Download Registration Pass \(Optional\)/i }).length
+      screen.getAllByRole('button', { name: /नोंदणी पावती डाउनलोड करा \(PDF\)/i }).length
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /मुख्यपृष्ठावर परत जा/i })).toHaveAttribute('href', '/');
+
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Registration Successful!')).toBeInTheDocument();
+    });
+    expect(
+      screen.getAllByRole('button', { name: /Download Registration Receipt \(PDF\)/i }).length
     ).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /Return to Homepage/i })).toHaveAttribute('href', '/');
   });
@@ -511,6 +528,9 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
       if (target.includes('volunteer-scan')) {
         return new Response(JSON.stringify({ errorCode: 'QR_OPERATIONS_DISABLED' }), { status: 410 });
       }
+      if (target.includes('recover-pass')) {
+        return new Response(JSON.stringify({ errorCode: 'PASS_RECOVERY_DISABLED' }), { status: 410 });
+      }
       return new Response(JSON.stringify({ errorCode: 'UNAUTHORIZED' }), { status: 401 });
     });
 
@@ -527,7 +547,7 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
         />
       );
 
-      expect(screen.getAllByText('Pending').length).toBe(9);
+      expect(screen.getAllByText('Pending').length).toBe(8);
       expect(screen.queryByText('Passed')).toBeNull();
 
       await act(async () => {
@@ -535,7 +555,7 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getAllByText('Blocked').length).toBe(5);
+        expect(screen.getAllByText('Blocked').length).toBe(4);
       });
       expect(screen.getAllByText('Passed').length).toBe(4);
     } finally {
@@ -564,6 +584,13 @@ describe('Secure Registration Sandbox & Registration Success Flow', () => {
     );
     expect(volunteerScanFn).toContain('QR_OPERATIONS_DISABLED');
     expect(volunteerScanFn).toContain('410');
+
+    const recoverPassFn = readFileSync(
+      resolve(process.cwd(), 'supabase/functions/recover-pass/index.ts'),
+      'utf8'
+    );
+    expect(recoverPassFn).toContain('PASS_RECOVERY_DISABLED');
+    expect(recoverPassFn).toContain('410');
 
     const sheetsSyncFn = readFileSync(
       resolve(process.cwd(), 'supabase/functions/google-sheets-sync/index.ts'),

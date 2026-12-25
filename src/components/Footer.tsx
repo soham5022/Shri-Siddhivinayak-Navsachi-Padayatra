@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, MapPin, Phone, Ticket } from 'lucide-react';
+import { Lock, MapPin, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
 import { resolveEventAssets } from '../config/assets';
@@ -99,15 +99,6 @@ export const Footer: React.FC = () => {
                   className="devanagari-safe text-[#FFF5DF]/85 transition-colors hover:text-[#D4AF37]"
                 >
                   {t('nav.gallery')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/pass"
-                  className="inline-flex items-center gap-1.5 text-[#D4AF37] hover:underline"
-                >
-                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('nav.pass')}</span>
                 </Link>
               </li>
               <li>

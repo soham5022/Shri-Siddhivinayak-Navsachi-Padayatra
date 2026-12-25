@@ -157,12 +157,12 @@ describe('Edition Isolation, Mobile Navigation, Optional Pass & Traditional Badg
     expect(screen.getByText('SSNP-2027-X9K2M4')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'ही नोंदणी पावती केवळ आपल्या नोंदणीच्या पुष्टीसाठी आहे. पदयात्रेच्या दिवशी ही पावती सोबत आणणे बंधनकारक नाही.'
+        'पदयात्रेच्या दिवशी नोंदणी यादीमध्ये आपले नाव तपासून स्वयंसेवकांकडून बॅज प्राप्त करावा. नोंदणी पावती सोबत आणणे बंधनकारक नाही.'
       )
     ).toBeInTheDocument();
     expect(container.querySelector('img[alt*="QR"]')).toBeNull();
-    expect(screen.getByRole('button', { name: /नोंदणी पावती डाउनलोड करा/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /प्रिंट करा/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /नोंदणी पावती डाउनलोड करा \(PDF\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /पावती प्रिंट करा/i })).toBeInTheDocument();
   });
 
   it('filters participants cleanly and supports Traditional Alphabetical A4 Badge Distribution Register', async () => {

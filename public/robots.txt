@@ -2,8 +2,8 @@ User-agent: *
 Allow: /
 Allow: /gallery
 Allow: /register
-Allow: /pass
 Allow: /privacy
+Disallow: /pass
 Disallow: /admin
 Disallow: /admin/
 Disallow: /volunteer

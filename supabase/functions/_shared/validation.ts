@@ -3,7 +3,6 @@ const SENSITIVE_KEY_PATTERN =
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MOBILE_REGEX = /^[6-9][0-9]{9}$/;
-const PIN_REGEX = /^[0-9]{4,6}$/;
 
 export interface FieldDefinition {
   id: string;
@@ -42,10 +41,6 @@ export function isValidIndianMobile(mobile: string): boolean {
   return MOBILE_REGEX.test(mobile);
 }
 
-export function isValidRecoveryPin(pin: unknown): pin is string {
-  return typeof pin === 'string' && PIN_REGEX.test(pin.trim());
-}
-
 export function isSensitiveFieldKey(key: string): boolean {
   return SENSITIVE_KEY_PATTERN.test(key);
 }
@@ -73,7 +68,6 @@ function ageToBracket(age: number): string {
 export function validateRegistrationSubmission(
   fields: FieldDefinition[],
   values: Record<string, unknown>,
-  recoveryPin: unknown,
   consentAccepted: unknown,
   guardian?: GuardianInput
 ): {
@@ -276,10 +270,6 @@ export function validateRegistrationSubmission(
     if (!guardianConsent) {
       errors.push({ field: 'guardian_consent', code: 'GUARDIAN_CONSENT_REQUIRED' });
     }
-  }
-
-  if (!isValidRecoveryPin(recoveryPin)) {
-    errors.push({ field: 'recovery_pin', code: 'INVALID_PIN' });
   }
 
   if (consentAccepted !== true) {

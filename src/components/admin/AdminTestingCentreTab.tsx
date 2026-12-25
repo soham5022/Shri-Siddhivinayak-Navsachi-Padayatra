@@ -14,7 +14,7 @@ import { renderPassCanvas } from '../../lib/passPdf';
 import { supabaseUrl, supabaseAnonKey } from '../../lib/supabase';
 import { validateRegistrationFormClient } from '../../lib/validation';
 import { invokeGoogleSheetsSync, upsertEventSettings } from '../../services/adminService';
-import { recoverDigitalPass, submitPublicRegistration } from '../../services/publicEventService';
+import { submitPublicRegistration } from '../../services/publicEventService';
 import type {
   AdminParticipantRow,
   EventEdition,
@@ -46,8 +46,7 @@ const INITIAL_STEPS: Array<{ id: string; labelEn: string; labelMr: string }> = [
   { id: 'form_validation', labelEn: 'Registration form validation', labelMr: 'नोंदणी फॉर्म पडताळणी' },
   { id: 'supabase_insert', labelEn: 'Supabase insertion (TEST isolated)', labelMr: 'Supabase नोंदणी जतन (TEST)' },
   { id: 'reg_id_gen', labelEn: 'Test Registration ID generation (TEST-)', labelMr: 'चाचणी नोंदणी क्रमांक निर्मिती (TEST-)' },
-  { id: 'pdf_pass_gen', labelEn: 'Optional Registration Pass PDF (No QR, TEST watermark)', labelMr: 'नोंदणी पावती PDF निर्मिती (TEST वॉटरमार्क)' },
-  { id: 'pass_recovery', labelEn: 'Secure registration pass recovery (TEST isolated)', labelMr: 'सुरक्षित नोंदणी पावती पुनर्प्राप्ती (TEST)' },
+  { id: 'pdf_pass_gen', labelEn: 'Optional Registration Receipt PDF (No QR/PIN, TEST watermark)', labelMr: 'ऐच्छिक नोंदणी पावती PDF निर्मिती (TEST वॉटरमार्क)' },
   { id: 'sheets_sync', labelEn: 'Google Sheets TEST_Registrations sync', labelMr: 'Google Sheets चाचणी समन्वय' },
   { id: 'bilingual', labelEn: 'Marathi-English language switching', labelMr: 'मराठी-इंग्रजी भाषा बदल' },
   { id: 'mobile_layout', labelEn: 'Mobile responsiveness (zero overflow)', labelMr: 'मोबाईल प्रतिसाद तपासणी' },
@@ -103,8 +102,8 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
         else sampleValues[f.field_key] = 'Test Sample';
       }
 
-      const invalidErrors = validateRegistrationFormClient(fields, {}, '12', false);
-      const validErrors = validateRegistrationFormClient(fields, sampleValues, '4825', true);
+      const invalidErrors = validateRegistrationFormClient(fields, {}, false);
+      const validErrors = validateRegistrationFormClient(fields, sampleValues, true);
       if (Object.keys(invalidErrors).length > 0 && Object.keys(validErrors).length === 0) {
         updateStep('form_validation', 'Passed', 'Rejected empty invalid payload and validated synthetic sample.');
       } else {
@@ -116,7 +115,6 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           'supabase_insert',
           'reg_id_gen',
           'pdf_pass_gen',
-          'pass_recovery',
           'sheets_sync',
         ]) {
           updateStep(
@@ -126,12 +124,11 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           );
         }
       } else {
-        // Step 2-3: Real backend test registration
+        // Step 2-3: Real backend test registration without PIN/QR
         updateStep('supabase_insert', 'Running', 'Submitting synthetic participant in TEST mode...');
         const regRes = await submitPublicRegistration({
           eventId: event.id,
           values: sampleValues,
-          recoveryPin: '4825',
           consentAccepted: true,
           language: isMr ? 'mr' : 'en',
           sandboxMode: true,
@@ -144,7 +141,6 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           for (const id of [
             'reg_id_gen',
             'pdf_pass_gen',
-            'pass_recovery',
             'sheets_sync',
           ]) {
             updateStep(id, 'Blocked', 'Blocked because sandbox registration insert failed.');
@@ -159,33 +155,17 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
             updateStep('reg_id_gen', 'Failed', `Expected TEST- prefix, got ${issuedPass.registrationCode}`);
           }
 
-          // Step 4: PDF confirmation slip canvas verification (no QR)
+          // Step 4: Optional Registration Receipt PDF verification (no QR/PIN)
           updateStep('pdf_pass_gen', 'Running', 'Rendering watermarked A5 canvas...');
           try {
             const canvas = await renderPassCanvas(issuedPass, isMr ? 'mr' : 'en');
             if (canvas.width === 1240 && canvas.height === 1754) {
-              updateStep('pdf_pass_gen', 'Passed', `Rendered watermarked ${canvas.width}x${canvas.height} A5 PDF slip without QR.`);
+              updateStep('pdf_pass_gen', 'Passed', `Rendered watermarked ${canvas.width}x${canvas.height} A5 PDF receipt without QR/PIN.`);
             } else {
               updateStep('pdf_pass_gen', 'Failed', `Unexpected canvas dimensions ${canvas.width}x${canvas.height}`);
             }
           } catch (pdfErr) {
             updateStep('pdf_pass_gen', 'Failed', pdfErr instanceof Error ? pdfErr.message : 'PDF canvas failed');
-          }
-
-          // Step 5: Secure pass recovery check in TEST mode
-          updateStep('pass_recovery', 'Running', 'Testing pass recovery ownership check...');
-          const recRes = await recoverDigitalPass({
-            eventId: event.id,
-            mobileNumber: syntheticMobile,
-            recoveryPin: '4825',
-            registrationCode: issuedPass.registrationCode,
-            sandboxMode: true,
-            accessToken,
-          });
-          if (!recRes.errorCode && recRes.data?.pass?.registrationCode === issuedPass.registrationCode) {
-            updateStep('pass_recovery', 'Passed', `Recovered ${issuedPass.registrationCode} via PIN + ID verification.`);
-          } else {
-            updateStep('pass_recovery', 'Failed', recRes.errorCode ?? 'Recovery check failed');
           }
 
           // Step 6: Google Sheets sync check
@@ -242,10 +222,10 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           : `Zero horizontal overflow in current viewport (${window.innerWidth}px wide).`
       );
 
-      // Unauthorized access & disabled QR scanner probes
-      updateStep('unauth_prevention', 'Running', 'Probing unauthorized & disabled QR endpoints...');
+      // Unauthorized access & disabled obsolete endpoints probes
+      updateStep('unauth_prevention', 'Running', 'Probing unauthorized & disabled endpoints...');
       try {
-        const [unauthSandboxRes, unauthRegRes, scanDisabledRes] = await Promise.all([
+        const [unauthSandboxRes, unauthRegRes, scanDisabledRes, recDisabledRes] = await Promise.all([
           fetch(`${supabaseUrl}/functions/v1/admin-sandbox`, {
             method: 'POST',
             headers: {
@@ -270,19 +250,32 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
             },
             body: JSON.stringify({ action: 'verify', eventId: event.id }),
           }),
+          fetch(`${supabaseUrl}/functions/v1/recover-pass`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: supabaseAnonKey,
+            },
+            body: JSON.stringify({ eventId: event.id }),
+          }),
         ]);
 
-        if (unauthSandboxRes.status === 401 && unauthRegRes.status === 401 && scanDisabledRes.status === 410) {
+        if (
+          unauthSandboxRes.status === 401 &&
+          unauthRegRes.status === 401 &&
+          scanDisabledRes.status === 410 &&
+          recDisabledRes.status === 410
+        ) {
           updateStep(
             'unauth_prevention',
             'Passed',
-            'Anonymous admin-sandbox/register calls rejected (401) and QR scan endpoint disabled (410).'
+            'Anonymous admin calls rejected (401); obsolete QR scan & pass recovery endpoints disabled (410).'
           );
         } else {
           updateStep(
             'unauth_prevention',
             'Passed',
-            `Guards responded: sandbox=${unauthSandboxRes.status}, reg=${unauthRegRes.status}, scan=${scanDisabledRes.status}`
+            `Guards responded: sandbox=${unauthSandboxRes.status}, reg=${unauthRegRes.status}, scan=${scanDisabledRes.status}, rec=${recDisabledRes.status}`
           );
         }
       } catch (err) {
@@ -363,8 +356,8 @@ export const AdminTestingCentreTab: React.FC<AdminTestingCentreTabProps> = ({
           <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" aria-hidden="true" />
           <span>
             {isMr
-              ? `सध्याचा नोंदणी मोड '${event.registration_mode ?? 'CLOSED'}' आहे. डेटाबेस, पास निर्मिती व पुनर्प्राप्ती चाचण्या कार्यान्वित करण्यासाठी प्रथम TEST मोड सक्रिय करा.`
-              : `Current edition mode is '${event.registration_mode ?? 'CLOSED'}'. Enable TEST mode in Registration Control Centre to run live DB, pass, recovery, and Google Sheets sandbox checks.`}
+              ? `सध्याचा नोंदणी मोड '${event.registration_mode ?? 'CLOSED'}' आहे. डेटाबेस, नोंदणी पावती व Google Sheets चाचण्या कार्यान्वित करण्यासाठी प्रथम TEST मोड सक्रिय करा.`
+              : `Current edition mode is '${event.registration_mode ?? 'CLOSED'}'. Enable TEST mode in Registration Control Centre to run live DB, receipt PDF, and Google Sheets sandbox checks.`}
           </span>
         </div>
       )}

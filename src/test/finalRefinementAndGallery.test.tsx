@@ -220,7 +220,7 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
 
     expect(screen.getByText('॥ श्री गणेशाय नमः ॥')).toBeInTheDocument();
     expect(screen.getByText('21st Edition — 2027')).toBeInTheDocument();
-    expect(screen.getByText('Registration Confirmation Pass (Optional)')).toBeInTheDocument();
+    expect(screen.getByText('Registration Receipt (Optional)')).toBeInTheDocument();
     expect(screen.getByText('Ramesh Kulkarni')).toBeInTheDocument();
     expect(screen.getByText('SSNP-2027-00001')).toBeInTheDocument();
     expect(screen.getByText('24 December 2026')).toBeInTheDocument();
@@ -232,14 +232,13 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
     expect(screen.queryByText(/Show this QR code/i)).toBeNull();
   });
 
-  it('prevents Chrome/Edge password-manager autofill & rejects email address in Full Name', () => {
+  it('prevents Chrome/Edge password-manager autofill, omits PIN inputs & rejects email address in Full Name', () => {
     expect(isValidParticipantFullName('TEST.USER@EXAMPLE.COM')).toBe(false);
     expect(isValidParticipantFullName('Ramesh Rajesh Kulkarni')).toBe(true);
 
     const errors = validateRegistrationFormClient(
       SAMPLE_FIELDS,
       { full_name: 'TEST.USER@EXAMPLE.COM', mobile_number: '9876543210' },
-      '4825',
       true
     );
     expect(errors.full_name).toBe('INVALID_FULL_NAME');
@@ -255,15 +254,12 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
     );
 
     const nameInput = screen.getByLabelText(/Full Name/i) as HTMLInputElement;
-    const pinInput = screen.getByLabelText(/Pass Recovery PIN/i) as HTMLInputElement;
     expect(nameInput.getAttribute('autocomplete')).toBe('name');
     expect(nameInput.getAttribute('name')).toBe('full_name');
-    expect(pinInput.getAttribute('type')).toBe('text');
-    expect(pinInput.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(screen.queryByLabelText(/Recovery PIN/i)).toBeNull();
 
     fireEvent.change(nameInput, { target: { value: 'test.user@example.com' } });
     fireEvent.change(screen.getByLabelText(/Mobile Number/i), { target: { value: '9876543210' } });
-    fireEvent.change(pinInput, { target: { value: '4825' } });
     fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
 
     expect(
@@ -419,6 +415,7 @@ describe('Final Production Refinement, Date Formatting, Pass Redesign & Gallery'
     const robots = readFileSync(resolve(rootDir, 'public/robots.txt'), 'utf8');
     expect(robots).toContain('Disallow: /admin');
     expect(robots).toContain('Disallow: /volunteer');
+    expect(robots).toContain('Disallow: /pass');
     expect(robots).toContain('Sitemap: https://shri-siddhivinayak-navsachi-padayat.vercel.app/sitemap.xml');
 
     const indexHtml = readFileSync(resolve(rootDir, 'index.html'), 'utf8');

@@ -15,7 +15,6 @@ import type {
   OrganizerRecord,
   ParticipantResponseRecord,
   ParticipantStatus,
-  PassStatus,
   RecordEnvironment,
   RegistrationFieldConfig,
   RegistrationMode,
@@ -643,18 +642,13 @@ export async function fetchParticipantsWithOperations(
 }> {
   const client = requireClient();
 
-  const [partRes, passRes, attRes, distRes, respRes, fieldsRes] = await Promise.all([
+  const [partRes, attRes, distRes, respRes, fieldsRes] = await Promise.all([
     client
       .from('participants')
       .select('*')
       .eq('event_id', eventId)
       .eq('record_environment', environment)
       .order('created_at', { ascending: false }),
-    client
-      .from('digital_passes')
-      .select('participant_id, pass_status')
-      .eq('event_id', eventId)
-      .eq('record_environment', environment),
     client
       .from('attendance')
       .select('*')
@@ -677,11 +671,6 @@ export async function fetchParticipantsWithOperations(
 
   if (partRes.error) throw partRes.error;
 
-  const passMap = new Map(
-    ((passRes.data ?? []) as Array<{ participant_id: string; pass_status: PassStatus }>).map(
-      (p) => [p.participant_id, p.pass_status]
-    )
-  );
   const attMap = new Map(
     ((attRes.data ?? []) as AttendanceRecord[]).map((a) => [a.participant_id, a.checked_in_at])
   );
@@ -700,7 +689,7 @@ export async function fetchParticipantsWithOperations(
 
   const participants: AdminParticipantRow[] = (partRes.data ?? []).map((p) => ({
     ...(p as AdminParticipantRow),
-    pass_status: passMap.get(p.id) ?? 'active',
+    pass_status: 'active',
     checked_in_at: attMap.get(p.id) ?? null,
     badge_distributed_at: badgeMap.get(p.id) ?? null,
     coupon_distributed_at: couponMap.get(p.id) ?? null,
@@ -734,28 +723,6 @@ export async function updateParticipantStatus(
     entityType: 'participants',
     entityId: participantId,
     details: { status },
-  });
-}
-
-export async function updateDigitalPassStatus(
-  eventId: string,
-  participantId: string,
-  passStatus: PassStatus
-): Promise<void> {
-  const client = requireClient();
-  const { error } = await client
-    .from('digital_passes')
-    .update({ pass_status: passStatus })
-    .eq('participant_id', participantId)
-    .eq('event_id', eventId);
-  if (error) throw error;
-
-  await writeAuditLog({
-    eventId,
-    action: 'digital_pass_status_updated',
-    entityType: 'digital_passes',
-    entityId: participantId,
-    details: { pass_status: passStatus },
   });
 }
 

@@ -50,13 +50,28 @@ describe('Security, Non-QR Safeguards & Database Isolation Invariants', () => {
     expect(hardeningSql).toContain('SECURITY INVOKER');
   });
 
-  it('safely disables QR verification Edge Function without destructive DB deletions', () => {
+  it('safely disables obsolete QR verification & pass recovery Edge Functions without destructive DB deletions', () => {
     const volunteerScanFn = fs.readFileSync(
       path.join(ROOT, 'supabase/functions/volunteer-scan/index.ts'),
       'utf-8'
     );
     expect(volunteerScanFn).toContain('QR_OPERATIONS_DISABLED');
     expect(volunteerScanFn).toContain('410');
+
+    const recoverPassFn = fs.readFileSync(
+      path.join(ROOT, 'supabase/functions/recover-pass/index.ts'),
+      'utf-8'
+    );
+    expect(recoverPassFn).toContain('PASS_RECOVERY_DISABLED');
+    expect(recoverPassFn).toContain('410');
+
+    const registerFn = fs.readFileSync(
+      path.join(ROOT, 'supabase/functions/register-participant/index.ts'),
+      'utf-8'
+    );
+    expect(registerFn).not.toContain('hashRecoveryPin');
+    expect(registerFn).not.toContain("from('digital_passes')");
+    expect(registerFn).not.toContain('qrPayload');
 
     const schemaSql = fs.readFileSync(
       path.join(ROOT, 'supabase/migrations/001_initial_schema.sql'),

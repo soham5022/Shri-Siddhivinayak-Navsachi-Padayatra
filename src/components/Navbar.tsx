@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Globe, Ticket } from 'lucide-react';
+import { Menu, X, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
 import { resolveEventAssets } from '../config/assets';
@@ -198,19 +198,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Utility Actions */}
         <div className="flex shrink-0 items-center gap-2">
-          <Link
-            to="/pass"
-            aria-current={location.pathname.startsWith('/pass') ? 'page' : undefined}
-            className={`hidden min-h-[40px] items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors sm:inline-flex ${
-              location.pathname.startsWith('/pass')
-                ? 'border-[#F58220] bg-[#650E1B] text-[#D4AF37]'
-                : 'border-[#D4AF37]/40 text-[#FFF5DF] hover:border-[#D4AF37] hover:text-[#D4AF37]'
-            }`}
-          >
-            <Ticket className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
-            <span>{t('nav.pass')}</span>
-          </Link>
-
           <button
             type="button"
             onClick={toggleLanguage}
@@ -272,14 +259,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </a>
               );
             })}
-            <Link
-              to="/pass"
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center gap-2 border-b border-[#D4AF37]/15 px-2 text-sm font-medium text-[#D4AF37]"
-            >
-              <Ticket className="h-4 w-4" aria-hidden="true" />
-              <span>{t('nav.pass')}</span>
-            </Link>
             <div className="pt-3">
               {regStatus === 'open' ? (
                 <Link

@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { X, ShieldCheck, Ticket } from 'lucide-react';
+import { X, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
 import { LotusMedallion, TempleCornerOrnament } from './SacredMotifs';
@@ -77,14 +76,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         </div>
 
         <div className="mt-6 flex flex-col gap-2.5">
-          <Link
-            to="/pass"
-            onClick={onClose}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#D4AF37] bg-[#450609] px-5 py-2.5 text-sm font-semibold text-[#FFF5DF] hover:bg-[#650E1B]"
-          >
-            <Ticket className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
-            <span>{t('hero.passCta')}</span>
-          </Link>
           <button
             type="button"
             onClick={onClose}

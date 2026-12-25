@@ -6,9 +6,7 @@ import {
   CheckCircle2,
   Download,
   Home,
-  Info,
   Lock,
-  Ticket,
   WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
@@ -180,9 +178,18 @@ export const RegistrationPage: React.FC = () => {
                 <h2 className="font-display devanagari-safe text-2xl font-bold text-[#450609] sm:text-3xl">
                   {t('registrationSuccess.title')}
                 </h2>
-                <p className="mx-auto mt-2 max-w-xl devanagari-safe text-sm leading-relaxed text-[#4D352B] sm:text-base">
-                  {t('registrationSuccess.subtitle')}
-                </p>
+
+                <div className="mx-auto mt-3 max-w-xl space-y-2 devanagari-safe text-sm leading-relaxed text-[#4D352B] sm:text-base">
+                  <p className="font-medium text-[#160B07]">
+                    {t('registrationSuccess.badgeInstruction')}
+                  </p>
+                  <p className="font-semibold text-[#9E3E00]">
+                    {t('registrationSuccess.notCompulsoryNotice')}
+                  </p>
+                  <p className="font-display text-base font-bold text-[#650E1B] pt-1">
+                    {t('registrationSuccess.invocation')}
+                  </p>
+                </div>
 
                 <dl className="mx-auto mt-6 grid max-w-lg grid-cols-1 gap-4 border border-[#D4AF37]/60 bg-[#FFF5DF] p-5 text-left sm:grid-cols-2">
                   <div>
@@ -202,13 +209,6 @@ export const RegistrationPage: React.FC = () => {
                     </dd>
                   </div>
                 </dl>
-
-                <div className="mx-auto mt-5 flex max-w-xl items-start gap-2.5 border border-[#F58220]/70 bg-[#FFF8ED] px-4 py-3 text-left text-xs text-[#450609] sm:text-sm">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3E00]" aria-hidden="true" />
-                  <p className="devanagari-safe font-medium leading-relaxed">
-                    {t('pass.optionalNotice')}
-                  </p>
-                </div>
 
                 {downloadError && (
                   <div
@@ -242,12 +242,6 @@ export const RegistrationPage: React.FC = () => {
                     <span>{t('registrationSuccess.returnHomeBtn')}</span>
                   </Link>
                 </div>
-
-                <p className="mt-4 devanagari-safe text-xs text-[#650E1B]">
-                  <Link to="/pass" className="underline underline-offset-4 hover:text-[#9E3E00]">
-                    {t('registrationSuccess.recoverLaterNote')}
-                  </Link>
-                </p>
               </section>
 
               {/* Optional Confirmation Slip Preview & Print */}
@@ -276,15 +270,6 @@ export const RegistrationPage: React.FC = () => {
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                {regStatus === 'closed' && (
-                  <Link
-                    to="/pass"
-                    className="inline-flex min-h-[44px] items-center gap-2 bg-[#F58220] px-6 py-2.5 text-sm font-bold text-[#160B07] hover:bg-[#ff9438]"
-                  >
-                    <Ticket className="h-4 w-4" aria-hidden="true" />
-                    <span>{t('hero.passCta')}</span>
-                  </Link>
-                )}
                 <Link
                   to="/"
                   className="inline-flex min-h-[44px] items-center border border-[#D4AF37] bg-[#450609] px-6 py-2.5 text-sm font-semibold text-[#FFF5DF] hover:bg-[#650E1B]"

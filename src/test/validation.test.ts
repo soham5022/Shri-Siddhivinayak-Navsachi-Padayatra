@@ -3,7 +3,6 @@ import {
   isSensitiveFieldDefinition,
   isValidEmail,
   isValidIndianMobile,
-  isValidRecoveryPin,
   normalizeIndianMobile,
   validateRegistrationFormClient,
 } from '../lib/validation';
@@ -104,13 +103,9 @@ describe('Registration Validation & Privacy Rules', () => {
     expect(isValidIndianMobile('12345')).toBe(false);
   });
 
-  it('validates emails and 4-6 digit recovery PINs', () => {
+  it('validates email format cleanly without requiring participant PINs', () => {
     expect(isValidEmail('devotee@example.com')).toBe(true);
     expect(isValidEmail('invalid-email')).toBe(false);
-    expect(isValidRecoveryPin('4825')).toBe(true);
-    expect(isValidRecoveryPin('123456')).toBe(true);
-    expect(isValidRecoveryPin('123')).toBe(false);
-    expect(isValidRecoveryPin('abcd')).toBe(false);
   });
 
   it('blocks sensitive Aadhaar/PAN/Passport fields from form definitions', () => {
@@ -120,7 +115,7 @@ describe('Registration Validation & Privacy Rules', () => {
     expect(isSensitiveFieldDefinition('locality', 'विभाग', 'Locality')).toBe(false);
   });
 
-  it('enforces required fields, format checks, PIN, and privacy consent', () => {
+  it('enforces required fields, format checks, and privacy consent without PIN input', () => {
     const errors = validateRegistrationFormClient(
       SAMPLE_FIELDS,
       {
@@ -129,7 +124,6 @@ describe('Registration Validation & Privacy Rules', () => {
         age_group: 'invalid_option',
         email: 'bad-email',
       },
-      '12',
       false
     );
 
@@ -137,7 +131,7 @@ describe('Registration Validation & Privacy Rules', () => {
     expect(errors.mobile_number).toBe('INVALID_MOBILE');
     expect(errors.age_group).toBe('INVALID_OPTION');
     expect(errors.email).toBe('INVALID_EMAIL');
-    expect(errors.recovery_pin).toBe('INVALID_PIN');
+    expect((errors as Record<string, string>).recovery_pin).toBeUndefined();
     expect(errors.consent_accepted).toBe('CONSENT_REQUIRED');
   });
 
@@ -148,7 +142,6 @@ describe('Registration Validation & Privacy Rules', () => {
         full_name: 'सोहम राजेश मगर',
         mobile_number: '+91 9876543210',
       },
-      '4825',
       true
     );
 
@@ -176,7 +169,6 @@ describe('Registration Validation & Privacy Rules', () => {
         mobile_number: '9876543210',
         age: '14',
       },
-      '4825',
       true,
       { guardianName: '', guardianMobile: '123', guardianConsent: false }
     );
@@ -192,7 +184,6 @@ describe('Registration Validation & Privacy Rules', () => {
         mobile_number: '9876543210',
         age: '14',
       },
-      '4825',
       true,
       { guardianName: 'राजेश देशमुख', guardianMobile: '9820112233', guardianConsent: true }
     );
@@ -251,7 +242,6 @@ describe('Registration Validation & Privacy Rules', () => {
         mobile_number: '9876543210',
         address: 'Sector 5, Airoli, Navi Mumbai',
       },
-      '4825',
       true
     );
     expect(invalidRadio.gender).toBe('INVALID_OPTION');
@@ -265,7 +255,6 @@ describe('Registration Validation & Privacy Rules', () => {
         mobile_number: '9876543210',
         address: 'Sector 5, Airoli, Navi Mumbai',
       },
-      '4825',
       true
     );
     expect(Object.keys(validSubmission)).toHaveLength(0);

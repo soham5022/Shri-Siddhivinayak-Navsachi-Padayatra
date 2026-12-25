@@ -403,10 +403,9 @@ export interface AuditLogRecord {
 export interface DigitalPassPayload {
   registrationCode: string;
   recordEnvironment?: RecordEnvironment;
-  qrPayload?: string;
   participantName: string;
   status: ParticipantStatus;
-  passStatus: PassStatus;
+  passStatus?: PassStatus;
   issuedAt: string;
   eventId: string;
   editionNumber?: number;

@@ -202,16 +202,16 @@ export async function renderPassCanvas(
   ctx.fillText(
     lang === 'mr'
       ? '२१ वे पर्व — २०२७  •  नोंदणी पावती (ऐच्छिक)'
-      : '21st Edition — 2027  •  Registration Pass (Optional)',
+      : '21st Edition — 2027  •  Registration Receipt (Optional)',
     width / 2,
     279
   );
 
-  // Prominent Optional / Not-Compulsory Acknowledgment Banner (Zero QR, Zero Empty Space)
+  // Prominent Optional / Not-Compulsory Acknowledgment Banner (Zero QR, Zero PIN)
   const noticeX = 96;
   const noticeY = 390;
   const noticeW = width - 192;
-  const noticeH = 116;
+  const noticeH = 128;
 
   drawRoundedRect(ctx, noticeX, noticeY, noticeW, noticeH, 10);
   ctx.fillStyle = '#FFF8ED';
@@ -222,15 +222,15 @@ export async function renderPassCanvas(
 
   const noticeText =
     lang === 'mr'
-      ? 'ही नोंदणी पावती केवळ आपल्या नोंदणीच्या पुष्टीसाठी आहे. पदयात्रेच्या दिवशी ही पावती सोबत आणणे बंधनकारक नाही.'
-      : 'This registration slip is only a confirmation acknowledgment. Downloading, printing, or carrying this slip on Padayatra day is not compulsory.';
+      ? 'पदयात्रेच्या दिवशी नोंदणी यादीमध्ये आपले नाव तपासून स्वयंसेवकांकडून बॅज प्राप्त करावा. नोंदणी पावती सोबत आणणे बंधनकारक नाही.'
+      : 'On Padayatra day, verify your name in the registration list to collect your badge from volunteers. Carrying this registration receipt is not compulsory.';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#450609';
   ctx.font = '600 22px "Noto Sans Devanagari", "Inter", sans-serif';
   const noticeLines = wrapTextLines(ctx, noticeText, noticeW - 72);
-  noticeLines.slice(0, 2).forEach((line, idx) => {
-    const startY = noticeLines.length > 1 ? noticeY + 48 : noticeY + 66;
-    ctx.fillText(line, width / 2, startY + idx * 34);
+  noticeLines.slice(0, 3).forEach((line, idx) => {
+    const startY = noticeLines.length > 2 ? noticeY + 38 : noticeLines.length > 1 ? noticeY + 52 : noticeY + 72;
+    ctx.fillText(line, width / 2, startY + idx * 32);
   });
 
   // Structured Compact Participant Credential Ledger (Full Height Balanced Composition)
@@ -256,9 +256,9 @@ export async function renderPassCanvas(
           : 'Cancelled';
 
   const boxX = 96;
-  const boxY = 540;
+  const boxY = 550;
   const boxW = width - 192;
-  const boxH = 740;
+  const boxH = 730;
 
   drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 12);
   ctx.fillStyle = '#FAF0D7';
@@ -417,6 +417,6 @@ export async function downloadDigitalPassPdf(
   const isTest =
     pass.recordEnvironment === 'test' || pass.registrationCode.startsWith('TEST-');
   pdf.save(
-    `${isTest ? 'TEST-' : ''}Padayatra-Pass-${pass.registrationCode}-${lang}.pdf`
+    `${isTest ? 'TEST-' : ''}Padayatra-Registration-Receipt-${pass.registrationCode}-${lang}.pdf`
   );
 }

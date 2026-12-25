@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, MapPin, Ticket } from 'lucide-react';
+import { Calendar, Clock, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePublicEvent } from '../context/EventContext';
 import { resolveEventAssets } from '../config/assets';
@@ -207,14 +207,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 >
                   {t('hero.secondaryCta')}
                 </a>
-
-                <Link
-                  to="/pass"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#D4AF37] underline-offset-4 hover:underline"
-                >
-                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('hero.passCta')}</span>
-                </Link>
               </div>
             </div>
           </div>

@@ -7,7 +7,6 @@ const SENSITIVE_LABEL_PATTERN = /(aadhaar|aadhar|uidai|आधार क्रम
 
 const MOBILE_REGEX = /^[6-9][0-9]{9}$/;
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const PIN_REGEX = /^[0-9]{4,6}$/;
 
 export function normalizeIndianMobile(raw: string): string {
   let digits = raw.replace(/[\s\-()]/g, '');
@@ -23,10 +22,6 @@ export function isValidIndianMobile(raw: string): boolean {
 
 export function isValidEmail(raw: string): boolean {
   return EMAIL_REGEX.test(raw.trim());
-}
-
-export function isValidRecoveryPin(raw: string): boolean {
-  return PIN_REGEX.test(raw.trim());
 }
 
 export function isSensitiveFieldDefinition(key: string, labelMr = '', labelEn = ''): boolean {
@@ -59,7 +54,6 @@ export interface FieldValidationError {
     | 'TOO_LONG'
     | 'PATTERN_MISMATCH'
     | 'INVALID_OPTION'
-    | 'INVALID_PIN'
     | 'CONSENT_REQUIRED'
     | 'GUARDIAN_NAME_REQUIRED'
     | 'GUARDIAN_MOBILE_INVALID'
@@ -75,7 +69,6 @@ export interface ClientGuardianInput {
 export function validateRegistrationFormClient(
   fields: RegistrationFieldConfig[],
   values: Record<string, string | boolean>,
-  recoveryPin: string,
   consentAccepted: boolean,
   guardian?: ClientGuardianInput
 ): Record<string, FieldValidationError['code']> {
@@ -186,10 +179,6 @@ export function validateRegistrationFormClient(
         errors.guardian_consent = 'GUARDIAN_CONSENT_REQUIRED';
       }
     }
-  }
-
-  if (!isValidRecoveryPin(recoveryPin)) {
-    errors.recovery_pin = 'INVALID_PIN';
   }
 
   if (!consentAccepted) {

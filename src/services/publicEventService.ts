@@ -17,8 +17,6 @@ import type {
 } from '../types/database';
 import type { SupportedLanguage } from '../types/padayatra';
 
-const ACTIVE_PASS_STORAGE_KEY = 'padayatra_active_pass';
-
 export function buildFallbackBundle(): PublicEventBundle {
   const now = new Date().toISOString();
   const eventId = 'fallback-2027';
@@ -431,7 +429,6 @@ export async function fetchActivePublicEvent(slug?: string): Promise<PublicEvent
 export async function submitPublicRegistration(params: {
   eventId: string;
   values: Record<string, string | boolean>;
-  recoveryPin: string;
   consentAccepted: boolean;
   language: SupportedLanguage;
   honeypot?: string;
@@ -447,43 +444,4 @@ export async function submitPublicRegistration(params: {
     payload,
     accessToken
   );
-}
-
-export async function recoverDigitalPass(params: {
-  eventId?: string;
-  mobileNumber: string;
-  recoveryPin: string;
-  registrationCode?: string;
-  fullName?: string;
-  sandboxMode?: boolean;
-  accessToken?: string;
-}) {
-  const { accessToken, ...payload } = params;
-  return invokeEdgeFunction<{ pass: DigitalPassPayload }>('recover-pass', payload, accessToken);
-}
-
-export function saveActivePassToSession(pass: DigitalPassPayload): void {
-  try {
-    window.sessionStorage.setItem(ACTIVE_PASS_STORAGE_KEY, JSON.stringify(pass));
-  } catch {
-    // Ignore storage quota or private mode issues
-  }
-}
-
-export function loadActivePassFromSession(): DigitalPassPayload | null {
-  try {
-    const raw = window.sessionStorage.getItem(ACTIVE_PASS_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as DigitalPassPayload;
-  } catch {
-    return null;
-  }
-}
-
-export function clearActivePassFromSession(): void {
-  try {
-    window.sessionStorage.removeItem(ACTIVE_PASS_STORAGE_KEY);
-  } catch {
-    // Ignore
-  }
 }

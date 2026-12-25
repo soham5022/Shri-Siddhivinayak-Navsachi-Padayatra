@@ -2,10 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import {
   generateRegistrationCode,
-  generateSecureToken,
   getClientIpHash,
-  hashRecoveryPin,
-  sha256Hex,
 } from '../_shared/crypto.ts';
 import {
   type FieldDefinition,
@@ -158,7 +155,6 @@ Deno.serve(async (req: Request) => {
     const validation = validateRegistrationSubmission(
       fieldRows as FieldDefinition[],
       values,
-      body?.recoveryPin,
       body?.consentAccepted,
       {
         guardianName: body?.guardianName,
@@ -185,9 +181,6 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ errorCode: 'DUPLICATE_REGISTRATION' }, 409);
     }
 
-    const { salt, hash } = await hashRecoveryPin(String(body.recoveryPin));
-    const rawToken = generateSecureToken(32);
-    const tokenHash = await sha256Hex(rawToken);
     const { data: seqCode, error: seqErr } = await adminClient.rpc('next_registration_code', {
       p_event_id: eventRow.id,
       p_environment: recordEnv,
@@ -218,8 +211,8 @@ Deno.serve(async (req: Request) => {
         guardian_consent: validation.normalizedCore.guardianConsent,
         status: 'confirmed',
         consent_accepted: true,
-        recovery_pin_hash: hash,
-        recovery_pin_salt: salt,
+        recovery_pin_hash: null,
+        recovery_pin_salt: null,
         language_preference: languagePref,
         registered_ip_hash: ipHash,
       })
@@ -243,20 +236,6 @@ Deno.serve(async (req: Request) => {
           response_value: r.value,
         }))
       );
-    }
-
-    const { error: passError } = await adminClient.from('digital_passes').insert({
-      event_id: eventRow.id,
-      participant_id: insertedParticipant.id,
-      record_environment: recordEnv,
-      registration_code: insertedParticipant.registration_code,
-      token_hash: tokenHash,
-      pass_status: 'active',
-    });
-
-    if (passError) {
-      await adminClient.from('participants').delete().eq('id', insertedParticipant.id);
-      return jsonResponse({ errorCode: 'PASS_GENERATION_FAILED' }, 500);
     }
 
     await adminClient.from('audit_logs').insert({
@@ -295,7 +274,6 @@ Deno.serve(async (req: Request) => {
           recordEnvironment: recordEnv,
           participantName: insertedParticipant.full_name,
           status: insertedParticipant.status,
-          passStatus: 'active',
           issuedAt: insertedParticipant.created_at,
           eventId: eventRow.id,
           editionNumber: eventRow.edition_number ?? 21,

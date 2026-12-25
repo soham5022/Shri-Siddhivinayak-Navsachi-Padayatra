@@ -6,8 +6,6 @@ import {
   FileText,
   Printer,
   Search,
-  ShieldBan,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -20,7 +18,6 @@ import {
 import { exportParticipantsCsv, exportParticipantsExcel } from '../../lib/exportUtils';
 import {
   toggleBadgeDistribution,
-  updateDigitalPassStatus,
   updateParticipantStatus,
 } from '../../services/adminService';
 import type {
@@ -109,20 +106,6 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
     setActionError(null);
     try {
       await updateParticipantStatus(eventId, participantId, nextStatus);
-      await onRefresh();
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : t('admin.saveError'));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleTogglePass = async (p: AdminParticipantRow) => {
-    setBusyId(p.id);
-    setActionError(null);
-    try {
-      const next = p.pass_status === 'active' ? 'revoked' : 'active';
-      await updateDigitalPassStatus(eventId, p.id, next);
       await onRefresh();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t('admin.saveError'));
@@ -310,13 +293,12 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                   <th className="px-4 py-3">{t('admin.participants.colMobile')}</th>
                   <th className="px-4 py-3">{t('admin.participants.colStatus')}</th>
                   <th className="px-4 py-3">{t('admin.participants.colBadge')}</th>
-                  <th className="px-4 py-3 text-right">{t('admin.participants.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-stone-500">
+                    <td colSpan={5} className="px-4 py-8 text-center text-stone-500">
                       {t('admin.participants.empty')}
                     </td>
                   </tr>
@@ -367,30 +349,6 @@ export const AdminParticipantsTab: React.FC<AdminParticipantsTabProps> = ({
                               {hasBadge ? t('admin.participants.yes') : t('admin.participants.pendingLabel')}
                             </span>
                           </label>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            disabled={busyId === p.id}
-                            onClick={() => void handleTogglePass(p)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border cursor-pointer ${
-                              p.pass_status === 'active'
-                                ? 'border-red-200 text-red-700 hover:bg-red-50'
-                                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-                            }`}
-                          >
-                            {p.pass_status === 'active' ? (
-                              <>
-                                <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{t('admin.participants.revokePass')}</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{t('admin.participants.activatePass')}</span>
-                              </>
-                            )}
-                          </button>
                         </td>
                       </tr>
                     );

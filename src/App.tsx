@@ -10,9 +10,6 @@ import { HomePage } from './pages/HomePage';
 const RegistrationPage = lazy(() =>
   import('./pages/RegistrationPage').then((m) => ({ default: m.RegistrationPage }))
 );
-const DigitalPassPage = lazy(() =>
-  import('./pages/DigitalPassPage').then((m) => ({ default: m.DigitalPassPage }))
-);
 const GalleryPage = lazy(() =>
   import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
 );
@@ -57,8 +54,8 @@ export function App() {
                 <Route path="/register" element={<RegistrationPage />} />
                 <Route path="/gallery" element={<GalleryPage />} />
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
-                <Route path="/pass" element={<DigitalPassPage />} />
-                <Route path="/pass/:code" element={<DigitalPassPage />} />
+                <Route path="/pass" element={<Navigate to="/" replace />} />
+                <Route path="/pass/:code" element={<Navigate to="/" replace />} />
                 <Route path="/login" element={<StaffLoginPage />} />
                 <Route path="/volunteer" element={<Navigate to="/" replace />} />
                 <Route
